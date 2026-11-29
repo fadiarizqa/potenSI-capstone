@@ -7,16 +7,18 @@ Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai
 - [x] Lint PHP bersih, 29 route terdaftar, `view:cache` dan `npm run build` sukses.
 - [x] Smoke test di server sungguhan (`php artisan serve`, database `potensi`): login Prodi dan mahasiswa
       berhasil, dan semua halaman utama membalas 200.
-- [x] Tes ditulis ulang untuk MySQL `potensi_test`: **41 tes lulus** (1 incomplete, lihat di bawah).
+- [x] Tes untuk MySQL `potensi_test`: **48 tes lulus** (1 incomplete, lihat di bawah).
   - `tests/Unit/PerhitunganTest.php`: rumus dengan angka hitung manual (batas per kategori,
-    min(…/10, 1), A_k, S_k, w = F/ΣF, V, kelayakan, peringkat seri, gap, skor peminatan).
+    min(…/10, 1), S_MK + konversi indeks + MK belum diambil = 0, S_k dengan porsi akademik,
+    contoh wajib PBO 85/WAD 82, w = F/ΣF, V, ambang terpenuhi vs kelayakan, peringkat seri,
+    gap, skor peminatan).
   - `tests/Feature/MasterDataTest.php`: Σ(F/ΣF) = 1, |Σbobot − 1| ≤ 0,0006, kode valid,
-    isi DB = `config/bobot_potensi.php`, tepat satu parameter aktif.
+    pemetaan 119 baris, isi DB = `config/bobot_potensi.php`, tepat satu parameter aktif.
   - `tests/Feature/AuthRegistrasiTest.php`: login NIM/username, role, registrasi 2 langkah.
-  - `tests/Feature/AlurPengajuanTest.php`: submit → `canSubmit` → tolak (wajib catatan) →
-    resubmit (nomor tetap, IPK/nilai/skor berubah) → verifikasi → 51 skor + 15 hasil.
-    Software Engineer dicek manual (V_hard 0,350 · V_soft 0,189 · V 0,286), halaman Prodi dan
-    mahasiswa, unduh xlsx, akses dokumen, maks. 3 tag, dan validasi rubrik.
+  - `tests/Feature/AlurPengajuanTest.php`: submit (hanya MK peminatan) → `canSubmit` → tolak →
+    resubmit (nomor tetap, ganti peminatan menyalin MK baru) → verifikasi → 51 skor + 15 hasil.
+    Software Engineer dicek manual (V_hard 0,213 · V_soft 0,106 · V 0,170), halaman Prodi dan
+    mahasiswa, unduh xlsx, akses dokumen, maks. 3 tag, rubrik, file > 5.120 KB ditolak.
 - [x] README diperbarui: perintah, payload snake_case,
       keputusan rumus, tabel draft, port MySQL.
 
@@ -32,8 +34,7 @@ Perbaikan yang ditemukan saat pengujian:
    manual Excel untuk 1–2 mahasiswa dummy.
 2. ~~`pemetaan_kompetensi` masih kosong.~~ **Selesai:** sudah diisi 119 baris untuk 20 MK
    (`master_data_potensi.sql` dan `update_pemetaan_kompetensi.sql` → `PemetaanKompetensiSeeder`).
-   Nilai MK sekarang ikut S_k = (A_k + N_k)/2. Angka di `AlurPengajuanTest` dihitung ulang manual
-   (Software Engineer: V_hard 0,350 · V_soft 0,189 · V 0,286).
+   Nilai MK ikut S_k = 0,5·S_MK + 0,5·N_k (rumus terbaru, lihat `docs/bobot_potensi.py`).
 3. **β = 0,6 dan ambang 0,5** masih default. Kalau diganti, tambah baris parameter baru lalu panggil
    `aktifkan()`.
 4. **Uji manual di browser:** interaksi JS (pilihan tingkat mengikuti kategori, pratinjau skor, chip
@@ -48,4 +49,7 @@ Perbaikan yang ditemukan saat pengujian:
   keduanya. Saat resubmit, tag pertama ditampilkan sebagai skill utama.
 - **Tampilan "diverifikasi oleh"** dihapus karena kolomnya tidak ada di ERD.
 - **Seeder master data** menolak berjalan kalau sudah ada pengajuan. Pakai `migrate:fresh --seed`.
+- **Nilai MK di pengajuan:** hanya MK peminatan yang dipilih (EISD 4 MK, SAG 5 MK, dst.). MK
+  peminatan yang belum diambil dihitung 0. Draft akademik tetap menyimpan ke-20 MK.
+- **Upload:** KHS dan bukti kegiatan boleh PDF/JPG/JPEG/PNG, maksimal 5 MB per file (sebelumnya hanya PDF).
 - **Tes** butuh MySQL menyala dan database `potensi_test`.

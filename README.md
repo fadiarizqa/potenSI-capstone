@@ -86,7 +86,7 @@ php artisan migrate:fresh --seed
 
 ### Batas upload PHP (wajib)
 
-Upload KHS & bukti kegiatan maksimal **5 MB**, tapi bawaan PHP hanya **2 MB** (file lebih besar akan "hilang" dan form bilang belum diunggah). Naikkan batasnya:
+Upload KHS & bukti kegiatan maksimal **5 MB** per file (PDF/JPG/JPEG/PNG), tapi bawaan PHP hanya **2 MB** (file lebih besar akan "hilang" dan form bilang belum diunggah). Naikkan batasnya:
 
 ```bash
 php --ini        # lihat lokasi "Loaded Configuration File"
@@ -137,7 +137,7 @@ Mahasiswa login memakai **NIM** (disimpan sebagai `users.username`). Akun mahasi
 
 ### Mahasiswa
 - **Registrasi 2 langkah**: data akun → nilai mata kuliah wajib per peminatan + unggah KHS. Mata kuliah yang belum waktunya (berdasarkan angkatan) otomatis "Belum diambil". Pilihan kelas mengikuti angkatan (2022 → SI-46-xx, dst).
-- **Profil Karier (3 langkah)**: pilih peminatan & job profile → cek data akademik → isi kegiatan non-akademik (magang, sertifikasi, lomba, pelatihan, seminar) lengkap dengan skill utama/pendukung dan bukti PDF. Submit menghasilkan **Pengajuan**.
+- **Profil Karier (3 langkah)**: pilih peminatan & job profile → cek data akademik → isi kegiatan non-akademik (magang, sertifikasi, lomba, pelatihan, seminar) lengkap dengan skill utama/pendukung dan bukti (PDF/JPG/PNG). Submit menghasilkan **Pengajuan**.
 - **Status Verifikasi**: daftar pengajuan + detail (termasuk modal detail tiap kegiatan) dan catatan Prodi kalau ditolak.
 - **Resubmit**: pengajuan yang ditolak bisa diperbaiki dan diajukan ulang (pengajuan yang sama diperbarui, statusnya kembali "Menunggu").
 - **Dashboard**: job profile & peminatan aktif, status data, radar hard skill & soft skill dari kegiatan terverifikasi.
@@ -157,7 +157,7 @@ docs/bobot_potensi.py              # Sumber bobot; padanan PHP-nya config/bobot_
 app/
 ├── Enums/                         # Role, StatusPengajuan, JenisDokumen, JenisKompetensi (nilai = ERD)
 ├── Models/                        # Sesuai class diagram (Mahasiswa, PengajuanProfil, ProfilTalenta, ...)
-├── Support/Perhitungan.php        # RUMUS: N_k, A_k, S_k, V_hard, V_soft, V, gap, peringkat
+├── Support/Perhitungan.php        # RUMUS: N_k, S_MK, S_k, V_hard, V_soft, V, gap, peringkat
 ├── Support/DataAkademik.php       # Nilai MK + KHS: registrasi -> disalin ke tiap pengajuan
 ├── Support/DashboardMahasiswa.php # Ringkasan profil talenta (hanya membaca hasil hitung)
 └── Http/Controllers/              # Auth, Mahasiswa, Prodi
