@@ -36,13 +36,14 @@
         </div>
 
         <div class="overflow-x-auto rounded-2xl border border-[#eee]">
-            <table class="w-full min-w-[760px] text-sm">
+            <table class="w-full min-w-[880px] text-sm">
                 <thead class="bg-surface text-muted">
                     <tr class="divide-x divide-[#f5f5f5]">
                         <th scope="col" class="w-[244px] p-2.5 font-medium">Pengajuan</th>
                         <th scope="col" class="p-2.5 font-medium">Isi data</th>
                         <th scope="col" class="p-2.5 font-medium">Tanggal Pengajuan</th>
                         <th scope="col" class="p-2.5 font-medium">Status</th>
+                        <th scope="col" class="p-2.5 font-medium">Kecocokan job dipilih</th>
                         <th scope="col" class="w-[111px] p-2.5 font-medium">Aksi</th>
                     </tr>
                 </thead>
@@ -67,6 +68,15 @@
                             <td class="px-3 py-2.5 text-center text-muted">{{ $p->tanggal_pengajuan->locale('id')->translatedFormat('j M Y') }}</td>
                             <td class="px-3 py-2.5 text-center"><x-status-badge :status="$p->status" /></td>
                             <td class="px-3 py-2.5 text-center">
+                                @php($cocok = $p->kecocokanDipilih())
+                                @if ($cocok)
+                                    <span class="font-medium text-ink">{{ (int) round($cocok->nilai_preferensi * 100) }}%</span>
+                                    <span class="ml-1 text-xs text-muted">peringkat #{{ $cocok->peringkat }}</span>
+                                @else
+                                    <span class="text-xs text-muted">{{ $p->status === \App\Enums\StatusPengajuan::Ditolak ? 'Tidak dihitung' : 'Setelah diverifikasi' }}</span>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2.5 text-center">
                                 <a href="{{ route('mahasiswa.status-verifikasi.show', $p->nomor_pengajuan) }}" aria-label="Lihat detail Pengajuan #{{ $p->nomor_pengajuan }}"
                                     class="inline-flex rounded-full p-1 hover:bg-brand/5">
                                     <x-icon name="eye-blue" size="24" />
@@ -75,7 +85,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-3 py-10 text-center text-muted">
+                            <td colspan="6" class="px-3 py-10 text-center text-muted">
                                 @if ($total === 0)
                                     Belum ada pengajuan. <a href="{{ route('mahasiswa.profil-karier.profil') }}" class="font-medium text-brand hover:underline">Isi Profil Karier</a> untuk membuat pengajuan pertama.
                                 @else

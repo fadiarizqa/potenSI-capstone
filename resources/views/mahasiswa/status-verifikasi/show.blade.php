@@ -22,6 +22,9 @@
             </div>
         @endif
 
+        {{-- Hasil kecocokan pengajuan ini (tercatat sejak diverifikasi, juga untuk pengajuan lama) --}}
+        @include('pengajuan._hasil-kecocokan')
+
         @include('pengajuan._detail', ['dokumenRoute' => 'mahasiswa.dokumen'])
 
         @if ($ditolak)

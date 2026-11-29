@@ -118,7 +118,7 @@
                                     <x-status-badge :status="$p->status" />
                                 </div>
                                 <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
-                                    <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                                    <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
                                         <div>
                                             <dt class="text-xs text-muted">Peminatan</dt>
                                             <dd class="mt-1"><span class="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{{ $p->kode_peminatan }}</span></dd>
@@ -134,6 +134,17 @@
                                         <div>
                                             <dt class="text-xs text-muted">Diajukan</dt>
                                             <dd class="mt-1 text-sm font-medium text-ink">{{ $p->tanggal_pengajuan->locale('id')->translatedFormat('j M Y') }}</dd>
+                                        </div>
+                                        <div class="min-w-0">
+                                            @php($cocok = $p->kecocokanDipilih())
+                                            <dt class="truncate text-xs text-muted" title="{{ $p->jobProfile->nama_job_profile }}">Kecocokan · {{ $p->jobProfile->nama_job_profile }}</dt>
+                                            <dd class="mt-1 text-sm font-medium text-ink">
+                                                @if ($cocok)
+                                                    {{ (int) round($cocok->nilai_preferensi * 100) }}% <span class="text-xs font-normal text-muted">#{{ $cocok->peringkat }}</span>
+                                                @else
+                                                    <span class="font-normal text-muted">{{ $p->status === \App\Enums\StatusPengajuan::Ditolak ? 'Tidak dihitung' : 'Setelah verifikasi' }}</span>
+                                                @endif
+                                            </dd>
                                         </div>
                                     </dl>
                                     <a href="{{ route('prodi.approval.show', $p) }}" class="btn-primary w-auto px-4 py-2.5">Lihat detail</a>

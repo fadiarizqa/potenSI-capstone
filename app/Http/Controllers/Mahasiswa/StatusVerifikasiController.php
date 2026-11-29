@@ -23,7 +23,7 @@ class StatusVerifikasiController extends Controller
         $status = StatusPengajuan::tryFrom((string) $request->query('status'));
         $cari = trim((string) $request->query('q'));
 
-        $semua = $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile'])
+        $semua = $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile', 'profilTalenta.hasilKecocokan'])
             ->withCount(['kegiatan', 'nilaiMataKuliah as jumlah_mk' => fn ($q) => $q->where('sudah_diambil', true)])
             ->get();
 
@@ -50,7 +50,8 @@ class StatusVerifikasiController extends Controller
         $mahasiswa = $this->mahasiswa($request);
         $pengajuan = $mahasiswa->pengajuan()
             ->where('nomor_pengajuan', $nomor)
-            ->with(['peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen'])
+            ->with(['peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen',
+                'profilTalenta.parameter', 'profilTalenta.hasilKecocokan.jobProfile'])
             ->firstOrFail();
 
         return view('mahasiswa.status-verifikasi.show', [

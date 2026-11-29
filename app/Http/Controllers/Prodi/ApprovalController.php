@@ -49,11 +49,12 @@ class ApprovalController extends Controller
         $pengajuan = (clone $dasar)
             ->select('pengajuan_profil.*')
             ->when($status, fn (Builder $q) => $q->where('pengajuan_profil.status', $status))
-            ->with(['mahasiswa', 'peminatan'])
+            ->with(['mahasiswa', 'peminatan', 'jobProfile', 'profilTalenta.hasilKecocokan'])
             ->withCount(['kegiatan', 'nilaiMataKuliah as jumlah_mk' => fn ($q) => $q->where('sudah_diambil', true)])
-            ->when($urutan === 'terbaru', fn (Builder $q) => $q->orderByDesc('pengajuan_profil.tanggal_pengajuan'))
-            ->when($urutan === 'terlama', fn (Builder $q) => $q->orderBy('pengajuan_profil.tanggal_pengajuan'))
-            ->when($urutan === 'nama', fn (Builder $q) => $q->orderBy('mahasiswa.nama_lengkap'))
+            // Urutan kedua id_pengajuan: pengajuan di detik yang sama tetap urut stabil.
+            ->when($urutan === 'terbaru', fn (Builder $q) => $q->orderByDesc('pengajuan_profil.tanggal_pengajuan')->orderByDesc('pengajuan_profil.id_pengajuan'))
+            ->when($urutan === 'terlama', fn (Builder $q) => $q->orderBy('pengajuan_profil.tanggal_pengajuan')->orderBy('pengajuan_profil.id_pengajuan'))
+            ->when($urutan === 'nama', fn (Builder $q) => $q->orderBy('mahasiswa.nama_lengkap')->orderByDesc('pengajuan_profil.id_pengajuan'))
             ->paginate(self::PER_HALAMAN)
             ->withQueryString();
 
@@ -70,7 +71,9 @@ class ApprovalController extends Controller
 
     public function show(PengajuanProfil $pengajuan): View
     {
-        $pengajuan->load(['mahasiswa', 'peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen']);
+        // profilTalenta.* = hasil kecocokan yang tercatat untuk pengajuan ini (ada setelah TERVERIFIKASI).
+        $pengajuan->load(['mahasiswa', 'peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen',
+            'nilaiMataKuliah', 'dokumen', 'profilTalenta.parameter', 'profilTalenta.hasilKecocokan.jobProfile']);
 
         return view('prodi.approval.show', [
             'pengajuan' => $pengajuan,
@@ -83,11 +86,13 @@ class ApprovalController extends Controller
     {
         $this->jalankan(fn () => $pengajuan->approve($request->user()));
 
+        // Tetap di halaman detail: hasil kecocokan langsung tampil di bawah status.
         return redirect()->route('prodi.approval.show', $pengajuan)->with('popup', [
             'judul' => 'Pengajuan berhasil diverifikasi',
-            'pesan' => "Profil talenta {$pengajuan->mahasiswa->nama_lengkap} sudah dihitung dari Pengajuan #{$pengajuan->nomor_pengajuan} dan langsung tampil di dashboard mahasiswa.",
-            'tombol' => 'Kembali ke daftar approval',
-            'link' => route('prodi.approval.index'),
+            'pesan' => "Profil talenta {$pengajuan->mahasiswa->nama_lengkap} sudah dihitung dari Pengajuan #{$pengajuan->nomor_pengajuan} dan tercatat di data mahasiswa.",
+            'tombol' => 'Tutup',
+            'tombolKedua' => 'Lihat profil talenta',
+            'linkKedua' => route('prodi.data-mahasiswa.show', $pengajuan->mahasiswa),
         ]);
     }
 

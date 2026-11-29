@@ -79,6 +79,15 @@ class PengajuanProfil extends Model
         return $this->hasOne(ProfilTalenta::class, 'id_pengajuan', 'id_pengajuan');
     }
 
+    /**
+     * Hasil kecocokan job profile yang dipilih di pengajuan ini (ada setelah TERVERIFIKASI).
+     * Untuk daftar, eager load 'profilTalenta.hasilKecocokan' supaya tidak N+1.
+     */
+    public function kecocokanDipilih(): ?HasilKecocokan
+    {
+        return $this->profilTalenta?->hasilKecocokan->firstWhere('id_job_profile', $this->id_job_profile);
+    }
+
     public function masihMenunggu(): bool
     {
         return $this->status === StatusPengajuan::Menunggu;

@@ -29,6 +29,8 @@
             </div>
         @endif
 
+        @include('pengajuan._hasil-kecocokan', ['linkProfil' => route('prodi.data-mahasiswa.show', $mahasiswa)])
+
         @include('pengajuan._detail', ['dokumenRoute' => 'prodi.dokumen'])
 
         @if ($menunggu)
@@ -41,7 +43,7 @@
 
             {{-- Konfirmasi verifikasi --}}
             <dialog id="modal-verifikasi" data-modal aria-labelledby="modal-verifikasi-judul"
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-black/50 backdrop:backdrop-blur-[5px]">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
                 <form method="POST" action="{{ route('prodi.approval.verifikasi', $pengajuan) }}" class="flex gap-6">
                     @csrf
                     <span class="grid size-12 shrink-0 place-items-center rounded-full border-8 border-[#edfaef] bg-[#c7f1cd]">
@@ -62,7 +64,7 @@
 
             {{-- Konfirmasi tolak (wajib catatan) --}}
             <dialog id="modal-tolak" data-modal aria-labelledby="modal-tolak-judul" @if ($errors->tolak->any()) data-buka-otomatis @endif
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-black/50 backdrop:backdrop-blur-[5px]">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
                 <form method="POST" action="{{ route('prodi.approval.tolak', $pengajuan) }}" class="flex gap-6" novalidate>
                     @csrf
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fdecec] text-[30px] leading-none font-semibold text-[#c62828]" aria-hidden="true">!</span>
