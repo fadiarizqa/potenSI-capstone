@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Mahasiswa;
 
-use App\Enums\KategoriKegiatan;
 use App\Enums\StatusPengajuan;
 use App\Http\Controllers\Concerns\ValidasiKegiatan;
 use App\Http\Controllers\Controller;
+use App\Models\Mahasiswa;
 use App\Models\Peminatan;
-use App\Models\Pengajuan;
-use App\Models\Skill;
-use App\Models\User;
+use App\Models\PengajuanProfil;
+use App\Support\DataAkademik;
 use App\Support\Semester;
 use App\Support\SkorKegiatan;
 use Illuminate\Http\RedirectResponse;
@@ -23,10 +22,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Profil Karier: 3 langkah pengisian data yang menghasilkan satu Pengajuan.
+ * Profil Karier: 3 langkah pengisian data yang menghasilkan satu PengajuanProfil.
  *   1. Profil & peminatan  (disimpan sementara di session)
- *   2. Akademik            (hanya menampilkan nilai & KHS dari registrasi)
- *   3. Non-akademik        (kegiatan + bukti; Submit menyimpan Pengajuan)
+ *   2. Akademik            (hanya menampilkan data akademik dari registrasi)
+ *   3. Non-akademik        (kegiatan + bukti; Submit menyimpan pengajuan)
  */
 class ProfilKarierController extends Controller
 {
@@ -38,42 +37,33 @@ class ProfilKarierController extends Controller
 
     public function profil(Request $request): View
     {
-        $user = $request->user();
-        $terakhir = $user->pengajuan()->first();
+        $mahasiswa = $this->mahasiswa($request);
+        $terakhir = $mahasiswa->pengajuan()->first();
         $draft = $request->session()->get(self::SESSION_KEY, [
-            'peminatan_id' => $terakhir?->peminatan_id,
-            'job_profile_id' => $terakhir?->job_profile_id,
+            'kode_peminatan' => $terakhir?->kode_peminatan,
+            'id_job_profile' => $terakhir?->id_job_profile,
         ]);
 
-        $peminatan = Peminatan::with('jobProfiles')->orderBy('urutan')->get();
+        $peminatan = Peminatan::terurut(['jobProfiles']);
 
         return view('mahasiswa.profil-karier.profil', [
-            'user' => $user,
+            'mahasiswa' => $mahasiswa,
             'draft' => $draft,
             'peminatan' => $peminatan,
-            'jobPerPeminatan' => $peminatan->mapWithKeys(fn ($p) => [
-                $p->id => $p->jobProfiles->map(fn ($j) => ['id' => $j->id, 'nama' => $j->nama])->values(),
-            ]),
-            'menunggu' => $this->pengajuanMenunggu($user),
+            'jobPerPeminatan' => self::jobPerPeminatan($peminatan),
+            'menunggu' => $mahasiswa->pengajuanPenghalang(),
         ]);
     }
 
     public function simpanProfil(Request $request): RedirectResponse
     {
-        $this->tolakJikaMasihMenunggu($request->user());
+        $this->tolakJikaTidakBolehSubmit($this->mahasiswa($request));
 
-        $data = $request->validate([
-            'peminatan_id' => ['required', 'integer', Rule::exists('peminatan', 'id')],
-            'job_profile_id' => [
-                'required', 'integer',
-                // Job profile harus milik peminatan yang dipilih.
-                Rule::exists('job_profiles', 'id')->where('peminatan_id', (int) $request->input('peminatan_id')),
-            ],
+        $data = $request->validate(self::aturanProfil($request), [
+            'id_job_profile.exists' => 'Job profile tidak sesuai dengan peminatan yang dipilih.',
         ], [
-            'job_profile_id.exists' => 'Job profile tidak sesuai dengan peminatan yang dipilih.',
-        ], [
-            'peminatan_id' => 'peminatan',
-            'job_profile_id' => 'job profile',
+            'kode_peminatan' => 'peminatan',
+            'id_job_profile' => 'job profile',
         ]);
 
         $request->session()->put(self::SESSION_KEY, $data);
@@ -89,24 +79,24 @@ class ProfilKarierController extends Controller
             return redirect()->route('mahasiswa.profil-karier.profil');
         }
 
-        $user = $request->user()->load('dataAkademik');
+        $mahasiswa = $this->mahasiswa($request)->load('khsRegistrasi');
 
         return view('mahasiswa.profil-karier.akademik', [
-            'dataAkademik' => $user->dataAkademik,
-            'nilai' => $user->nilaiMataKuliah()->get()->keyBy('mata_kuliah_id'),
-            'peminatan' => Peminatan::with('mataKuliah')->orderBy('urutan')->get(),
-            'semester' => $user->angkatan ? Semester::berjalan($user->angkatan) : 8,
-            'peminatanTerpilih' => (int) $request->session()->get(self::SESSION_KEY.'.peminatan_id'),
+            'mahasiswa' => $mahasiswa,
+            'khs' => $mahasiswa->khsRegistrasi,
+            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
+            'peminatan' => Peminatan::terurut(['mataKuliah']),
+            'peminatanTerpilih' => $request->session()->get(self::SESSION_KEY.'.kode_peminatan'),
         ]);
     }
 
-    /** Lihat file KHS milik sendiri (disimpan di storage privat). */
+    /** KHS draft milik sendiri (data akademik terakhir). */
     public function khs(Request $request): StreamedResponse
     {
-        $data = $request->user()->dataAkademik;
-        abort_unless($data && Storage::disk('local')->exists($data->khs_path), 404);
+        $khs = $this->mahasiswa($request)->khsRegistrasi;
+        abort_unless($khs && Storage::disk('local')->exists($khs->path_file), 404);
 
-        return Storage::disk('local')->response($data->khs_path, $data->khs_nama_file);
+        return Storage::disk('local')->response($khs->path_file, $khs->nama_file);
     }
 
     /* ---------- Langkah 3: Non-akademik ---------- */
@@ -117,13 +107,12 @@ class ProfilKarierController extends Controller
             return redirect()->route('mahasiswa.profil-karier.profil');
         }
 
+        $form = $this->dataFormKegiatan();
+
         return view('mahasiswa.profil-karier.non-akademik', [
-            'kategori' => KategoriKegiatan::cases(),
-            'hardSkill' => Skill::jenis(Skill::HARD)->get(['id', 'nama']),
-            'softSkill' => Skill::jenis(Skill::SOFT)->get(['id', 'nama']),
-            'skor' => SkorKegiatan::ringkasanPerKategori(old('kegiatan', [])),
-            'maksPendukung' => self::MAKS_PENDUKUNG,
-            'menunggu' => $this->pengajuanMenunggu($request->user()),
+            ...$form,
+            'skor' => SkorKegiatan::ringkasanPerKategori($form['kategori'], old('kegiatan', [])),
+            'menunggu' => $this->mahasiswa($request)->pengajuanPenghalang(),
         ]);
     }
 
@@ -134,38 +123,34 @@ class ProfilKarierController extends Controller
             return redirect()->route('mahasiswa.profil-karier.profil');
         }
 
-        $user = $request->user();
-        $this->tolakJikaMasihMenunggu($user);
+        $mahasiswa = $this->mahasiswa($request);
+        $this->tolakJikaTidakBolehSubmit($mahasiswa);
 
         $kegiatan = $this->validasiKegiatan($request);
 
-        $tersimpan = [];
+        $fileBaru = [];
+        $fileLama = [];
         try {
-            $pengajuan = DB::transaction(function () use ($user, $draft, $kegiatan, &$tersimpan) {
-                $pengajuan = $user->pengajuan()->create([
-                    'nomor' => ($user->pengajuan()->max('nomor') ?? 0) + 1,
-                    'peminatan_id' => $draft['peminatan_id'],
-                    'job_profile_id' => $draft['job_profile_id'],
+            $pengajuan = DB::transaction(function () use ($mahasiswa, $draft, $kegiatan, &$fileBaru, &$fileLama) {
+                $pengajuan = $mahasiswa->pengajuan()->create([
+                    'nomor_pengajuan' => $mahasiswa->nomorPengajuanBerikutnya(),
+                    'kode_peminatan' => $draft['kode_peminatan'],
+                    'id_job_profile' => $draft['id_job_profile'],
+                    'tanggal_pengajuan' => now(),
                     'status' => StatusPengajuan::Menunggu,
                 ]);
 
-                foreach (array_values($kegiatan) as $urutan => $k) {
-                    $file = $k['bukti'];
-                    $tersimpan[] = $path = $file->store("bukti-kegiatan/{$pengajuan->id}", 'local');
+                DataAkademik::salinKePengajuan($mahasiswa, $pengajuan, $fileBaru);
 
-                    $pengajuan->kegiatan()->create([
-                        ...$this->kolomKegiatan($k, $urutan + 1),
-                        'bukti_path' => $path,
-                        'bukti_nama_file' => $file->getClientOriginalName(),
-                        'bukti_ukuran' => $file->getSize(),
-                    ]);
+                foreach ($kegiatan as $k) {
+                    $this->simpanKegiatan($pengajuan, $k, $fileBaru, $fileLama);
                 }
 
                 return $pengajuan;
             });
         } catch (Throwable $e) {
-            // Jangan tinggalkan file bukti yatim kalau penyimpanan gagal.
-            Storage::disk('local')->delete($tersimpan);
+            // Jangan tinggalkan file yatim kalau penyimpanan gagal.
+            Storage::disk('local')->delete($fileBaru);
 
             throw $e;
         }
@@ -174,25 +159,44 @@ class ProfilKarierController extends Controller
 
         return redirect()->route('mahasiswa.dashboard')->with('popup', [
             'judul' => 'Pengajuan berhasil dikirim',
-            'pesan' => "Pengajuan #{$pengajuan->nomor} sedang menunggu verifikasi Prodi. Kamu akan melihat hasilnya di Status Verifikasi.",
+            'pesan' => "Pengajuan #{$pengajuan->nomor_pengajuan} sedang menunggu verifikasi Prodi. Kamu akan melihat hasilnya di Status Verifikasi.",
             'tombol' => 'Kembali ke dashboard',
         ]);
     }
 
     /* ---------- Bantuan ---------- */
 
-    private function pengajuanMenunggu(User $user): ?Pengajuan
+    /** @return array<string, mixed> */
+    public static function aturanProfil(Request $request): array
     {
-        return $user->pengajuan()->where('status', StatusPengajuan::Menunggu)->first();
+        return [
+            'kode_peminatan' => ['required', 'string', Rule::exists('peminatan', 'kode_peminatan')],
+            // Job profile harus milik peminatan yang dipilih.
+            'id_job_profile' => ['required', 'integer', Rule::exists('job_profile', 'id_job_profile')->where('kode_peminatan', (string) $request->input('kode_peminatan'))],
+        ];
     }
 
-    /** Satu mahasiswa hanya boleh punya satu pengajuan yang menunggu verifikasi. */
-    private function tolakJikaMasihMenunggu(User $user): void
+    /** @return \Illuminate\Support\Collection<string, mixed> */
+    public static function jobPerPeminatan($peminatan)
     {
-        if ($menunggu = $this->pengajuanMenunggu($user)) {
-            throw ValidationException::withMessages([
-                'pengajuan' => "Pengajuan #{$menunggu->nomor} masih menunggu verifikasi Prodi. Tunggu hasilnya sebelum mengirim pengajuan baru.",
-            ]);
+        return $peminatan->mapWithKeys(fn (Peminatan $p) => [
+            $p->kode_peminatan => $p->jobProfiles->map(fn ($j) => ['id' => $j->id_job_profile, 'nama' => $j->nama_job_profile])->values(),
+        ]);
+    }
+
+    /** canSubmit(): tidak boleh ada pengajuan MENUNGGU_VERIFIKASI atau DITOLAK. */
+    private function tolakJikaTidakBolehSubmit(Mahasiswa $mahasiswa): void
+    {
+        if ($mahasiswa->canSubmit()) {
+            return;
         }
+
+        $p = $mahasiswa->pengajuanPenghalang();
+
+        throw ValidationException::withMessages([
+            'pengajuan' => $p->masihMenunggu()
+                ? "Pengajuan #{$p->nomor_pengajuan} masih menunggu verifikasi Prodi. Tunggu hasilnya sebelum mengirim pengajuan baru."
+                : "Pengajuan #{$p->nomor_pengajuan} ditolak Prodi. Perbaiki lewat Resubmit di halaman Status Verifikasi.",
+        ]);
     }
 }

@@ -1,6 +1,7 @@
 {{--
     Satu blok kegiatan (Figma: "Kegiatan 1 (tersimpan)" untuk ringkasan, "Kegiatan 2 (sedang diisi)" untuk editor).
-    Variabel: $key (kunci unik / "__KEY__" di template), $data (nilai lama), $kategori, $hardSkill, $softSkill, $maksPendukung (['hard' => n, 'soft' => n])
+    Variabel: $key (kunci unik / "__KEY__" di template), $data (nilai lama), $kategori (dengan rubrik), $rubrikPerKategori,
+    $hardSkill, $softSkill (Kompetensi), $maksPendukung (['hard' => n, 'soft' => n])
     Opsional (resubmit): $data['id'] = id kegiatan lama, $buktiLama = ['nama' => ..., 'ukuran' => ...], $tombolSelesai = true
     Nomor "Kegiatan n", ringkasan, buka/tutup, dan hapus diatur JS (resources/js/app.js → "Kegiatan non-akademik").
 --}}
@@ -42,13 +43,30 @@
             <select id="k-{{ $key }}-kategori" name="{{ $n }}[kategori]" data-field="kategori" required class="field-input" @error($e('kategori')) aria-invalid="true" @enderror>
                 <option value="" @selected(! $v('kategori'))>Pilih kategori</option>
                 @foreach ($kategori as $kat)
-                    <option value="{{ $kat->value }}" @selected($v('kategori') === $kat->value)>{{ $kat->label() }}</option>
+                    <option value="{{ $kat->kode_kategori }}" @selected($v('kategori') === $kat->kode_kategori)>{{ $kat->nama_kategori }}</option>
                 @endforeach
             </select>
             @error($e('kategori'))
                 <p class="field-error">{{ $message }}</p>
             @else
                 <p class="field-hint">Magang, sertifikasi, lomba, pelatihan/bootcamp, atau seminar/webinar.</p>
+            @enderror
+        </div>
+
+        <div>
+            @php($rubrik = $rubrikPerKategori[$v('kategori')] ?? collect())
+            <label for="k-{{ $key }}-skor" class="field-label">Tingkat/capaian kegiatan</label>
+            {{-- Opsinya diisi ulang oleh JS saat kategori berubah (rubrik dari tabel kategori_kegiatan_skor) --}}
+            <select id="k-{{ $key }}-skor" name="{{ $n }}[skor]" data-field="skor" required class="field-input" @disabled($rubrik->isEmpty()) @error($e('skor')) aria-invalid="true" @enderror>
+                <option value="" @selected(! $v('skor'))>{{ $rubrik->isEmpty() ? 'Pilih kategori dulu' : 'Pilih tingkat/capaian' }}</option>
+                @foreach ($rubrik as $r)
+                    <option value="{{ $r['id'] }}" @selected((int) $v('skor') === $r['id'])>{{ $r['nama'] }}</option>
+                @endforeach
+            </select>
+            @error($e('skor'))
+                <p class="field-error">{{ $message }}</p>
+            @else
+                <p class="field-hint">Skor sesuai rubrik kategori, diverifikasi Prodi lewat bukti kegiatan.</p>
             @enderror
         </div>
 
@@ -89,7 +107,7 @@
                     <select id="k-{{ $key }}-{{ $jenis }}-utama" name="{{ $n }}[{{ $jenis }}_utama]" required class="field-input" @error($e("{$jenis}_utama")) aria-invalid="true" @enderror>
                         <option value="" @selected(! $v("{$jenis}_utama"))>{{ $placeholder }}</option>
                         @foreach ($daftar as $skill)
-                            <option value="{{ $skill->id }}" @selected((int) $v("{$jenis}_utama") === $skill->id)>{{ $skill->nama }}</option>
+                            <option value="{{ $skill->kode_kompetensi }}" @selected($v("{$jenis}_utama") === $skill->kode_kompetensi)>{{ $skill->nama_kompetensi }}</option>
                         @endforeach
                     </select>
                     @error($e("{$jenis}_utama")) <p class="field-error">{{ $message }}</p> @enderror

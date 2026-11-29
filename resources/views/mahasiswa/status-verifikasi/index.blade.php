@@ -3,9 +3,9 @@
     @php
         $tab = [
             ['label' => 'Semua', 'status' => null, 'jumlah' => $total],
-            ['label' => 'Belum diverifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus['menunggu']],
-            ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus['terverifikasi']],
-            ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus['ditolak']],
+            ['label' => 'Belum diverifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Menunggu->value]],
+            ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Terverifikasi->value]],
+            ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Ditolak->value]],
         ];
     @endphp
 
@@ -51,23 +51,23 @@
                         <tr class="h-[57px] divide-x divide-[#f5f5f5]">
                             <td class="px-3 py-2.5">
                                 <span class="flex items-center gap-2 font-medium text-ink">
-                                    Pengajuan #{{ $p->nomor }}
-                                    @if ($p->id === $profilAktifId)
+                                    Pengajuan #{{ $p->nomor_pengajuan }}
+                                    @if ($p->id_pengajuan === $profilAktifId)
                                         <span class="rounded-full bg-[#eef0f5] px-2 py-0.5 text-xs font-medium text-brand">Profil aktif</span>
                                     @endif
                                 </span>
                             </td>
                             <td class="px-3 py-2.5">
                                 <span class="flex flex-wrap justify-center gap-1.5 text-xs text-ink">
-                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->peminatan->kode }} · {{ $p->jobProfile->nama }}</span>
-                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $jumlahMk }} MK</span>
+                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->kode_peminatan }} · {{ $p->jobProfile->nama_job_profile }}</span>
+                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->jumlah_mk }} MK</span>
                                     <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->kegiatan_count }} kegiatan</span>
                                 </span>
                             </td>
-                            <td class="px-3 py-2.5 text-center text-muted">{{ $p->created_at->locale('id')->translatedFormat('j M Y') }}</td>
+                            <td class="px-3 py-2.5 text-center text-muted">{{ $p->tanggal_pengajuan->locale('id')->translatedFormat('j M Y') }}</td>
                             <td class="px-3 py-2.5 text-center"><x-status-badge :status="$p->status" /></td>
                             <td class="px-3 py-2.5 text-center">
-                                <a href="{{ route('mahasiswa.status-verifikasi.show', $p->nomor) }}" aria-label="Lihat detail Pengajuan #{{ $p->nomor }}"
+                                <a href="{{ route('mahasiswa.status-verifikasi.show', $p->nomor_pengajuan) }}" aria-label="Lihat detail Pengajuan #{{ $p->nomor_pengajuan }}"
                                     class="inline-flex rounded-full p-1 hover:bg-brand/5">
                                     <x-icon name="eye-blue" size="24" />
                                 </a>

@@ -4,38 +4,38 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
-     * Akun default (ganti password-nya sebelum dipakai sungguhan):
+     * Master data + akun contoh (ganti password-nya sebelum dipakai sungguhan):
      *   - Admin Prodi : username "admin.prodi" / password "password123"
      *   - Mahasiswa   : NIM "1202220000"       / password "password123"
      */
     public function run(): void
     {
-        $this->call([MasterDataSeeder::class, ProfilKarierSeeder::class]);
+        $this->call(MasterDataSeeder::class);
 
         User::updateOrCreate(['username' => 'admin.prodi'], [
-            'name' => 'M. Fadli',
-            'role' => Role::Prodi,
-            'email' => 'admin.prodi@potensi.test',
-            'password' => 'password123',
+            'role' => Role::AdminProdi,
+            'password_hash' => 'password123',
         ]);
 
-        User::updateOrCreate(['nim' => '1202220000'], [
-            'name' => 'Mahasiswa Contoh',
+        $mahasiswa = User::updateOrCreate(['username' => '1202220000'], [
             'role' => Role::Mahasiswa,
+            'password_hash' => 'password123',
+        ]);
+
+        $mahasiswa->mahasiswa()->updateOrCreate(['id_user' => $mahasiswa->id_user], [
+            'nim' => '1202220000',
+            'nama_lengkap' => 'Mahasiswa Contoh',
             'email' => 'mahasiswa@potensi.test',
-            'phone' => '081234567890',
+            'no_telepon' => '081234567890',
             'angkatan' => 2022,
             'kelas' => 'SI-46-01',
-            'password' => 'password123',
+            'ipk' => 3.50,
+            'jumlah_sks' => 120,
         ]);
     }
 }

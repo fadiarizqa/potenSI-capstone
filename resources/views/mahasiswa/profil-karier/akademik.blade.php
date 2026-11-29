@@ -1,6 +1,6 @@
 {{-- Profil Karier · Langkah 2 (Figma: "Dashboard Mahasiswa - 2 · Opsi A (Tabel)") --}}
 <x-layouts.app title="Profil Karier Mahasiswa">
-    @php($tabAktif = $peminatan->firstWhere('id', $peminatanTerpilih)?->kode ?? $peminatan->first()?->kode)
+    @php($tabAktif = $peminatan->firstWhere('kode_peminatan', $peminatanTerpilih)?->kode_peminatan ?? $peminatan->first()?->kode_peminatan)
 
     <div class="space-y-6">
         <x-stepper :steps="['Profil dan Peminatan', 'Akademik', 'Non-Akademik']" :current="2" />
@@ -13,10 +13,13 @@
         <div class="card space-y-6">
             <div class="flex items-center gap-2.5 rounded-xl bg-brand/[0.07] px-4 py-3 text-sm text-ink">
                 <span class="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-white">i</span>
-                Data ini telah kamu isi saat registrasi dan sedang diverifikasi Prodi
+                Data ini ikut dikirim bersama pengajuan dan diverifikasi Prodi. Kalau pengajuan ditolak, kamu bisa memperbaikinya saat resubmit.
             </div>
 
-            @include('mahasiswa._data-akademik', ['tabAktif' => $tabAktif, 'judulKhs' => 'KHS terbaru'])
+            @include('mahasiswa._data-akademik', [
+                'tabAktif' => $tabAktif, 'judulKhs' => 'KHS terbaru', 'khsUrl' => route('mahasiswa.khs'),
+                'ipk' => $mahasiswa->ipk, 'sks' => $mahasiswa->jumlah_sks,
+            ])
 
             <div class="flex justify-end">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">

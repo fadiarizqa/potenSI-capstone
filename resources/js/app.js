@@ -144,13 +144,29 @@ if (formKegiatan) {
         pesanKosong.classList.toggle('hidden', blokSemua().length > 0);
     };
 
-    // Tabel bobot skor. Rumus SAMA dengan App\Support\SkorKegiatan (ubah keduanya bersamaan).
+    // Pratinjau tabel skor: Σ skor rubrik yang dipilih per kategori, dibatasi data-maks (batas_per_kompetensi).
+    // Sama dengan App\Support\SkorKegiatan; angka rubrik & batas datang dari server, bukan ditulis di sini.
     const hitungSkor = () => {
         formKegiatan.ownerDocument.querySelectorAll('[data-skor-kategori]').forEach((sel) => {
-            const jumlah = blokSemua().filter((b) => b.querySelector('[data-field="kategori"]').value === sel.dataset.skorKategori).length;
-            const skor = Math.min(jumlah * Number(sel.dataset.perKegiatan), Number(sel.dataset.maks));
+            const jumlah = blokSemua()
+                .filter((b) => b.querySelector('[data-field="kategori"]').value === sel.dataset.skorKategori)
+                .reduce((total, b) => total + (Number(b.querySelector('[data-field="skor"]')?.value) || 0), 0);
+            const skor = Math.min(jumlah, Number(sel.dataset.maks));
             sel.textContent = `${skor}/${sel.dataset.maks}`;
         });
+    };
+
+    // Pilihan "Tingkat/capaian" mengikuti kategori (rubrik dari data-rubrik pada form).
+    const rubrik = JSON.parse(formKegiatan.dataset.rubrik || '{}');
+    const isiRubrik = (blok) => {
+        const kategori = blok.querySelector('[data-field="kategori"]').value;
+        const pilihan = blok.querySelector('[data-field="skor"]');
+        if (!pilihan) return;
+        const opsi = rubrik[kategori] ?? [];
+        pilihan.innerHTML = '';
+        pilihan.add(new Option(opsi.length ? 'Pilih tingkat/capaian' : 'Pilih kategori dulu', '', true, true));
+        opsi.forEach((o) => pilihan.add(new Option(o.nama, o.id)));
+        pilihan.disabled = opsi.length === 0;
     };
 
     // Kondisi awal: blok yang ada error terbuka; kalau tidak ada error, hanya blok terakhir yang terbuka.
@@ -198,7 +214,11 @@ if (formKegiatan) {
     });
 
     formKegiatan.addEventListener('change', (event) => {
-        if (event.target.matches('[data-field="kategori"]')) hitungSkor();
+        if (event.target.matches('[data-field="kategori"]')) {
+            isiRubrik(event.target.closest('[data-kegiatan]'));
+            hitungSkor();
+        }
+        if (event.target.matches('[data-field="skor"]')) hitungSkor();
     });
 }
 

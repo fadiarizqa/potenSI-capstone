@@ -3,122 +3,127 @@
 namespace App\Support;
 
 use App\Enums\StatusPengajuan;
-use App\Models\Kegiatan;
-use App\Models\Pengajuan;
-use App\Models\Skill;
-use App\Models\User;
+use App\Models\HasilKecocokan;
+use App\Models\Kompetensi;
+use App\Models\Mahasiswa;
+use App\Models\PengajuanProfil;
+use App\Models\ProfilTalenta;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Data Dashboard Mahasiswa dari data asli.
+ * Data ringkasan profil talenta (Dashboard Mahasiswa & tab Ringkasan Data Mahasiswa).
  *
- * - Profil talenta = pengajuan TERVERIFIKASI terbaru ("profil aktif").
- * - Skor skill dihitung dari kegiatan di profil aktif lewat App\Support\SkorKegiatan.
- * - Status data ajuan = jumlah kegiatan di semua pengajuan, dikelompokkan per status pengajuannya.
- *
- * Belum dihitung (null) karena butuh target skill per job profile + rumus kecocokan:
- * persentase kecocokan, kompetensi terpenuhi, peringkat job role, gap kompetensi.
- * Lihat kecocokan() di bawah — isi di sana kalau rumusnya sudah ditetapkan.
+ * - Profil aktif = pengajuan TERVERIFIKASI terbaru, hasil hitungnya di profil_talenta.
+ * - Semua angka diambil dari skor_kompetensi & hasil_kecocokan (dihitung back end saat verifikasi);
+ *   view hanya menampilkan.
+ * - Skala titik (0–5) di radar & gap = S_k × 5, hanya untuk tampilan.
  */
 class DashboardMahasiswa
 {
-    /** Jumlah sumbu radar. */
     private const SUMBU_RADAR = 6;
 
-    /**
-     * @return array<string, mixed>
-     */
-    public static function untuk(User $user): array
+    private const SKALA = 5;
+
+    private const BARIS_PERINGKAT = 5;
+
+    private const BARIS_GAP = 5;
+
+    /** @return array<string, mixed> */
+    public static function untuk(Mahasiswa $mahasiswa): array
     {
-        $profil = $user->pengajuan()
+        $profil = $mahasiswa->pengajuan()
             ->where('status', StatusPengajuan::Terverifikasi)
-            ->with(['peminatan', 'jobProfile', 'kegiatan'])
+            ->with(['peminatan', 'jobProfile', 'kegiatan', 'profilTalenta.parameter'])
             ->first();
 
-        $terakhir = $user->pengajuan()->with(['peminatan', 'jobProfile'])->first();
+        $talenta = $profil?->profilTalenta;
+        $skor = $talenta ? $talenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s)->all() : [];
+        $frekuensi = $talenta ? (ProfilTalenta::frekuensiJobRole()[$profil->id_job_profile] ?? []) : [];
 
         return [
             'profil' => $profil,
-            'pengajuanTerakhir' => $terakhir,
-            'statusAjuan' => self::statusAjuan($user),
-            'hardSkill' => self::radar($profil, Skill::HARD),
-            'softSkill' => self::radar($profil, Skill::SOFT),
-            'kecocokan' => self::kecocokan($profil),
+            'pengajuanTerakhir' => $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile'])->first(),
+            'statusAjuan' => self::statusAjuan($mahasiswa),
+            'hardSkill' => self::radar($talenta, $skor, $frekuensi[Perhitungan::HARD_SKILL] ?? []),
+            'softSkill' => self::radar($talenta, $skor, $frekuensi[Perhitungan::SOFT_SKILL] ?? []),
+            'kecocokan' => $talenta ? self::kecocokan($profil, $talenta, $skor, $frekuensi) : null,
         ];
     }
 
-    /**
-     * @return array{terverifikasi: int, menunggu: int, ditolak: int}
-     */
-    private static function statusAjuan(User $user): array
+    /** Jumlah kegiatan di semua pengajuan, per status pengajuannya. @return array{terverifikasi: int, menunggu: int, ditolak: int} */
+    private static function statusAjuan(Mahasiswa $mahasiswa): array
     {
-        $jumlah = Kegiatan::query()
-            ->join('pengajuan', 'pengajuan.id', '=', 'kegiatan.pengajuan_id')
-            ->where('pengajuan.user_id', $user->id)
-            ->selectRaw('pengajuan.status, count(*) as total')
-            ->groupBy('pengajuan.status')
+        $jumlah = DB::table('kegiatan_non_akademik')
+            ->join('pengajuan_profil', 'pengajuan_profil.id_pengajuan', '=', 'kegiatan_non_akademik.id_pengajuan')
+            ->where('pengajuan_profil.id_user', $mahasiswa->id_user)
+            ->selectRaw('pengajuan_profil.status, count(*) as total')
+            ->groupBy('pengajuan_profil.status')
             ->pluck('total', 'status');
 
         return [
-            'terverifikasi' => (int) ($jumlah['terverifikasi'] ?? 0),
-            'menunggu' => (int) ($jumlah['menunggu'] ?? 0),
-            'ditolak' => (int) ($jumlah['ditolak'] ?? 0),
+            'terverifikasi' => (int) ($jumlah[StatusPengajuan::Terverifikasi->value] ?? 0),
+            'menunggu' => (int) ($jumlah[StatusPengajuan::Menunggu->value] ?? 0),
+            'ditolak' => (int) ($jumlah[StatusPengajuan::Ditolak->value] ?? 0),
         ];
     }
 
     /**
-     * Sumbu radar = skill dengan skor tertinggi; kalau kurang dari 6, dilengkapi skill lain (skor 0)
-     * supaya bentuk radar tetap terbaca. Nilai diskalakan ke 0–5 relatif terhadap skor tertinggi (min. 10).
+     * Sumbu radar = kompetensi job profile tujuan dengan bobot terbesar (maks. 6).
+     * profil = S_k × 5; target = bobot relatif kompetensi itu (w_k / w_maks × 5).
      *
-     * @return array{label: list<string>, profil: list<float>, jumlahTerbukti: int}
+     * @param  array<string, float>  $skor
+     * @param  array<string, int>  $frekuensi  kode => F untuk satu jenis
+     * @return array{label: list<string>, profil: list<float>, target: list<float>, jumlahTerbukti: int}
      */
-    private static function radar(?Pengajuan $profil, string $jenis): array
+    private static function radar(?ProfilTalenta $talenta, array $skor, array $frekuensi): array
     {
-        $skor = $profil ? SkorKegiatan::skorPerSkill($profil->kegiatan, $jenis) : [];
-        $semua = Skill::jenis($jenis)->get(['id', 'nama'])->keyBy('id');
-
-        $ids = array_keys($skor);
-        foreach ($semua->keys() as $id) {
-            if (count($ids) >= self::SUMBU_RADAR) {
-                break;
-            }
-            if (! in_array($id, $ids, true)) {
-                $ids[] = $id;
-            }
-        }
-        $ids = array_slice($ids, 0, self::SUMBU_RADAR);
-        // Skala radar: skor tertinggi mahasiswa (minimal 10 = batas magang) dijadikan nilai 5,
-        // supaya bentuknya terbaca. Batas teoretis (skorMaksPerSkill = 30) membuat radar terlalu kecil.
-        $maks = max(10, max($skor ?: [0]));
+        $bobot = Perhitungan::bobot($frekuensi);
+        arsort($bobot);
+        $sumbu = array_slice($bobot, 0, self::SUMBU_RADAR, true);
+        $maks = max($sumbu ?: [1]);
+        $nama = Kompetensi::whereIn('kode_kompetensi', array_keys($sumbu))->get()->keyBy('kode_kompetensi');
 
         return [
-            'label' => array_map(fn ($id) => self::ringkasNama($semua[$id]->nama), $ids),
-            'profil' => array_map(fn ($id) => round(($skor[$id] ?? 0) / $maks * 5, 2), $ids),
-            'jumlahTerbukti' => count($skor),
+            'label' => array_map(fn ($kode) => $nama[$kode]?->namaRingkas() ?? $kode, array_keys($sumbu)),
+            'profil' => array_map(fn ($kode) => round(($skor[$kode] ?? 0) * self::SKALA, 2), array_keys($sumbu)),
+            'target' => array_map(fn ($w) => round($w / $maks * self::SKALA, 2), array_values($sumbu)),
+            'jumlahTerbukti' => $talenta ? count(array_filter(array_intersect_key($skor, $frekuensi), fn ($s) => $s > 0)) : 0,
         ];
     }
 
     /**
-     * TODO (rumus kecocokan): bandingkan skor skill mahasiswa dengan target skill tiap job profile.
-     * Kembalikan null selama targetnya belum ada, supaya dashboard menampilkan "menunggu rumus".
-     *
-     * Bentuk yang diharapkan view kalau sudah dihitung:
-     * [
-     *   'persen' => 82,                                   // kecocokan dengan job profile tujuan
-     *   'kompetensi' => ['terpenuhi' => 9, 'total' => 14],
-     *   'peringkat' => ['Software Engineer' => 82, ...],  // terurut tertinggi
-     *   'gap' => [['skill' => '...', 'kamu' => 2, 'target' => 4], ...],
-     * ]
-     *
-     * @return array<string, mixed>|null
+     * @param  array<string, float>  $skor
+     * @param  array<string, array<string, int>>  $frekuensi  frekuensi job profile tujuan
+     * @return array<string, mixed>
      */
-    private static function kecocokan(?Pengajuan $profil): ?array
+    private static function kecocokan(PengajuanProfil $profil, ProfilTalenta $talenta, array $skor, array $frekuensi): array
     {
-        return null;
+        $hasil = $talenta->getJobMatches();
+        $tujuan = $hasil->firstWhere('id_job_profile', $profil->id_job_profile);
+        $ambang = $talenta->parameter->ambang_kelayakan;
+
+        $nama = Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
+        $gap = array_slice(Perhitungan::gap($skor, $frekuensi), 0, self::BARIS_GAP);
+
+        return [
+            'persen' => self::persen($tujuan?->nilai_preferensi ?? 0),
+            'layak' => $tujuan && $tujuan->nilai_preferensi >= $ambang,
+            'kompetensi' => ['terpenuhi' => $tujuan->kompetensi_terpenuhi ?? 0, 'total' => $tujuan->total_kompetensi ?? 0],
+            'peringkat' => $hasil->take(self::BARIS_PERINGKAT)
+                ->mapWithKeys(fn (HasilKecocokan $h) => [$h->jobProfile->nama_job_profile => self::persen($h->nilai_preferensi)])->all(),
+            'peringkatDituju' => $tujuan?->peringkat,
+            'teratas' => $hasil->first()?->jobProfile->nama_job_profile,
+            'gap' => array_map(fn (array $g) => [
+                'skill' => $nama[$g['kode_kompetensi']] ?? $g['kode_kompetensi'],
+                'kamu' => (int) round($g['skor'] * self::SKALA),
+                'target' => self::SKALA,
+            ], $gap),
+            'skorPeminatan' => array_map(fn ($v) => self::persen($v), $talenta->calculateMajorFitScores()),
+        ];
     }
 
-    /** "Keamanan siber & kontrol keamanan (arsitektur …)" → "Keamanan siber & kontrol keamanan" (label radar lebih ringkas). */
-    private static function ringkasNama(string $nama): string
+    private static function persen(float $v): int
     {
-        return trim(preg_replace('/\s*\(.*\)$/', '', $nama));
+        return (int) round($v * 100);
     }
 }

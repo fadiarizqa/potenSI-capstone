@@ -22,7 +22,7 @@
                             class="h-10 w-full rounded-[10px] border border-[#eee] bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none">
                     </form>
                     <x-filter-select name="angkatan" :value="$filter['angkatan']" :options="$pilihanAngkatan" semua="Semua angkatan" label="Angkatan" />
-                    <x-filter-select name="peminatan" :value="$filter['peminatanId']" :options="$pilihanPeminatan" semua="Semua peminatan" label="Peminatan" />
+                    <x-filter-select name="peminatan" :value="$filter['peminatan']" :options="$pilihanPeminatan" semua="Semua peminatan" label="Peminatan" />
                     <x-filter-select name="status" :value="$filter['status']" :options="$pilihanStatus" semua="Semua status" label="Status data" />
                     <x-filter-select name="job" :value="$filter['jobId']" :options="$pilihanJob" semua="Semua job role" label="Job role dituju" />
                 </div>
@@ -45,13 +45,13 @@
                     <tbody class="divide-y divide-[#f5f5f5] border-t border-[#f5f5f5]">
                         @forelse ($mahasiswa as $m)
                             @php($status = \App\Enums\StatusPengajuan::tryFrom((string) $m->pt_status))
-                            @php($kode = $kodePeminatan[$m->pt_peminatan_id] ?? null)
+                            @php($kode = $m->pt_kode_peminatan)
                             <tr class="h-16 divide-x divide-[#f5f5f5]">
                                 <td class="px-3 py-2">
                                     <div class="flex items-center gap-3">
                                         <span class="grid size-9 shrink-0 place-items-center rounded-full bg-[#eef0f5] text-xs font-medium text-navy">{{ $m->initials() }}</span>
                                         <div class="min-w-0">
-                                            <p class="truncate font-medium text-ink">{{ $m->name }}</p>
+                                            <p class="truncate font-medium text-ink">{{ $m->nama_lengkap }}</p>
                                             <p class="text-xs text-muted">{{ $m->nim }}</p>
                                         </div>
                                     </div>
@@ -68,11 +68,16 @@
                                     @endif
                                 </td>
                                 <td class="text-center"><x-status-badge :status="$status" /></td>
-                                {{-- Job role teratas & kecocokan butuh rumus kecocokan (lihat App\Support\DashboardMahasiswa::kecocokan) --}}
-                                <td class="px-3 text-xs text-muted">Belum terbentuk</td>
-                                <td class="text-center text-muted">–</td>
+                                {{-- Peringkat 1 di profil talenta aktif (hasil_kecocokan) --}}
+                                @if ($m->top_id_job_profile)
+                                    <td class="px-3 text-sm text-ink">{{ $namaJob[$m->top_id_job_profile] ?? '–' }}</td>
+                                    <td class="text-center font-medium text-ink">{{ (int) round($m->top_nilai * 100) }}%</td>
+                                @else
+                                    <td class="px-3 text-xs text-muted">Belum terbentuk</td>
+                                    <td class="text-center text-muted">–</td>
+                                @endif
                                 <td class="text-center">
-                                    <a href="{{ route('prodi.data-mahasiswa.show', $m) }}" aria-label="Lihat detail {{ $m->name }}" class="inline-flex rounded-full p-1 hover:bg-brand/5">
+                                    <a href="{{ route('prodi.data-mahasiswa.show', $m) }}" aria-label="Lihat detail {{ $m->nama_lengkap }}" class="inline-flex rounded-full p-1 hover:bg-brand/5">
                                         <x-icon name="eye-blue" size="24" />
                                     </a>
                                 </td>

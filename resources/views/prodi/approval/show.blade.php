@@ -6,14 +6,14 @@
         <div>
             <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke daftar approval</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
-                <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $user->name }} · Pengajuan #{{ $pengajuan->nomor }}</h2>
+                <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
                 <x-status-badge :status="$pengajuan->status" />
             </div>
             <p class="mt-1 text-sm text-muted">
-                Diajukan {{ $pengajuan->created_at->locale('id')->translatedFormat('j M Y') }}
-                @if (! $menunggu && $pengajuan->diverifikasi_at)
+                Diajukan {{ $pengajuan->tanggal_pengajuan->locale('id')->translatedFormat('j M Y') }}
+                @if (! $menunggu && $pengajuan->tanggal_verifikasi)
                     · {{ $pengajuan->status === \App\Enums\StatusPengajuan::Ditolak ? 'Ditolak' : 'Diverifikasi' }}
-                    {{ $pengajuan->diverifikasi_at->locale('id')->translatedFormat('j M Y') }}{{ $pengajuan->verifikator ? ' oleh '.$pengajuan->verifikator->name : '' }}
+                    {{ $pengajuan->tanggal_verifikasi->locale('id')->translatedFormat('j M Y') }}
                 @endif
             </p>
         </div>
@@ -29,7 +29,7 @@
             </div>
         @endif
 
-        @include('pengajuan._detail', ['buktiRoute' => 'prodi.kegiatan.bukti', 'khsUrl' => route('prodi.khs', $user)])
+        @include('pengajuan._detail', ['dokumenRoute' => 'prodi.dokumen'])
 
         @if ($menunggu)
             <div class="flex justify-end">

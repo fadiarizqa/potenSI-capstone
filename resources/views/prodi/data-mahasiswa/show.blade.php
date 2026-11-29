@@ -16,19 +16,19 @@
                 'grid size-16 shrink-0 place-items-center rounded-full text-xl font-semibold',
                 'bg-navy text-white' => ! $belumMengajukan,
                 'bg-ink/[0.12] text-muted' => $belumMengajukan,
-            ])>{{ $user->initials() }}</span>
+            ])>{{ $mahasiswa->initials() }}</span>
             <div class="min-w-0 flex-1 space-y-2">
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h2 class="text-2xl font-medium text-ink">{{ $user->name }}</h2>
+                    <h2 class="text-2xl font-medium text-ink">{{ $mahasiswa->nama_lengkap }}</h2>
                     <x-status-badge :status="$terakhir?->status" />
                 </div>
                 <div class="flex flex-wrap gap-2">
                     @foreach ([
-                        'NIM' => $user->nim,
-                        'Kelas' => $user->kelas ?? '—',
-                        'Angkatan' => $user->angkatan ?? '—',
-                        'Peminatan' => $acuan?->peminatan->kode ?? '—',
-                        'Job profile dituju' => $acuan?->jobProfile->nama ?? '—',
+                        'NIM' => $mahasiswa->nim,
+                        'Kelas' => $mahasiswa->kelas ?? '—',
+                        'Angkatan' => $mahasiswa->angkatan ?? '—',
+                        'Peminatan' => $acuan?->kode_peminatan ?? '—',
+                        'Job profile dituju' => $acuan?->jobProfile->nama_job_profile ?? '—',
                     ] as $label => $isi)
                         <span class="{{ $chip }}"><span class="text-muted">{{ $label }}</span><span class="font-medium text-ink">{{ $isi }}</span></span>
                     @endforeach
@@ -36,12 +36,25 @@
             </div>
             <p class="text-xs text-muted">
                 @if ($belumMengajukan)
-                    Terdaftar sejak {{ $tgl($user->created_at) }} · belum pernah mengajukan
+                    {{ $mahasiswa->user?->created_at ? 'Terdaftar sejak '.$tgl($mahasiswa->user->created_at).' · ' : '' }}belum pernah mengajukan
                 @elseif ($acuan)
-                    Pengajuan #{{ $acuan->nomor }} · {{ $acuan->diverifikasi_at ? ($acuan->status === \App\Enums\StatusPengajuan::Ditolak ? 'ditolak ' : 'diverifikasi ').$tgl($acuan->diverifikasi_at) : 'diajukan '.$tgl($acuan->created_at) }}
+                    Pengajuan #{{ $acuan->nomor_pengajuan }} · {{ $acuan->tanggal_verifikasi ? ($acuan->status === \App\Enums\StatusPengajuan::Ditolak ? 'ditolak ' : 'diverifikasi ').$tgl($acuan->tanggal_verifikasi) : 'diajukan '.$tgl($acuan->tanggal_pengajuan) }}
                 @endif
             </p>
         </section>
+
+        @if ($menungguVerifikasi)
+            {{-- viewStudentDetail(): mahasiswa punya pengajuan yang perlu diverifikasi --}}
+            <dialog id="modal-perlu-verifikasi" data-modal data-buka-otomatis aria-labelledby="modal-perlu-verifikasi-judul"
+                class="m-auto w-[480px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08)] backdrop:bg-black/50">
+                <h3 id="modal-perlu-verifikasi-judul" class="text-xl font-semibold text-[#1f1f1f]">Ada pengajuan yang perlu diverifikasi</h3>
+                <p class="mt-2 text-sm text-muted">Pengajuan #{{ $menungguVerifikasi->nomor_pengajuan }} milik {{ $mahasiswa->nama_lengkap }} masih menunggu verifikasi Prodi.</p>
+                <div class="mt-8 flex justify-end gap-4">
+                    <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Nanti saja</button>
+                    <a href="{{ route('prodi.approval.show', $menungguVerifikasi) }}" class="inline-flex h-[34px] items-center rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Tinjau pengajuan</a>
+                </div>
+            </dialog>
+        @endif
 
         @if ($belumMengajukan)
             {{-- Belum pernah mengajukan --}}
@@ -50,7 +63,7 @@
                 <div class="space-y-2">
                     <h3 class="text-xl font-semibold text-ink">Profil talenta belum tersedia</h3>
                     <p class="mx-auto max-w-[520px] text-sm text-muted">
-                        {{ \Illuminate\Support\Str::before($user->name, ' ') }} belum mengisi dan mengajukan data profil karier, jadi Prodi belum bisa memantau kecocokan job role, kompetensi, maupun data akademik dan non-akademiknya.
+                        {{ \Illuminate\Support\Str::before($mahasiswa->nama_lengkap, ' ') }} belum mengisi dan mengajukan data profil karier, jadi Prodi belum bisa memantau kecocokan job role, kompetensi, maupun data akademik dan non-akademiknya.
                     </p>
                 </div>
             </section>
@@ -58,7 +71,7 @@
             {{-- Tab --}}
             <nav aria-label="Bagian data mahasiswa" class="flex gap-7 overflow-x-auto border-b border-[#e7e8ec]">
                 @foreach ($tabs as $kunci => $label)
-                    <a href="{{ route('prodi.data-mahasiswa.show', [$user, 'tab' => $kunci]) }}" @if ($tab === $kunci) aria-current="page" @endif
+                    <a href="{{ route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => $kunci]) }}" @if ($tab === $kunci) aria-current="page" @endif
                         @class([
                             '-mb-px border-b-2 pb-3 text-base whitespace-nowrap transition',
                             'border-brand font-medium text-brand' => $tab === $kunci,
@@ -70,38 +83,21 @@
             @if ($tab === 'ringkasan')
                 @include('mahasiswa._ringkasan-talenta', ['untukProdi' => true])
             @elseif ($tab === 'akademik')
+                @php($khs = $acuan->dokumen->firstWhere('jenis_dokumen', \App\Enums\JenisDokumen::Khs))
                 <section class="card">
                     <h3 class="mb-4 text-base font-medium text-ink">Data akademik</h3>
-                    @include('mahasiswa._data-akademik', ['tabAktif' => $acuan->peminatan->kode, 'dataAkademik' => $user->dataAkademik, 'khsUrl' => route('prodi.khs', $user)])
+                    @include('mahasiswa._data-akademik', [
+                        'tabAktif' => $acuan->kode_peminatan, 'nilai' => $acuan->nilaiMataKuliah->keyBy('kode_mk'),
+                        'khs' => $khs, 'khsUrl' => $khs ? route('prodi.dokumen', $khs) : null,
+                        'ipk' => $mahasiswa->ipk, 'sks' => $mahasiswa->jumlah_sks,
+                    ])
                 </section>
             @elseif ($tab === 'non-akademik')
                 <section class="card">
                     <h3 class="mb-4 text-base font-medium text-ink">Data non-akademik</h3>
-                    <ul class="space-y-3">
-                        @forelse ($acuan->kegiatan as $k)
-                            <li class="flex items-center gap-3 rounded-xl border border-[#eee] px-4 py-3.5">
-                                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand">{{ $loop->iteration }}</span>
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-medium text-ink">{{ $k->nama }}</p>
-                                    <p class="truncate text-xs text-muted">{{ $k->kategori->label() }} · {{ $k->penyelenggara }} · {{ $k->periode() }}</p>
-                                </div>
-                                <button type="button" data-buka-modal="modal-kegiatan-{{ $k->id }}" aria-label="Lihat detail {{ $k->nama }}" class="rounded-full p-1 hover:bg-brand/5">
-                                    <x-icon name="eye-blue" size="24" />
-                                </button>
-                            </li>
-                        @empty
-                            <li class="rounded-xl border border-dashed border-[#e1e3e6] p-4 text-sm text-muted">Tidak ada kegiatan non-akademik di pengajuan ini.</li>
-                        @endforelse
-                    </ul>
+                    @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $acuan->kegiatan, 'dokumenRoute' => 'prodi.dokumen', 'bagian' => 'daftar'])
                 </section>
-                @php($daftarKegiatan = $acuan->kegiatan->values())
-                @foreach ($daftarKegiatan as $i => $k)
-                    @include('mahasiswa.status-verifikasi._modal-kegiatan', [
-                        'k' => $k, 'nomor' => $i + 1, 'total' => $daftarKegiatan->count(), 'namaSkill' => $namaSkill, 'buktiRoute' => 'prodi.kegiatan.bukti',
-                        'idSebelum' => $i > 0 ? 'modal-kegiatan-'.$daftarKegiatan[$i - 1]->id : null,
-                        'idBerikut' => $i < $daftarKegiatan->count() - 1 ? 'modal-kegiatan-'.$daftarKegiatan[$i + 1]->id : null,
-                    ])
-                @endforeach
+                @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $acuan->kegiatan, 'dokumenRoute' => 'prodi.dokumen', 'bagian' => 'modal'])
             @endif
         @endif
     </div>

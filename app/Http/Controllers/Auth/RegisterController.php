@@ -53,10 +53,11 @@ class RegisterController extends Controller
     public static function rules(?int $angkatan = null): array
     {
         return [
-            'nim' => ['required', 'digits_between:8,15', 'unique:users,nim'],
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
+            // NIM juga dipakai sebagai users.username untuk login.
+            'nim' => ['required', 'digits_between:8,15', 'unique:mahasiswa,nim', 'unique:users,username'],
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:100', 'unique:mahasiswa,email'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
             'angkatan' => ['required', 'integer', Rule::in(self::angkatanOptions())],
             'kelas' => ['required', 'string', Rule::in($angkatan ? self::kelasUntuk($angkatan) : [])],
         ];

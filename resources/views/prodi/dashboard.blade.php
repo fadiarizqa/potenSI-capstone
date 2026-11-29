@@ -19,11 +19,10 @@
 
             <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft">
                 <p class="text-sm text-muted">Layak ≥ 1 job role</p>
-                {{-- Butuh rumus kecocokan; belum dihitung --}}
-                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-[#c9cdd6]" title="Menunggu rumus kecocokan">–</p>
+                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink">{{ $angka($layak['jumlah']) }}</p>
                 <div>
-                    <div class="h-1 rounded-full bg-[#eef0f5]"></div>
-                    <p class="mt-3 text-sm text-muted">Menunggu rumus kecocokan</p>
+                    <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand" style="width: {{ $layak['persen'] }}%"></div></div>
+                    <p class="mt-3 text-sm text-muted">dari {{ $angka($layak['dari']) }} profil talenta aktif</p>
                 </div>
             </section>
 
@@ -48,8 +47,8 @@
                             <dd class="mt-1 flex items-baseline gap-1.5">
                                 <span class="text-xl font-medium text-ink">{{ $angka($b['jumlah']) }}</span>
                                 <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span>
-                                @if ($b['status'] === 'menunggu' && $b['jumlah'] > 0)
-                                    <a href="{{ route('prodi.approval.index', array_filter(['status' => 'menunggu', 'angkatan' => $status['angkatan']])) }}" class="text-xs font-medium text-brand hover:underline">Tinjau →</a>
+                                @if ($b['status'] === \App\Enums\StatusPengajuan::Menunggu->value && $b['jumlah'] > 0)
+                                    <a href="{{ route('prodi.approval.index', array_filter(['status' => \App\Enums\StatusPengajuan::Menunggu->value, 'angkatan' => $status['angkatan']])) }}" class="text-xs font-medium text-brand hover:underline">Tinjau →</a>
                                 @endif
                             </dd>
                         </div>
@@ -170,7 +169,7 @@
                         @endforeach
                     </nav>
                     <x-filter-select name="job_angkatan" :value="$jobRole['angkatan']" :options="$opsiAngkatan" semua="Semua angkatan" label="Angkatan untuk kecenderungan job role" />
-                    <x-filter-select name="job_peminatan" :value="$jobRole['peminatanId']" :options="$peminatan->pluck('kode', 'id')->all()" semua="Semua peminatan" label="Peminatan untuk kecenderungan job role" />
+                    <x-filter-select name="job_peminatan" :value="$jobRole['peminatanId']" :options="$peminatan->pluck('kode_peminatan', 'kode_peminatan')->all()" semua="Semua peminatan" label="Peminatan untuk kecenderungan job role" />
                 </div>
             </div>
 
@@ -180,13 +179,10 @@
                 @endforeach
             </div>
 
-            @if ($jobMode === 'cocok')
-                <div class="mt-6 rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
-                    Data "Paling cocok" akan tampil setelah rumus kecocokan selesai dibuat.
-                    <a href="{{ request()->fullUrlWithQuery(['job_mode' => 'dituju']) }}" class="font-medium text-brand hover:underline">Lihat job role yang dituju mahasiswa →</a>
-                </div>
-            @elseif ($jobRole['baris'] === [])
-                <p class="mt-6 rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">Belum ada pengajuan untuk filter ini.</p>
+            @if ($jobRole['baris'] === [])
+                <p class="mt-6 rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
+                    {{ $jobMode === 'cocok' ? 'Belum ada profil talenta terverifikasi untuk filter ini.' : 'Belum ada pengajuan untuk filter ini.' }}
+                </p>
             @else
                 @php($maksJob = max(array_column($jobRole['baris'], 'jumlah')))
                 <ul class="mt-6 space-y-3">

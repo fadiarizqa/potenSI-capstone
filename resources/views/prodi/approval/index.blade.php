@@ -9,10 +9,10 @@
         ];
         // Parameter yang dipertahankan saat berpindah tab / mencari.
         $param = array_filter([
-            'q' => $filter['cari'], 'angkatan' => $filter['angkatan'], 'peminatan' => $filter['peminatanId'],
+            'q' => $filter['cari'], 'angkatan' => $filter['angkatan'], 'peminatan' => $filter['peminatan'],
             'urutan' => $filter['urutan'] !== 'terbaru' ? $filter['urutan'] : null,
         ]);
-        $adaFilter = $filter['angkatan'] || $filter['peminatanId'] || $filter['urutan'] !== 'terbaru';
+        $adaFilter = $filter['angkatan'] || $filter['peminatan'] || $filter['urutan'] !== 'terbaru';
         $chip = 'cursor-pointer rounded-full border border-[#e1e3e6] px-3 py-1.5 text-sm text-ink transition hover:border-brand has-checked:border-brand has-checked:bg-brand/[0.07] has-checked:text-brand';
     @endphp
 
@@ -79,9 +79,9 @@
                                 <fieldset>
                                     <legend class="mb-2 text-xs text-muted">Peminatan</legend>
                                     <div class="flex flex-wrap gap-1.5">
-                                        <label class="{{ $chip }}"><input type="radio" name="peminatan" value="" class="sr-only" @checked(! $filter['peminatanId'])>Semua</label>
+                                        <label class="{{ $chip }}"><input type="radio" name="peminatan" value="" class="sr-only" @checked(! $filter['peminatan'])>Semua</label>
                                         @foreach ($pilihanPeminatan as $p)
-                                            <label class="{{ $chip }}"><input type="radio" name="peminatan" value="{{ $p->id }}" class="sr-only" @checked($filter['peminatanId'] === $p->id)>{{ $p->kode }}</label>
+                                            <label class="{{ $chip }}"><input type="radio" name="peminatan" value="{{ $p->kode_peminatan }}" class="sr-only" @checked($filter['peminatan'] === $p->kode_peminatan)>{{ $p->kode_peminatan }}</label>
                                         @endforeach
                                     </div>
                                 </fieldset>
@@ -108,12 +108,12 @@
                 @forelse ($pengajuan as $p)
                     <li class="rounded-2xl border border-[#eee] p-4">
                         <div class="flex items-start gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-xs font-medium text-muted">{{ $p->user->initials() }}</span>
+                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-xs font-medium text-muted">{{ $p->mahasiswa->initials() }}</span>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="truncate text-base font-medium text-ink">{{ $p->user->name }}</p>
-                                        <p class="text-xs text-muted">{{ $p->user->nim }}</p>
+                                        <p class="truncate text-base font-medium text-ink">{{ $p->mahasiswa->nama_lengkap }}</p>
+                                        <p class="text-xs text-muted">{{ $p->mahasiswa->nim }}</p>
                                     </div>
                                     <x-status-badge :status="$p->status" />
                                 </div>
@@ -125,15 +125,15 @@
                                         </div>
                                         <div>
                                             <dt class="text-xs text-muted">Pengajuan</dt>
-                                            <dd class="mt-1 text-sm font-medium text-ink">Pengajuan #{{ $p->nomor }}</dd>
+                                            <dd class="mt-1 text-sm font-medium text-ink">Pengajuan #{{ $p->nomor_pengajuan }}</dd>
                                         </div>
                                         <div>
                                             <dt class="text-xs text-muted">Isi data</dt>
-                                            <dd class="mt-1 text-sm font-medium text-ink">{{ $jumlahMk[$p->user_id] ?? 0 }} MK · {{ $p->kegiatan_count }} kegiatan</dd>
+                                            <dd class="mt-1 text-sm font-medium text-ink">{{ $p->jumlah_mk }} MK · {{ $p->kegiatan_count }} kegiatan</dd>
                                         </div>
                                         <div>
                                             <dt class="text-xs text-muted">Diajukan</dt>
-                                            <dd class="mt-1 text-sm font-medium text-ink">{{ $p->created_at->locale('id')->translatedFormat('j M Y') }}</dd>
+                                            <dd class="mt-1 text-sm font-medium text-ink">{{ $p->tanggal_pengajuan->locale('id')->translatedFormat('j M Y') }}</dd>
                                         </div>
                                     </dl>
                                     <a href="{{ route('prodi.approval.show', $p) }}" class="btn-primary w-auto px-4 py-2.5">Lihat detail</a>
