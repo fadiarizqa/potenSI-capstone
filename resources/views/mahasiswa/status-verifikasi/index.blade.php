@@ -1,0 +1,93 @@
+{{-- Status Verifikasi · daftar pengajuan (Figma: "Status Verifikasi Mahasiswa") --}}
+<x-layouts.app title="Status Verifikasi">
+    @php
+        $tab = [
+            ['label' => 'Semua', 'status' => null, 'jumlah' => $total],
+            ['label' => 'Belum diverifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus['menunggu']],
+            ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus['terverifikasi']],
+            ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus['ditolak']],
+        ];
+    @endphp
+
+    <section class="card space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <nav aria-label="Filter status" class="flex gap-1 rounded-xl bg-surface p-1">
+                @foreach ($tab as $t)
+                    @php($aktif = $statusAktif === $t['status'])
+                    <a href="{{ route('mahasiswa.status-verifikasi.index', array_filter(['status' => $t['status']?->value, 'q' => $cari])) }}"
+                        @if ($aktif) aria-current="page" @endif
+                        @class([
+                            'flex items-center gap-1.5 rounded-[9px] px-3.5 py-2 text-sm font-medium whitespace-nowrap transition',
+                            'bg-brand text-white' => $aktif,
+                            'text-ink hover:bg-white' => ! $aktif,
+                        ])>
+                        {{ $t['label'] }}
+                        <span @class(['text-xs font-normal', 'opacity-75' => $aktif, 'text-muted' => ! $aktif])>{{ $t['jumlah'] }}</span>
+                    </a>
+                @endforeach
+            </nav>
+
+            <form method="GET" action="{{ route('mahasiswa.status-verifikasi.index') }}" role="search" class="w-full sm:w-[280px]">
+                @if ($statusAktif) <input type="hidden" name="status" value="{{ $statusAktif->value }}"> @endif
+                <label for="cari" class="sr-only">Cari pengajuan</label>
+                <input id="cari" name="q" type="search" value="{{ $cari }}" placeholder="Cari pengajuan…"
+                    class="h-10 w-full rounded-[10px] border border-[#eee] bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none">
+            </form>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-[#eee]">
+            <table class="w-full min-w-[760px] text-sm">
+                <thead class="bg-surface text-muted">
+                    <tr class="divide-x divide-[#f5f5f5]">
+                        <th scope="col" class="w-[244px] p-2.5 font-medium">Pengajuan</th>
+                        <th scope="col" class="p-2.5 font-medium">Isi data</th>
+                        <th scope="col" class="p-2.5 font-medium">Tanggal Pengajuan</th>
+                        <th scope="col" class="p-2.5 font-medium">Status</th>
+                        <th scope="col" class="w-[111px] p-2.5 font-medium">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#f5f5f5] border-t border-[#f5f5f5]">
+                    @forelse ($pengajuan as $p)
+                        <tr class="h-[57px] divide-x divide-[#f5f5f5]">
+                            <td class="px-3 py-2.5">
+                                <span class="flex items-center gap-2 font-medium text-ink">
+                                    Pengajuan #{{ $p->nomor }}
+                                    @if ($p->id === $profilAktifId)
+                                        <span class="rounded-full bg-[#eef0f5] px-2 py-0.5 text-xs font-medium text-brand">Profil aktif</span>
+                                    @endif
+                                </span>
+                            </td>
+                            <td class="px-3 py-2.5">
+                                <span class="flex flex-wrap justify-center gap-1.5 text-xs text-ink">
+                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->peminatan->kode }} · {{ $p->jobProfile->nama }}</span>
+                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $jumlahMk }} MK</span>
+                                    <span class="rounded-full bg-surface px-2.5 py-1">{{ $p->kegiatan_count }} kegiatan</span>
+                                </span>
+                            </td>
+                            <td class="px-3 py-2.5 text-center text-muted">{{ $p->created_at->locale('id')->translatedFormat('j M Y') }}</td>
+                            <td class="px-3 py-2.5 text-center"><x-status-badge :status="$p->status" /></td>
+                            <td class="px-3 py-2.5 text-center">
+                                <a href="{{ route('mahasiswa.status-verifikasi.show', $p->nomor) }}" aria-label="Lihat detail Pengajuan #{{ $p->nomor }}"
+                                    class="inline-flex rounded-full p-1 hover:bg-brand/5">
+                                    <x-icon name="eye-blue" size="24" />
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-3 py-10 text-center text-muted">
+                                @if ($total === 0)
+                                    Belum ada pengajuan. <a href="{{ route('mahasiswa.profil-karier.profil') }}" class="font-medium text-brand hover:underline">Isi Profil Karier</a> untuk membuat pengajuan pertama.
+                                @else
+                                    Tidak ada pengajuan yang cocok dengan filter ini.
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text-xs text-muted">Menampilkan {{ $pengajuan->count() }} dari {{ $total }} pengajuan</p>
+    </section>
+</x-layouts.app>
