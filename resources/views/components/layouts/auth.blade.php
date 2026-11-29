@@ -6,6 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · PotenSI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,7 +15,10 @@
 <body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
     <div class="flex min-h-screen gap-6 p-4 lg:p-6">
         <aside class="relative hidden w-[46%] max-w-[680px] shrink-0 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a4bd8] via-[#0b1f5c] to-[#0b0b0f] p-10 text-white lg:flex">
-            <div class="text-xl font-semibold tracking-tight">PotenSI</div>
+            <div class="flex items-center gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-[9px] bg-brand"><x-icon name="logogram" /></span>
+                <span class="text-xl font-semibold tracking-tight">PotenSI</span>
+            </div>
 
             <div class="relative mx-auto my-10 h-100 w-full max-w-md" aria-hidden="true">
                 <div class="absolute top-0 left-0 w-60 rounded-2xl bg-white p-4 text-gray-900 shadow-xl">
@@ -51,7 +55,10 @@
 
         <main class="flex flex-1 items-center justify-center py-8">
             <div class="w-full {{ $width }}">
-                <p class="mb-8 text-xl font-semibold tracking-tight lg:hidden">PotenSI</p>
+                <p class="mb-8 flex items-center gap-3 text-xl font-semibold tracking-tight lg:hidden">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-[9px] bg-brand"><x-icon name="logogram" /></span>
+                    PotenSI
+                </p>
                 {{ $slot }}
             </div>
         </main>

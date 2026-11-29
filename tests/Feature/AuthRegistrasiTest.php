@@ -22,6 +22,18 @@ class AuthRegistrasiTest extends TestCase
         $this->assertAuthenticatedAs($this->admin());
     }
 
+    public function test_logo_potensi_tampil_sebagai_favicon_dan_di_halaman_login(): void
+    {
+        $this->assertFileExists(public_path('favicon.svg'));
+
+        $this->get(route('login'))->assertOk()
+            ->assertSee('<link rel="icon" type="image/svg+xml" href="'.asset('favicon.svg').'">', false)
+            ->assertSee('logogram.svg', false);
+
+        $this->actingAs($this->admin())->get(route('prodi.dashboard'))->assertOk()
+            ->assertSee('<link rel="icon" type="image/svg+xml" href="'.asset('favicon.svg').'">', false);
+    }
+
     public function test_mahasiswa_login_dengan_nim(): void
     {
         $this->post(route('login.store'), ['login' => '1202220000', 'password' => 'password123'])
