@@ -150,7 +150,6 @@ Mahasiswa login memakai **NIM** (disimpan sebagai `users.username`). Akun mahasi
 ## 6. Struktur penting
 
 ```
-CLAUDE.md                          # Aturan proyek, rumus, keputusan desain (BACA DULU)
 database/schema_potensi.sql        # Acuan utama database (19 tabel); migration mengikuti file ini
 database/master_data_potensi.sql   # Master data (dipakai MasterDataSeeder)
 docs/diagrams/                     # erd.mmd, class-diagram.mmd
@@ -175,9 +174,9 @@ File yang diunggah (KHS & bukti kegiatan) disimpan di `storage/app/private/` dan
 ## 7. Yang masih perlu dikerjakan
 
 - **Golden test** (`tests/Feature/GoldenTest.php`): isi angka hasil hitung manual Excel untuk 1–2 mahasiswa dummy.
-- **`pemetaan_kompetensi`** (MK -> kompetensi + bobot) masih kosong, jadi nilai MK belum memengaruhi skor (S_k = N_k).
+- **`pemetaan_kompetensi`** (MK -> kompetensi + bobot) sudah terisi: 119 baris untuk 20 MK. Database yang dibuat sebelum 29 Nov 2026 (malam) perlu diperbarui sekali dengan `php artisan db:seed --class=PemetaanKompetensiSeeder`. Perintah ini hanya mengisi ulang tabel pemetaan dan tidak menyentuh data pengajuan.
 - Parameter beta = 0,6 dan ambang = 0,5 masih default; tetapkan bersama Kaprodi (tambah baris baru, lalu aktifkan).
-- Lihat juga CLAUDE.md bagian 8 ("Masih terbuka").
+- Lihat juga `docs/SISA-PEKERJAAN.md` ("Masih terbuka").
 
 ## 8. Alur kerja Git
 

@@ -7,7 +7,7 @@ Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai
 - [x] Lint PHP bersih, 29 route terdaftar, `view:cache` dan `npm run build` sukses.
 - [x] Smoke test di server sungguhan (`php artisan serve`, database `potensi`): login Prodi dan mahasiswa
       berhasil, dan semua halaman utama membalas 200.
-- [x] Tes ditulis ulang untuk MySQL `potensi_test`: **37 tes lulus** (1 incomplete, lihat di bawah).
+- [x] Tes ditulis ulang untuk MySQL `potensi_test`: **41 tes lulus** (1 incomplete, lihat di bawah).
   - `tests/Unit/PerhitunganTest.php`: rumus dengan angka hitung manual (batas per kategori,
     min(…/10, 1), A_k, S_k, w = F/ΣF, V, kelayakan, peringkat seri, gap, skor peminatan).
   - `tests/Feature/MasterDataTest.php`: Σ(F/ΣF) = 1, |Σbobot − 1| ≤ 0,0006, kode valid,
@@ -15,9 +15,9 @@ Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai
   - `tests/Feature/AuthRegistrasiTest.php`: login NIM/username, role, registrasi 2 langkah.
   - `tests/Feature/AlurPengajuanTest.php`: submit → `canSubmit` → tolak (wajib catatan) →
     resubmit (nomor tetap, IPK/nilai/skor berubah) → verifikasi → 51 skor + 15 hasil.
-    Software Engineer dicek manual (V_hard 0,194 · V_soft 0,111 · V 0,161), halaman Prodi dan
+    Software Engineer dicek manual (V_hard 0,350 · V_soft 0,189 · V 0,286), halaman Prodi dan
     mahasiswa, unduh xlsx, akses dokumen, maks. 3 tag, dan validasi rubrik.
-- [x] CLAUDE.md (dari folder Preparation) dan README diperbarui: perintah, payload snake_case,
+- [x] README diperbarui: perintah, payload snake_case,
       keputusan rumus, tabel draft, port MySQL.
 
 Perbaikan yang ditemukan saat pengujian:
@@ -30,7 +30,10 @@ Perbaikan yang ditemukan saat pengujian:
 
 1. **Golden test Excel:** `tests/Feature/GoldenTest.php` masih incomplete. Isi dengan angka hitungan
    manual Excel untuk 1–2 mahasiswa dummy.
-2. **`pemetaan_kompetensi` masih kosong.** Akibatnya S_k = N_k dan nilai MK belum memengaruhi skor.
+2. ~~`pemetaan_kompetensi` masih kosong.~~ **Selesai:** sudah diisi 119 baris untuk 20 MK
+   (`master_data_potensi.sql` dan `update_pemetaan_kompetensi.sql` → `PemetaanKompetensiSeeder`).
+   Nilai MK sekarang ikut S_k = (A_k + N_k)/2. Angka di `AlurPengajuanTest` dihitung ulang manual
+   (Software Engineer: V_hard 0,350 · V_soft 0,189 · V 0,286).
 3. **β = 0,6 dan ambang 0,5** masih default. Kalau diganti, tambah baris parameter baru lalu panggil
    `aktifkan()`.
 4. **Uji manual di browser:** interaksi JS (pilihan tingkat mengikuti kategori, pratinjau skor, chip
