@@ -1,0 +1,190 @@
+{{--
+    Isi ringkasan profil talenta: kartu job profile, kompetensi, (status ajuan | kesesuaian pilihan),
+    radar hard/soft skill, kecocokan job role, gap kompetensi.
+    Dipakai Dashboard Mahasiswa dan tab "Ringkasan" di Data Mahasiswa (Prodi).
+    Variabel: data dari App\Support\DashboardMahasiswa::untuk() + $untukProdi (bool)
+--}}
+@php
+    $untukProdi ??= false;
+    $warnaStatus = ['terverifikasi' => '#012dfe', 'menunggu' => '#aa7408', 'ditolak' => '#c62828'];
+    $labelStatus = ['terverifikasi' => 'Terverifikasi', 'menunggu' => 'Menunggu', 'ditolak' => 'Ditolak'];
+    $totalAjuan = array_sum($statusAjuan);
+    $acuan = $profil ?? $pengajuanTerakhir; // pengajuan yang ditampilkan di kartu biru
+    $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e1e3e6] p-6 text-center text-sm text-muted';
+@endphp
+    {{-- Baris 1: job profile, kompetensi, status ajuan --}}
+    <div class="grid gap-6 xl:grid-cols-[404px_247px_1fr]">
+        <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white">
+            <img src="{{ asset('images/hero-glow.svg') }}" alt="" width="420" height="420" class="pointer-events-none absolute top-[-200px] left-[120px] max-w-none">
+
+            <div class="relative flex h-full flex-col">
+                <p class="text-sm text-white/80">{{ $untukProdi ? 'Kecocokan teratas dengan job profile' : 'Kecocokan kamu dengan job profile' }}</p>
+                <h2 class="mt-6 w-[200px] text-[36px] leading-[34px] font-medium tracking-[-0.03em]">{{ $acuan?->jobProfile->nama ?? 'Belum dipilih' }}</h2>
+                <span class="mt-auto w-fit rounded-full bg-white/10 px-3.5 py-2 text-xs font-medium">
+                    Peminatan Terpilih: {{ $acuan?->peminatan->kode ?? '–' }}{{ $acuan && ! $profil ? ' · belum terverifikasi' : '' }}
+                </span>
+            </div>
+
+            <div class="absolute top-[68px] right-[26px] grid size-36 place-items-center">
+                <x-chart.ring :value="$kecocokan['persen'] ?? 0" track="rgba(255,255,255,0.12)" color="#ffffff" class="absolute inset-0" />
+                <div class="relative text-center">
+                    <p class="text-[36px] leading-none font-medium tracking-[-0.04em]">{{ isset($kecocokan['persen']) ? $kecocokan['persen'].'%' : '–' }}</p>
+                    <p class="mt-1.5 text-xs text-white/60">{{ $kecocokan ? 'kecocokan' : 'menunggu rumus' }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="flex h-[280px] flex-col rounded-3xl bg-white px-[22px] py-6 shadow-soft">
+            <p class="text-sm text-muted">Kompetensi terpenuhi</p>
+            @if ($kecocokan)
+                @php($k = $kecocokan['kompetensi'])
+                <p class="mt-2 flex items-baseline gap-1.5">
+                    <span class="text-[68px] leading-none font-medium tracking-[-0.05em] text-ink">{{ $k['terpenuhi'] }}</span>
+                    <span class="text-2xl text-muted">/{{ $k['total'] }}</span>
+                </p>
+                <div class="mt-auto grid w-fit grid-cols-7 gap-2.5" role="img" aria-label="{{ $k['terpenuhi'] }} dari {{ $k['total'] }} kompetensi terpenuhi">
+                    @for ($i = 0; $i < $k['total']; $i++)
+                        <span @class(['size-3.5 rounded-full', 'bg-brand' => $i < $k['terpenuhi'], 'bg-[#eef0f5]' => $i >= $k['terpenuhi']])></span>
+                    @endfor
+                </div>
+                <p class="mt-7 text-sm text-muted">pada job role teratas</p>
+            @else
+                <p class="mt-2 text-[68px] leading-none font-medium tracking-[-0.05em] text-[#c9cdd6]">–</p>
+                <p class="mt-auto text-sm text-muted">Menunggu rumus kecocokan</p>
+            @endif
+        </section>
+
+        @if ($untukProdi)
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
+            <h2 class="text-lg font-medium text-ink">Kesesuaian pilihan</h2>
+            <div class="mt-4 space-y-3">
+                <div class="rounded-xl bg-surface px-3.5 py-3">
+                    <p class="text-xs text-muted">Job profile dituju</p>
+                    <p class="mt-1 text-base font-semibold text-ink">{{ $acuan?->jobProfile->nama ?? '–' }}
+                        @isset($kecocokan['peringkatDituju']) <span class="ml-1 text-xs font-normal text-muted">peringkat #{{ $kecocokan['peringkatDituju'] }}</span> @endisset
+                    </p>
+                </div>
+                <div class="rounded-xl bg-surface px-3.5 py-3">
+                    <p class="text-xs text-muted">Hasil kecocokan teratas</p>
+                    @if ($kecocokan)
+                        <p class="mt-1 text-base font-semibold text-ink">{{ array_key_first($kecocokan['peringkat']) }}
+                            <span class="ml-1 text-xs font-normal text-muted">{{ reset($kecocokan['peringkat']) }}%</span></p>
+                    @else
+                        <p class="mt-1 text-sm text-muted">Menunggu rumus kecocokan</p>
+                    @endif
+                </div>
+                @if ($kecocokan && $acuan && array_key_first($kecocokan['peringkat']) === $acuan->jobProfile->nama)
+                    <span class="inline-flex rounded-full bg-[#e6f4ec] px-2.5 py-1 text-xs font-medium text-[#1e7f4f]">✓ Pilihan sesuai dengan hasil</span>
+                @endif
+            </div>
+        </section>
+        @else
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
+            <h2 class="text-lg font-medium text-ink">Status data ajuan profil karier</h2>
+            <div class="mt-9 flex items-center gap-7 pl-2">
+                <div class="relative grid size-36 shrink-0 place-items-center">
+                    <x-chart.donut class="absolute inset-0" :segments="collect($statusAjuan)->map(fn ($v, $k) => ['value' => $v, 'color' => $warnaStatus[$k]])->values()->all()" />
+                    <div class="relative text-center">
+                        <p class="text-[32px] leading-none font-medium tracking-[-0.03em] text-ink">{{ $totalAjuan }}</p>
+                        <p class="mt-1.5 text-xs text-muted">total kegiatan</p>
+                    </div>
+                </div>
+                <dl class="grid grid-cols-[auto_auto] items-center gap-x-6 gap-y-4 text-sm text-ink">
+                    @foreach ($statusAjuan as $status => $jumlah)
+                        <dt class="flex items-center gap-2"><span class="size-2 rounded-full" style="background: {{ $warnaStatus[$status] }}"></span>{{ $labelStatus[$status] }}</dt>
+                        <dd class="text-right font-medium">{{ $jumlah }}</dd>
+                    @endforeach
+                </dl>
+            </div>
+        </section>
+        @endif
+    </div>
+
+    {{-- Baris 2: radar hard skill & soft skill --}}
+    <div class="grid gap-6 xl:grid-cols-2">
+        @foreach (['Hard Skill' => $hardSkill, 'Soft Skill (WEF)' => $softSkill] as $judul => $skill)
+            <section class="flex min-h-[420px] flex-col gap-4 rounded-3xl bg-white p-5 shadow-soft">
+                <div class="flex items-center justify-between gap-4">
+                    <h2 class="text-lg font-medium text-ink">{{ $judul }}</h2>
+                    @if ($profil)
+                        <span class="text-xs text-muted">{{ $skill['jumlahTerbukti'] }} skill terbukti dari kegiatan</span>
+                    @endif
+                </div>
+
+                @if ($profil && $skill['jumlahTerbukti'] > 0)
+                    <div class="flex justify-center">
+                        <x-chart.radar :labels="$skill['label']" :profil="$skill['profil']" />
+                    </div>
+                    <div class="flex items-center gap-4 text-xs text-muted">
+                        <span class="flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-sm bg-navy"></span>{{ $untukProdi ? 'Profil mahasiswa' : 'Profil kamu' }}</span>
+                        <span class="flex items-center gap-1.5 text-[#9a9ca3]"><span class="h-1 w-3.5 rounded-sm bg-[#9a9ca3] opacity-50"></span>Target job role (menunggu rumus)</span>
+                    </div>
+                @else
+                    <div class="{{ $kosong }}">
+                        {{ $profil ? 'Belum ada kegiatan dengan skill ini di profil aktif.' : ($untukProdi ? 'Radar skill muncul setelah pengajuan mahasiswa ini diverifikasi.' : 'Radar skill muncul setelah pengajuanmu diverifikasi Prodi.') }}
+                    </div>
+                @endif
+            </section>
+        @endforeach
+    </div>
+
+    {{-- Baris 3: kecocokan job role & gap kompetensi (butuh rumus kecocokan) --}}
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
+            <h2 class="text-lg font-medium text-ink">Kecocokan job role</h2>
+            @if ($kecocokan)
+                <ol class="mt-5 space-y-4">
+                    @foreach ($kecocokan['peringkat'] as $role => $persen)
+                        @php($teratas = $loop->first)
+                        <li class="flex items-start gap-3">
+                            <span @class(['grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold', 'bg-brand text-white' => $teratas, 'bg-surface text-muted' => ! $teratas])>{{ $loop->iteration }}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex justify-between gap-4 text-sm text-ink">
+                                    <span @class(['truncate', 'font-medium' => $teratas])>{{ $role }}</span>
+                                    <span class="font-medium">{{ $persen }}%</span>
+                                </div>
+                                <div class="mt-1.5 h-1.5 rounded-[3px] bg-surface">
+                                    <div @class(['h-full rounded-[3px]', 'bg-brand' => $teratas, 'bg-[#9a9ca3]' => ! $teratas]) style="width: {{ $persen }}%"></div>
+                                </div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            @else
+                <div class="{{ $kosong }} mt-5">Peringkat kecocokan job role akan tampil setelah rumus kecocokan selesai dibuat.</div>
+            @endif
+        </section>
+
+        <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
+            <h2 class="text-lg font-medium text-ink">Gap kompetensi{{ $acuan ? ' · '.$acuan->jobProfile->nama : '' }}</h2>
+            @if ($kecocokan)
+                <ul class="mt-6 space-y-6">
+                    @foreach ($kecocokan['gap'] as $baris)
+                        @php($selisih = min(0, $baris['kamu'] - $baris['target']))
+                        <li class="grid grid-cols-[1fr_auto_88px] items-center gap-4 text-sm text-ink">
+                            <span>{{ $baris['skill'] }}</span>
+                            <span class="flex gap-2" role="img" aria-label="Kamu {{ $baris['kamu'] }}, target {{ $baris['target'] }}">
+                                @for ($i = 1; $i <= 5; $i++)
+                                    <span @class([
+                                        'size-3 rounded-full',
+                                        'bg-navy' => $i <= $baris['kamu'],
+                                        'border-[1.5px] border-navy' => $i > $baris['kamu'] && $i === $baris['target'],
+                                        'bg-[#eef0f5]' => $i > $baris['kamu'] && $i !== $baris['target'],
+                                    ])></span>
+                                @endfor
+                            </span>
+                            <span class="justify-self-end">
+                                @if ($selisih < 0)
+                                    <span class="rounded-full bg-[#fdecec] px-2.5 py-1 text-xs font-medium text-[#c62828]">Gap {{ $selisih }}</span>
+                                @else
+                                    <span class="rounded-full bg-[#e6f4ec] px-2.5 py-1 text-xs font-medium text-[#1e7f4f]">Terpenuhi</span>
+                                @endif
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <div class="{{ $kosong }} mt-5">Gap kompetensi akan tampil setelah target skill tiap job profile dan rumus kecocokan ditetapkan.</div>
+            @endif
+        </section>
+    </div>
