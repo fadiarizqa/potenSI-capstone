@@ -6,6 +6,7 @@ use App\Models\KategoriKegiatan;
 use App\Models\ParameterPerhitungan;
 use App\Models\ProfilTalenta;
 use App\Support\Perhitungan;
+use Database\Seeders\PemetaanKompetensiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -59,6 +60,54 @@ class MasterDataTest extends TestCase
             ->whereNull('kompetensi.kode_kompetensi')->count();
 
         $this->assertSame(0, $yatim);
+    }
+
+    public function test_pemetaan_kompetensi_119_baris_untuk_20_mk(): void
+    {
+        $this->assertSame(119, DB::table('pemetaan_kompetensi')->count());
+        $this->assertSame(20, DB::table('pemetaan_kompetensi')->distinct()->count('kode_mk'));
+
+        $mkTanpaPemetaan = DB::table('mata_kuliah')
+            ->leftJoin('pemetaan_kompetensi', 'pemetaan_kompetensi.kode_mk', '=', 'mata_kuliah.kode_mk')
+            ->whereNull('pemetaan_kompetensi.kode_mk')->pluck('mata_kuliah.kode_mk');
+        $this->assertCount(0, $mkTanpaPemetaan, 'MK tanpa pemetaan: '.$mkTanpaPemetaan->implode(', '));
+    }
+
+    public function test_semua_kode_pemetaan_kompetensi_ada_di_master(): void
+    {
+        $kompetensiYatim = DB::table('pemetaan_kompetensi')
+            ->leftJoin('kompetensi', 'kompetensi.kode_kompetensi', '=', 'pemetaan_kompetensi.kode_kompetensi')
+            ->whereNull('kompetensi.kode_kompetensi')->count();
+        $mkYatim = DB::table('pemetaan_kompetensi')
+            ->leftJoin('mata_kuliah', 'mata_kuliah.kode_mk', '=', 'pemetaan_kompetensi.kode_mk')
+            ->whereNull('mata_kuliah.kode_mk')->count();
+
+        $this->assertSame(0, $kompetensiYatim);
+        $this->assertSame(0, $mkYatim);
+    }
+
+    public function test_bobot_pemetaan_hs_utama_1_pendukung_0_5_ss_0_5(): void
+    {
+        $baris = DB::table('pemetaan_kompetensi')
+            ->join('kompetensi', 'kompetensi.kode_kompetensi', '=', 'pemetaan_kompetensi.kode_kompetensi')
+            ->get(['pemetaan_kompetensi.kode_mk', 'pemetaan_kompetensi.kode_kompetensi', 'jenis', 'bobot']);
+
+        foreach ($baris as $b) {
+            $izin = $b->jenis === Perhitungan::HARD_SKILL ? [1.0, 0.5] : [0.5];
+            $this->assertContains((float) $b->bobot, $izin, "{$b->kode_mk} {$b->kode_kompetensi}");
+        }
+    }
+
+    public function test_seeder_pemetaan_aman_diulang_dan_sama_dengan_master_data(): void
+    {
+        $ambil = fn () => DB::table('pemetaan_kompetensi')->orderBy('kode_mk')->orderBy('kode_kompetensi')
+            ->get()->map(fn ($b) => [$b->kode_mk, $b->kode_kompetensi, (float) $b->bobot])->all();
+        $dariMasterData = $ambil();
+
+        $this->seed(PemetaanKompetensiSeeder::class);
+        $this->seed(PemetaanKompetensiSeeder::class);
+
+        $this->assertSame($dariMasterData, $ambil());
     }
 
     public function test_frekuensi_database_sama_dengan_file_bobot(): void

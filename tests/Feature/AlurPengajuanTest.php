@@ -154,24 +154,33 @@ class AlurPengajuanTest extends TestCase
         $this->assertSame(15, $profil->hasilKecocokan()->count());
         $this->assertSame(range(1, 15), $profil->hasilKecocokan()->pluck('peringkat')->all());
 
-        // Magang skor 4 ditag PRG/DB/WEB/EAL/ANL → N_k = 4/10 = 0,4 (pemetaan_kompetensi kosong → S_k = N_k)
+        // Magang skor 4 ditag PRG/DB/WEB/EAL/ANL → N_k = 4/10 = 0,4.
+        // Nilai yang diambil hanya PBO (BBK1JAB3) = 90. Pemetaan PBO: PRG, SDS, ALG, TST, ANL, DAD
+        // → A_k = 0,9 untuk keenamnya. S_k = (A_k + N_k)/2 jika A_k ada, selain itu S_k = N_k.
         $skor = $profil->skorKompetensi()->pluck('skor', 'kode_kompetensi');
-        foreach (['HS-PRG', 'HS-DB', 'HS-WEB', 'SS-EAL', 'SS-ANL'] as $kode) {
-            $this->assertEqualsWithDelta(0.4, (float) $skor[$kode], 1e-9, $kode);
+        $harapanSkor = [
+            'HS-PRG' => 0.65, 'SS-ANL' => 0.65,                                  // (0,9 + 0,4)/2
+            'HS-SDS' => 0.45, 'HS-ALG' => 0.45, 'HS-TST' => 0.45, 'SS-DAD' => 0.45, // (0,9 + 0)/2
+            'HS-DB' => 0.4, 'HS-WEB' => 0.4, 'SS-EAL' => 0.4,                   // tidak dipetakan ke PBO → N_k
+            'HS-AI' => 0.0,
+        ];
+        foreach ($harapanSkor as $kode => $s) {
+            $this->assertEqualsWithDelta($s, (float) $skor[$kode], 1e-9, $kode);
         }
-        $this->assertEqualsWithDelta(0.0, (float) $skor['HS-AI'], 1e-9);
 
-        // Hitung manual job 1 (Software Engineer): HS ΣF 33, PRG 8 + DB 4 + WEB 4 = 16 → V_hard = 16/33 · 0,4 = 0,194
-        // SS ΣF 18, EAL 3 + ANL 2 = 5 → V_soft = 5/18 · 0,4 = 0,111 ; V = 0,6·0,19394 + 0,4·0,11111 = 0,161
+        // Hitung manual job 1 (Software Engineer), HS ΣF 33:
+        //   PRG 8·0,65 + DB 4·0,4 + SDS 4·0,45 + WEB 4·0,4 + ALG 2·0,45 + TST 1·0,45 = 11,55 → V_hard = 11,55/33 = 0,350
+        // SS ΣF 18: EAL 3·0,4 + ANL 2·0,65 + DAD 2·0,45 = 3,4 → V_soft = 3,4/18 = 0,189
+        // V = 0,6·0,35 + 0,4·0,18889 = 0,286
         $se = HasilKecocokan::where('id_profil', $profil->id_profil)->where('id_job_profile', 1)->firstOrFail();
-        $this->assertEqualsWithDelta(0.194, $se->nilai_hard, 1e-9);
-        $this->assertEqualsWithDelta(0.111, $se->nilai_soft, 1e-9);
-        $this->assertEqualsWithDelta(0.161, $se->nilai_preferensi, 1e-9);
-        $this->assertSame(0, $se->kompetensi_terpenuhi);   // 0,4 < ambang 0,5
+        $this->assertEqualsWithDelta(0.350, $se->nilai_hard, 1e-9);
+        $this->assertEqualsWithDelta(0.189, $se->nilai_soft, 1e-9);
+        $this->assertEqualsWithDelta(0.286, $se->nilai_preferensi, 1e-9);
+        $this->assertSame(2, $se->kompetensi_terpenuhi);   // PRG dan ANL 0,65 ≥ ambang 0,5
         $this->assertSame(17, $se->total_kompetensi);       // 9 HS + 8 SS
-        $this->assertFalse($se->isEligible());
-        $this->assertEqualsWithDelta(0.6 * 0.194 + 0.4 * 0.111, $se->calculatePreference(0.6), 1e-9);
-        $this->assertEqualsWithDelta(16 / 33 * 0.4, $se->calculateHardScore(), 1e-9);
+        $this->assertFalse($se->isEligible());              // 0,286 < 0,5
+        $this->assertEqualsWithDelta(0.6 * 0.350 + 0.4 * 0.189, $se->calculatePreference(0.6), 1e-9);
+        $this->assertEqualsWithDelta(11.55 / 33, $se->calculateHardScore(), 1e-9);
 
         // Semua hasil sama dengan rumus murni
         $harapan = Perhitungan::kecocokan($skor->map(fn ($s) => (float) $s)->all(), ProfilTalenta::frekuensiJobRole(), 0.6, 0.5);
@@ -199,7 +208,7 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('prodi.dokumen', $p->khs()))->assertOk();
 
         $this->actingAs($this->mahasiswa->user);
-        $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('16%');
+        $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('29%');   // V Software Engineer 0,286
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk();
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk();
         $this->get(route('mahasiswa.dokumen', $p->khs()))->assertOk();
