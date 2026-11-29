@@ -2,15 +2,11 @@
 
 namespace App\Http\Controllers\Prodi;
 
-use App\Enums\Role;
 use App\Enums\StatusPengajuan;
 use App\Http\Controllers\Controller;
 use App\Models\JobProfile;
-use App\Models\Kegiatan;
+use App\Models\Mahasiswa;
 use App\Models\Peminatan;
-use App\Models\Pengajuan;
-use App\Models\Skill;
-use App\Models\User;
 use App\Support\DashboardMahasiswa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -21,8 +17,9 @@ use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Data Mahasiswa (Prodi): seluruh mahasiswa + status data & profil talentanya.
+ * Data Mahasiswa (AdminProdi.viewStudent / viewStudentDetail).
  * Status mahasiswa = status pengajuan TERAKHIR-nya; "belum" = belum pernah mengajukan.
+ * Job role teratas = peringkat 1 di profil talenta aktif (pengajuan TERVERIFIKASI terbaru).
  */
 class DataMahasiswaController extends Controller
 {
@@ -35,38 +32,37 @@ class DataMahasiswaController extends Controller
         $filter = $this->filter($request);
 
         return view('prodi.data-mahasiswa.index', [
-            'mahasiswa' => $this->query($filter)->orderBy('users.name')->paginate(self::PER_HALAMAN)->withQueryString(),
+            'mahasiswa' => $this->query($filter)->orderBy('mahasiswa.nama_lengkap')->paginate(self::PER_HALAMAN)->withQueryString(),
             'filter' => $filter,
-            'kodePeminatan' => Peminatan::pluck('kode', 'id'),
-            'namaJob' => JobProfile::pluck('nama', 'id'),
+            'namaJob' => JobProfile::pluck('nama_job_profile', 'id_job_profile'),
             'pilihanAngkatan' => collect(range(config('potensi.angkatan.sampai'), config('potensi.angkatan.dari')))->mapWithKeys(fn ($t) => [$t => "Angkatan $t"])->all(),
-            'pilihanPeminatan' => Peminatan::orderBy('urutan')->pluck('kode', 'id')->all(),
-            'pilihanStatus' => ['terverifikasi' => 'Terverifikasi', 'menunggu' => 'Menunggu Diverifikasi', 'ditolak' => 'Ditolak', 'belum' => 'Belum Mengajukan'],
-            'pilihanJob' => JobProfile::orderBy('nama')->pluck('nama', 'id')->all(),
+            'pilihanPeminatan' => Peminatan::terurut()->pluck('kode_peminatan', 'kode_peminatan')->all(),
+            'pilihanStatus' => $this->pilihanStatus(),
+            'pilihanJob' => JobProfile::orderBy('nama_job_profile')->pluck('nama_job_profile', 'id_job_profile')->all(),
             'warna' => config('potensi.warna_peminatan'),
         ]);
     }
 
-    public function show(Request $request, User $user): View
+    /**
+     * viewStudentDetail(): kalau mahasiswa punya pengajuan menunggu verifikasi, halaman
+     * menampilkan pop-up "ada pengajuan yang perlu diverifikasi" (lihat view).
+     */
+    public function show(Request $request, Mahasiswa $mahasiswa): View
     {
-        abort_unless($user->isMahasiswa(), 404);
-
         $tab = in_array($request->query('tab'), self::TAB, true) ? $request->query('tab') : 'ringkasan';
-        $dashboard = DashboardMahasiswa::untuk($user);
+        $dashboard = DashboardMahasiswa::untuk($mahasiswa, DashboardMahasiswa::radarDariRequest($request));
         $terakhir = $dashboard['pengajuanTerakhir'];
         // Data akademik / non-akademik diambil dari profil aktif; kalau belum ada, dari pengajuan terakhir.
-        $acuan = $dashboard['profil'] ?? $terakhir?->load('kegiatan');
+        $acuan = $dashboard['profil'] ?? $terakhir;
+        $acuan?->load(['kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen']);
 
         return view('prodi.data-mahasiswa.show', [
-            'user' => $user->load('dataAkademik'),
+            'mahasiswa' => $mahasiswa,
             'tab' => $tab,
             'terakhir' => $terakhir,
             'acuan' => $acuan,
-            'nilai' => $user->nilaiMataKuliah()->get()->keyBy('mata_kuliah_id'),
-            'peminatan' => Peminatan::with('mataKuliah')->orderBy('urutan')->get(),
-            'namaSkill' => Skill::whereIn('id', ($acuan?->kegiatan ?? collect())->flatMap(fn (Kegiatan $k) => [
-                $k->hard_skill_utama_id, $k->soft_skill_utama_id, ...($k->hard_skill_pendukung ?? []), ...($k->soft_skill_pendukung ?? []),
-            ])->unique())->pluck('nama', 'id'),
+            'menungguVerifikasi' => $mahasiswa->pengajuan()->where('status', StatusPengajuan::Menunggu)->first(),
+            'peminatan' => Peminatan::terurut(['mataKuliah']),
             ...$dashboard,
         ]);
     }
@@ -75,23 +71,25 @@ class DataMahasiswaController extends Controller
     public function unduh(Request $request): StreamedResponse
     {
         $filter = $this->filter($request);
-        $kodePeminatan = Peminatan::pluck('kode', 'id');
-        $namaJob = JobProfile::pluck('nama', 'id');
+        $namaJob = JobProfile::pluck('nama_job_profile', 'id_job_profile');
         $status = collect(StatusPengajuan::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]);
 
-        return response()->streamDownload(function () use ($filter, $kodePeminatan, $namaJob, $status) {
+        return response()->streamDownload(function () use ($filter, $namaJob, $status) {
             $writer = new Writer;
             $writer->openToFile('php://output');
-            $writer->addRow(Row::fromValues(['NIM', 'Nama', 'Email', 'No. telepon', 'Angkatan', 'Kelas', 'Peminatan', 'Status data', 'Pengajuan terakhir', 'Job profile dituju']));
+            $writer->addRow(Row::fromValues(['NIM', 'Nama', 'Email', 'No. telepon', 'Angkatan', 'Kelas', 'IPK', 'Jumlah SKS', 'Peminatan', 'Status data', 'Pengajuan terakhir', 'Job profile dituju', 'Job role teratas', 'Kecocokan teratas (%)']));
 
-            $this->query($filter)->orderBy('users.name')->chunk(500, function ($rows) use ($writer, $kodePeminatan, $namaJob, $status) {
+            $this->query($filter)->orderBy('mahasiswa.nama_lengkap')->chunk(500, function ($rows) use ($writer, $namaJob, $status) {
                 foreach ($rows as $m) {
                     $writer->addRow(Row::fromValues([
-                        (string) $m->nim, $m->name, (string) $m->email, (string) $m->phone, $m->angkatan, (string) $m->kelas,
-                        $kodePeminatan[$m->pt_peminatan_id] ?? '',
+                        (string) $m->nim, $m->nama_lengkap, (string) $m->email, (string) $m->no_telepon, $m->angkatan, (string) $m->kelas,
+                        $m->ipk !== null ? (float) $m->ipk : '', $m->jumlah_sks ?? '',
+                        (string) $m->pt_kode_peminatan,
                         $m->pt_status ? $status[$m->pt_status] : 'Belum Mengajukan',
                         $m->pt_nomor ? "#{$m->pt_nomor}" : '',
-                        $namaJob[$m->pt_job_profile_id] ?? '',
+                        $namaJob[$m->pt_id_job_profile] ?? '',
+                        $namaJob[$m->top_id_job_profile] ?? '',
+                        $m->top_nilai !== null ? (int) round($m->top_nilai * 100) : '',
                     ]));
                 }
             });
@@ -102,44 +100,54 @@ class DataMahasiswaController extends Controller
         ]);
     }
 
-    /**
-     * @return array{cari: string, angkatan: ?int, peminatanId: ?int, status: ?string, jobId: ?int}
-     */
+    /** @return array<string, string> */
+    private function pilihanStatus(): array
+    {
+        return collect(StatusPengajuan::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all() + ['belum' => 'Belum Mengajukan'];
+    }
+
+    /** @return array{cari: string, angkatan: ?int, peminatan: ?string, status: ?string, jobId: ?int} */
     private function filter(Request $request): array
     {
-        $status = $request->query('status');
+        $status = (string) $request->query('status');
+        $peminatan = (string) $request->query('peminatan');
 
         return [
             'cari' => trim((string) $request->query('q')),
             'angkatan' => $request->integer('angkatan') ?: null,
-            'peminatanId' => $request->integer('peminatan') ?: null,
-            'status' => in_array($status, ['terverifikasi', 'menunggu', 'ditolak', 'belum'], true) ? $status : null,
+            'peminatan' => in_array($peminatan, Peminatan::URUTAN, true) ? $peminatan : null,
+            'status' => array_key_exists($status, $this->pilihanStatus()) ? $status : null,
             'jobId' => $request->integer('job') ?: null,
         ];
     }
 
     /**
-     * Mahasiswa + kolom pengajuan terakhirnya (pt_status, pt_nomor, pt_peminatan_id, pt_job_profile_id).
+     * Mahasiswa + kolom pengajuan terakhir (pt_*) + job role teratas di profil aktif (top_*).
      *
-     * @param  array{cari: string, angkatan: ?int, peminatanId: ?int, status: ?string, jobId: ?int}  $f
-     * @return Builder<User>
+     * @param  array{cari: string, angkatan: ?int, peminatan: ?string, status: ?string, jobId: ?int}  $f
+     * @return Builder<Mahasiswa>
      */
     private function query(array $f): Builder
     {
-        $terakhir = Pengajuan::query()
-            ->whereIn('id', DB::table('pengajuan')->selectRaw('max(id)')->groupBy('user_id'))
-            ->select(['user_id', 'status', 'nomor', 'peminatan_id', 'job_profile_id', 'id']);
+        $terakhir = DB::table('pengajuan_profil')
+            ->whereIn('id_pengajuan', DB::table('pengajuan_profil')->selectRaw('max(id_pengajuan)')->groupBy('id_user'))
+            ->select(['id_user', 'status', 'nomor_pengajuan', 'kode_peminatan', 'id_job_profile', 'id_pengajuan']);
 
-        return User::query()
-            ->where('users.role', Role::Mahasiswa)
-            ->leftJoinSub($terakhir, 'pt', 'pt.user_id', '=', 'users.id')
-            ->select('users.*', 'pt.status as pt_status', 'pt.nomor as pt_nomor', 'pt.peminatan_id as pt_peminatan_id', 'pt.job_profile_id as pt_job_profile_id')
+        $teratas = DashboardController::profilAktif()
+            ->join('hasil_kecocokan', fn ($j) => $j->on('hasil_kecocokan.id_profil', '=', 'profil_talenta.id_profil')->where('hasil_kecocokan.peringkat', 1))
+            ->select(['pengajuan_profil.id_user', 'hasil_kecocokan.id_job_profile', 'hasil_kecocokan.nilai_preferensi']);
+
+        return Mahasiswa::query()
+            ->leftJoinSub($terakhir, 'pt', 'pt.id_user', '=', 'mahasiswa.id_user')
+            ->leftJoinSub($teratas, 'top', 'top.id_user', '=', 'mahasiswa.id_user')
+            ->select('mahasiswa.*', 'pt.status as pt_status', 'pt.nomor_pengajuan as pt_nomor', 'pt.kode_peminatan as pt_kode_peminatan',
+                'pt.id_job_profile as pt_id_job_profile', 'top.id_job_profile as top_id_job_profile', 'top.nilai_preferensi as top_nilai')
             ->when($f['cari'] !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('users.name', 'like', "%{$f['cari']}%")->orWhere('users.nim', 'like', "%{$f['cari']}%")))
-            ->when($f['angkatan'], fn (Builder $q) => $q->where('users.angkatan', $f['angkatan']))
-            ->when($f['peminatanId'], fn (Builder $q) => $q->where('pt.peminatan_id', $f['peminatanId']))
-            ->when($f['jobId'], fn (Builder $q) => $q->where('pt.job_profile_id', $f['jobId']))
-            ->when($f['status'] === 'belum', fn (Builder $q) => $q->whereNull('pt.id'))
+                ->where('mahasiswa.nama_lengkap', 'like', "%{$f['cari']}%")->orWhere('mahasiswa.nim', 'like', "%{$f['cari']}%")))
+            ->when($f['angkatan'], fn (Builder $q) => $q->where('mahasiswa.angkatan', $f['angkatan']))
+            ->when($f['peminatan'], fn (Builder $q) => $q->where('pt.kode_peminatan', $f['peminatan']))
+            ->when($f['jobId'], fn (Builder $q) => $q->where('pt.id_job_profile', $f['jobId']))
+            ->when($f['status'] === 'belum', fn (Builder $q) => $q->whereNull('pt.id_pengajuan'))
             ->when($f['status'] && $f['status'] !== 'belum', fn (Builder $q) => $q->where('pt.status', $f['status']));
     }
 }

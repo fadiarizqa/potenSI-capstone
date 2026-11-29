@@ -3,60 +3,42 @@
 namespace App\Models;
 
 use App\Enums\Role;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'role', 'nim', 'username', 'email', 'phone', 'angkatan', 'kelas', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * class User (class diagram). Mahasiswa dan AdminProdi adalah turunannya:
+ * role MAHASISWA punya baris di tabel mahasiswa (relasi mahasiswa()).
+ * Mahasiswa login dengan NIM sebagai username.
+ */
+#[Fillable(['username', 'password_hash', 'role'])]
+#[Hidden(['password_hash'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    protected $primaryKey = 'id_user';
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected $authPasswordName = 'password_hash';
+
+    /** Tabel users tidak punya kolom remember_token. */
+    protected $rememberTokenName = '';
+
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password_hash' => 'hashed',
             'role' => Role::class,
-            'angkatan' => 'integer',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 
-    /**
-     * @return HasOne<DataAkademik, $this>
-     */
-    public function dataAkademik(): HasOne
+    /** @return HasOne<Mahasiswa, $this> */
+    public function mahasiswa(): HasOne
     {
-        return $this->hasOne(DataAkademik::class);
-    }
-
-    /**
-     * @return HasMany<NilaiMataKuliah, $this>
-     */
-    public function nilaiMataKuliah(): HasMany
-    {
-        return $this->hasMany(NilaiMataKuliah::class);
-    }
-
-    /**
-     * @return HasMany<Pengajuan, $this>
-     */
-    public function pengajuan(): HasMany
-    {
-        return $this->hasMany(Pengajuan::class)->orderByDesc('nomor');
+        return $this->hasOne(Mahasiswa::class, 'id_user', 'id_user');
     }
 
     public function isMahasiswa(): bool
@@ -64,36 +46,38 @@ class User extends Authenticatable
         return $this->role === Role::Mahasiswa;
     }
 
-    public function isProdi(): bool
+    public function isAdminProdi(): bool
     {
-        return $this->role === Role::Prodi;
+        return $this->role === Role::AdminProdi;
     }
 
-    /**
-     * Identifier shown under the user's name in the top bar.
-     */
+    /** Nama untuk tampilan: nama lengkap mahasiswa, atau username admin prodi. */
+    public function getNameAttribute(): string
+    {
+        return $this->isMahasiswa() ? (string) $this->mahasiswa?->nama_lengkap : $this->username;
+    }
+
+    /** Teks di bawah nama pada top bar, mis. "1202220000 · EISD". */
     public function identifier(): string
     {
         if (! $this->isMahasiswa()) {
             return $this->role->label();
         }
 
-        // Figma: "1202220000 · EISD" — peminatan dari pengajuan terakhir (kalau sudah ada).
-        $kode = $this->pengajuan()->with('peminatan')->first()?->peminatan->kode;
+        $kode = $this->mahasiswa?->pengajuan()->first()?->kode_peminatan;
 
-        return $kode ? "{$this->nim} · {$kode}" : (string) $this->nim;
+        return $kode ? "{$this->username} · {$kode}" : $this->username;
     }
 
-    /**
-     * Two-letter initials for the avatar, e.g. "Mellafesa Rofida" -> "MR".
-     */
     public function initials(): string
     {
-        return Str::of($this->name)
-            ->explode(' ')
-            ->filter()
-            ->take(2)
-            ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))
-            ->implode('');
+        return Mahasiswa::inisial($this->name);
+    }
+
+    /** Inisial dua huruf, mis. "Mellafesa Rofida" -> "MR". */
+    public static function inisialDari(string $nama): string
+    {
+        return Str::of($nama)->explode(' ')->filter()->take(2)
+            ->map(fn (string $kata) => Str::upper(Str::substr($kata, 0, 1)))->implode('');
     }
 }

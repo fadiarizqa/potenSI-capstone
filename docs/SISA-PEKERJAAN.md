@@ -1,0 +1,62 @@
+# Status integrasi back end ke ERD (branch `Fadia`)
+
+Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai**:
+
+- [x] `_ringkasan-talenta` dan semua view sudah memakai field ERD; teks "menunggu rumus" sudah dihapus.
+      Radar menampilkan target berupa bobot relatif job role.
+- [x] Lint PHP bersih, 29 route terdaftar, `view:cache` dan `npm run build` sukses.
+- [x] Smoke test di server sungguhan (`php artisan serve`, database `potensi`): login Prodi dan mahasiswa
+      berhasil, dan semua halaman utama membalas 200.
+- [x] Tes untuk MySQL `potensi_test`: **48 tes lulus** (1 incomplete, lihat di bawah).
+  - `tests/Unit/PerhitunganTest.php`: rumus dengan angka hitung manual (batas per kategori,
+    min(…/10, 1), S_MK + konversi indeks + MK belum diambil = 0, S_k dengan porsi akademik,
+    contoh wajib PBO 85/WAD 82, w = F/ΣF, V, ambang terpenuhi vs kelayakan, peringkat seri,
+    gap, skor peminatan).
+  - `tests/Feature/MasterDataTest.php`: Σ(F/ΣF) = 1, |Σbobot − 1| ≤ 0,0006, kode valid,
+    pemetaan 119 baris, isi DB = `config/bobot_potensi.php`, tepat satu parameter aktif.
+  - `tests/Feature/AuthRegistrasiTest.php`: login NIM/username, role, registrasi 2 langkah.
+  - `tests/Feature/AlurPengajuanTest.php`: submit (hanya MK peminatan) → `canSubmit` → tolak →
+    resubmit (nomor tetap, ganti peminatan menyalin MK baru) → verifikasi → 51 skor + 15 hasil.
+    Software Engineer dicek manual (V_hard 0,213 · V_soft 0,106 · V 0,170), halaman Prodi dan
+    mahasiswa, unduh xlsx, akses dokumen, maks. 3 tag, rubrik, file > 5.120 KB ditolak.
+- [x] README diperbarui: perintah, payload snake_case,
+      keputusan rumus, tabel draft, port MySQL.
+
+Perbaikan yang ditemukan saat pengujian:
+- `Number::fileSize` butuh ekstensi PHP `intl`, yang tidak ada di Herd/XAMPP. Sekarang ukuran file
+  diformat manual.
+- Bug lama: template kegiatan kosong di halaman resubmit mewarisi variabel `$buktiLama`
+  sehingga terjadi error 500. Sudah diperbaiki.
+
+## Masih terbuka (butuh tim / Kaprodi, bukan kode)
+
+1. **Golden test Excel:** `tests/Feature/GoldenTest.php` masih incomplete. Isi dengan angka hitungan
+   manual Excel untuk 1–2 mahasiswa dummy.
+2. ~~`pemetaan_kompetensi` masih kosong.~~ **Selesai:** sudah diisi 119 baris untuk 20 MK
+   (`master_data_potensi.sql` dan `update_pemetaan_kompetensi.sql` → `PemetaanKompetensiSeeder`).
+   Nilai MK ikut S_k = 0,5·S_MK + 0,5·N_k (rumus terbaru, lihat `docs/bobot_potensi.py`).
+3. **β = 0,6 dan ambang 0,5** masih default. Kalau diganti, tambah baris parameter baru lalu panggil
+   `aktifkan()`.
+4. **Uji manual di browser:** interaksi JS (pilihan tingkat mengikuti kategori, pratinjau skor, chip
+   skill pendukung, radar) belum dicoba dengan klik sungguhan.
+5. **Belum di-push.** Buat PR `Fadia → main` setelah tim meninjau.
+
+## Catatan perilaku yang berubah (beri tahu tim)
+
+- **Login:** username mahasiswa = NIM (`users.username`). Kolom password sekarang `password_hash`.
+- **Pengajuan baru:** tidak bisa dibuat selama masih ada pengajuan yang ditolak; mahasiswa harus resubmit.
+- **Tag skill:** form tetap memakai skill utama + pendukung (maks. 2), tapi ERD tidak membedakan
+  keduanya. Saat resubmit, tag pertama ditampilkan sebagai skill utama.
+- **Tampilan "diverifikasi oleh"** dihapus karena kolomnya tidak ada di ERD.
+- **Seeder master data** menolak berjalan kalau sudah ada pengajuan. Pakai `migrate:fresh --seed`.
+- **Nilai MK di pengajuan:** hanya MK peminatan yang dipilih (EISD 4 MK, SAG 5 MK, dst.). MK
+  peminatan yang belum diambil dihitung 0. Draft akademik tetap menyimpan ke-20 MK.
+- **Upload:** KHS dan bukti kegiatan boleh PDF/JPG/JPEG/PNG, maksimal 5 MB per file (sebelumnya hanya PDF).
+- **Tes** butuh MySQL menyala dan database `potensi_test`.
+- **Sumber data dashboard** (mahasiswa & tab Ringkasan Prodi):
+  - hero, kompetensi terpenuhi, kesesuaian pilihan, gap kompetensi → pengajuan terverifikasi **terbaru**;
+  - section "Kecocokan job role" → V terbaik tiap job dari **semua** pengajuan terverifikasi, dengan
+    label "Rekomendasi" untuk job yang bukan pilihan di pengajuan asalnya;
+  - radar → skor gabungan (S_k tertinggi dari semua pengajuan terverifikasi), job bisa diganti lewat dropdown.
+- **Riwayat:** hasil kecocokan job yang dipilih tampil di Status Verifikasi dan daftar/detail Approval.
+- **Verifikasi Prodi:** setelah verifikasi tetap di halaman detail (popup "Tutup"), hasil kecocokan langsung tampil.

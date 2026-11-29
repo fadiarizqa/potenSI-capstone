@@ -7,35 +7,26 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Tabel users mengikuti database/schema_potensi.sql (ERD PotenSI).
+     * Mahasiswa login dengan NIM sebagai username; admin prodi dengan username biasa.
      */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('role', 20)->default('mahasiswa')->index();
-            $table->string('nim', 20)->nullable()->unique();
-            $table->string('username', 50)->nullable()->unique();
-            $table->string('email')->nullable()->unique();
-            $table->string('phone', 20)->nullable();
-            $table->unsignedSmallInteger('angkatan')->nullable();
-            $table->string('kelas', 20)->nullable();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
-            $table->rememberToken();
-            $table->timestamps();
+            $table->integer('id_user', true);
+            $table->string('username', 50);
+            $table->string('password_hash', 255);
+            $table->enum('role', ['MAHASISWA', 'ADMIN_PRODI']);
+            $table->dateTime('created_at')->useCurrent();
+            $table->dateTime('updated_at')->nullable()->useCurrentOnUpdate();
+
+            $table->unique('username', 'uq_users_username');
         });
 
-        Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('email')->primary();
-            $table->string('token');
-            $table->timestamp('created_at')->nullable();
-        });
-
+        // Tabel bawaan framework (bukan bagian ERD).
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
-            $table->foreignId('user_id')->nullable()->index();
+            $table->integer('user_id')->nullable()->index();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
             $table->longText('payload');
@@ -43,13 +34,9 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('users');
-        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('users');
     }
 };

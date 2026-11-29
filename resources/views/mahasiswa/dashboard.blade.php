@@ -8,12 +8,12 @@
                     @if (! $pengajuanTerakhir)
                         Kamu belum punya profil talenta. Isi Profil Karier supaya Prodi bisa memverifikasi datamu.
                     @elseif ($pengajuanTerakhir->masihMenunggu())
-                        Pengajuan #{{ $pengajuanTerakhir->nomor }} sedang diverifikasi Prodi. Dashboard akan terisi setelah pengajuan diverifikasi.
+                        Pengajuan #{{ $pengajuanTerakhir->nomor_pengajuan }} sedang diverifikasi Prodi. Dashboard akan terisi setelah pengajuan diverifikasi.
                     @else
-                        Pengajuan #{{ $pengajuanTerakhir->nomor }} ditolak Prodi. Cek catatannya lalu ajukan ulang.
+                        Pengajuan #{{ $pengajuanTerakhir->nomor_pengajuan }} ditolak Prodi. Cek catatannya lalu ajukan ulang.
                     @endif
                 </p>
-                <a href="{{ $pengajuanTerakhir ? route('mahasiswa.status-verifikasi.show', $pengajuanTerakhir->nomor) : route('mahasiswa.profil-karier.profil') }}"
+                <a href="{{ $pengajuanTerakhir ? route('mahasiswa.status-verifikasi.show', $pengajuanTerakhir->nomor_pengajuan) : route('mahasiswa.profil-karier.profil') }}"
                     class="btn-primary w-auto px-4 py-2.5">{{ $pengajuanTerakhir ? 'Lihat status' : 'Isi Profil Karier' }}</a>
             </div>
         @endunless

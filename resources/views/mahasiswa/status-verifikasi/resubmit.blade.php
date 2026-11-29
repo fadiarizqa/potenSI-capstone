@@ -1,17 +1,16 @@
 {{-- Resubmit pengajuan yang ditolak (Figma: "Resubmit Pengajuan", "- Edited") --}}
 <x-layouts.app title="Status Verifikasi">
     @php
-        $peminatanTerpilih = old('peminatan_id', $pengajuan->peminatan_id);
-        $jobTerpilih = old('job_profile_id', $pengajuan->job_profile_id);
+        $peminatanTerpilih = old('kode_peminatan', $pengajuan->kode_peminatan);
+        $jobTerpilih = old('id_job_profile', $pengajuan->id_job_profile);
         $jobOptions = $jobPerPeminatan[$peminatanTerpilih] ?? collect();
-        $partial = compact('kategori', 'hardSkill', 'softSkill', 'maksPendukung') + ['tombolSelesai' => true];
-        $kodeAktif = $peminatan->firstWhere('id', $peminatanTerpilih)?->kode ?? $peminatan->first()->kode;
+        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung') + ['tombolSelesai' => true];
     @endphp
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor) }}" class="text-sm text-brand hover:underline">← Kembali ke detail pengajuan</a>
-            <h2 class="mt-2 text-[28px] font-medium tracking-[-0.04em] text-ink">Resubmit Pengajuan #{{ $pengajuan->nomor }}</h2>
+            <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="text-sm text-brand hover:underline">← Kembali ke detail pengajuan</a>
+            <h2 class="mt-2 text-[28px] font-medium tracking-[-0.04em] text-ink">Resubmit Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
         </div>
 
         @if ($pengajuan->catatan_prodi)
@@ -23,12 +22,13 @@
 
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                Ada data yang perlu diperbaiki (ditandai merah). File bukti <strong>baru</strong> perlu dipilih ulang; file lama tetap tersimpan.
+                Ada data yang perlu diperbaiki (ditandai merah). File <strong>baru</strong> (KHS / bukti) perlu dipilih ulang; file lama tetap tersimpan.
+                @error('pengajuan') <p class="mt-1">{{ $message }}</p> @enderror
             </div>
         @endif
 
-        <form method="POST" action="{{ route('mahasiswa.status-verifikasi.resubmit.simpan', $pengajuan->nomor) }}" enctype="multipart/form-data"
-            novalidate data-form-kegiatan data-semua-tertutup class="space-y-6">
+        <form method="POST" action="{{ route('mahasiswa.status-verifikasi.resubmit.simpan', $pengajuan->nomor_pengajuan) }}" enctype="multipart/form-data"
+            novalidate data-form-kegiatan data-semua-tertutup data-rubrik='@json($rubrikPerKategori)' class="space-y-6">
             @csrf
 
             <div class="card space-y-4">
@@ -38,38 +38,43 @@
                         Profil &amp; peminatan <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <div><label for="nim" class="field-label">NIM</label><input id="nim" type="text" value="{{ $user->nim }}" readonly class="field-input"></div>
-                        <div><label for="nama" class="field-label">Nama lengkap</label><input id="nama" type="text" value="{{ $user->name }}" readonly class="field-input"></div>
+                        <div><label for="nim" class="field-label">NIM</label><input id="nim" type="text" value="{{ $mahasiswa->nim }}" readonly class="field-input"></div>
+                        <div><label for="nama" class="field-label">Nama lengkap</label><input id="nama" type="text" value="{{ $mahasiswa->nama_lengkap }}" readonly class="field-input"></div>
                         <div>
-                            <label for="peminatan_id" class="field-label">Peminatan</label>
-                            <select id="peminatan_id" name="peminatan_id" class="field-input" @error('peminatan_id') aria-invalid="true" @enderror>
+                            <label for="kode_peminatan" class="field-label">Peminatan</label>
+                            <select id="kode_peminatan" name="kode_peminatan" class="field-input" @error('kode_peminatan') aria-invalid="true" @enderror>
                                 @foreach ($peminatan as $p)
-                                    <option value="{{ $p->id }}" @selected($peminatanTerpilih == $p->id)>{{ $p->kode }} · {{ $p->nama }}</option>
+                                    <option value="{{ $p->kode_peminatan }}" @selected($peminatanTerpilih === $p->kode_peminatan)>{{ $p->kode_peminatan }} · {{ $p->nama_peminatan }}</option>
                                 @endforeach
                             </select>
-                            @error('peminatan_id') <p class="field-error">{{ $message }}</p> @enderror
+                            @error('kode_peminatan') <p class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="job_profile_id" class="field-label">Job profile yang dituju</label>
-                            <select id="job_profile_id" name="job_profile_id" class="field-input"
-                                data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="peminatan_id"
+                            <label for="id_job_profile" class="field-label">Job profile yang dituju</label>
+                            <select id="id_job_profile" name="id_job_profile" class="field-input"
+                                data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                                 data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"
-                                @error('job_profile_id') aria-invalid="true" @enderror>
+                                @error('id_job_profile') aria-invalid="true" @enderror>
                                 @foreach ($jobOptions as $job)
                                     <option value="{{ $job['id'] }}" @selected($jobTerpilih == $job['id'])>{{ $job['nama'] }}</option>
                                 @endforeach
                             </select>
-                            @error('job_profile_id') <p class="field-error">{{ $message }}</p> @enderror
+                            @error('id_job_profile') <p class="field-error">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </details>
 
-                {{-- Data akademik (hanya tampil) --}}
+                {{-- Data akademik (bisa diubah sesuai catatan Prodi) --}}
                 <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
-                    <div class="mt-4">@include('mahasiswa._data-akademik', ['tabAktif' => $kodeAktif])</div>
+                    <div class="mt-4">
+                        @include('mahasiswa._form-akademik', [
+                            'tabAktif' => $peminatanTerpilih, 'nilaiAwal' => $nilai, 'khsLama' => $khs,
+                            'ipkAwal' => $mahasiswa->ipk, 'sksAwal' => $mahasiswa->jumlah_sks,
+                        ])
+                    </div>
                 </details>
 
                 {{-- Data non-akademik (ubah / hapus / tambah) --}}
@@ -94,13 +99,13 @@
 
             <div class="flex justify-end">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
-                    <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor) }}" class="btn-secondary">Batal</a>
+                    <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="btn-secondary">Batal</a>
                     <button type="submit" class="btn-primary p-4">Resubmit</button>
                 </div>
             </div>
 
             <template data-template-kegiatan>
-                @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => []] + $partial)
+                @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => [], 'buktiLama' => null] + $partial)
             </template>
         </form>
     </div>

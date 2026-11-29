@@ -71,18 +71,85 @@ document.getElementById('angkatan')?.addEventListener('change', (event) => {
     kelas.disabled = daftar.length === 0;
 });
 
+/* =====================================================================
+ * Tutup <dialog> dengan animasi (lihat dialog[data-menutup] di app.css).
+ * Berlaku untuk tombol tutup, form method="dialog", Esc, dan klik area gelap.
+ * ===================================================================== */
+const geraknyaDikurangi = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tutupHalus(dialog) {
+    if (!dialog.open || dialog.hasAttribute('data-menutup')) return;
+    if (geraknyaDikurangi()) {
+        dialog.close();
+        return;
+    }
+    dialog.setAttribute('data-menutup', '');
+    dialog.addEventListener('animationend', () => {
+        dialog.removeAttribute('data-menutup');
+        dialog.close();
+    }, { once: true });
+}
+
+// Esc → tutup dengan animasi juga.
+document.addEventListener('cancel', (event) => {
+    if (event.target instanceof HTMLDialogElement) {
+        event.preventDefault();
+        tutupHalus(event.target);
+    }
+}, true);
+
+// <form method="dialog"> (mis. tombol "Tutup" di popup sukses).
+document.addEventListener('submit', (event) => {
+    const dialog = event.target.closest('dialog');
+    if (dialog && event.target.method === 'dialog') {
+        event.preventDefault();
+        tutupHalus(dialog);
+    }
+});
+
 // Popup (<dialog data-popup>): buka otomatis saat halaman dimuat,
 // tutup juga kalau pengguna klik area gelap di luar kartu.
 document.querySelectorAll('dialog[data-popup]').forEach((dialog) => {
     dialog.showModal();
     dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target === dialog) tutupHalus(dialog);
     });
+});
+
+/* =====================================================================
+ * Jaga posisi scroll saat halaman dimuat ulang oleh filter dropdown
+ * (select[data-auto-submit]) atau tab (a[data-jaga-scroll] / form[data-jaga-scroll]).
+ * Posisi disimpan sebentar di sessionStorage, lalu dipulihkan di halaman yang sama.
+ * ===================================================================== */
+const KUNCI_SCROLL = 'potensi:scroll';
+
+function simpanScroll() {
+    sessionStorage.setItem(KUNCI_SCROLL, JSON.stringify({ path: location.pathname, y: window.scrollY }));
+}
+
+(() => {
+    const tersimpan = JSON.parse(sessionStorage.getItem(KUNCI_SCROLL) || 'null');
+    sessionStorage.removeItem(KUNCI_SCROLL);
+    if (tersimpan && tersimpan.path === location.pathname) {
+        history.scrollRestoration = 'manual';
+        window.scrollTo({ top: tersimpan.y, behavior: 'instant' });
+    }
+})();
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('a[data-jaga-scroll]')) simpanScroll();
+});
+
+document.addEventListener('submit', (event) => {
+    if (event.target.matches('form[data-jaga-scroll]')) simpanScroll();
 });
 
 // <select data-auto-submit>: kirim form begitu pilihan berubah (mis. job role di radar dashboard).
 document.addEventListener('change', (event) => {
-    if (event.target.matches('select[data-auto-submit]')) event.target.form.requestSubmit();
+    if (event.target.matches('select[data-auto-submit]')) {
+        simpanScroll();
+        event.target.form.requestSubmit();
+    }
 });
 
 /* =====================================================================
@@ -144,13 +211,29 @@ if (formKegiatan) {
         pesanKosong.classList.toggle('hidden', blokSemua().length > 0);
     };
 
-    // Tabel bobot skor. Rumus SAMA dengan App\Support\SkorKegiatan (ubah keduanya bersamaan).
+    // Pratinjau tabel skor: Σ skor rubrik yang dipilih per kategori, dibatasi data-maks (batas_per_kompetensi).
+    // Sama dengan App\Support\SkorKegiatan; angka rubrik & batas datang dari server, bukan ditulis di sini.
     const hitungSkor = () => {
         formKegiatan.ownerDocument.querySelectorAll('[data-skor-kategori]').forEach((sel) => {
-            const jumlah = blokSemua().filter((b) => b.querySelector('[data-field="kategori"]').value === sel.dataset.skorKategori).length;
-            const skor = Math.min(jumlah * Number(sel.dataset.perKegiatan), Number(sel.dataset.maks));
+            const jumlah = blokSemua()
+                .filter((b) => b.querySelector('[data-field="kategori"]').value === sel.dataset.skorKategori)
+                .reduce((total, b) => total + (Number(b.querySelector('[data-field="skor"]')?.value) || 0), 0);
+            const skor = Math.min(jumlah, Number(sel.dataset.maks));
             sel.textContent = `${skor}/${sel.dataset.maks}`;
         });
+    };
+
+    // Pilihan "Tingkat/capaian" mengikuti kategori (rubrik dari data-rubrik pada form).
+    const rubrik = JSON.parse(formKegiatan.dataset.rubrik || '{}');
+    const isiRubrik = (blok) => {
+        const kategori = blok.querySelector('[data-field="kategori"]').value;
+        const pilihan = blok.querySelector('[data-field="skor"]');
+        if (!pilihan) return;
+        const opsi = rubrik[kategori] ?? [];
+        pilihan.innerHTML = '';
+        pilihan.add(new Option(opsi.length ? 'Pilih tingkat/capaian' : 'Pilih kategori dulu', '', true, true));
+        opsi.forEach((o) => pilihan.add(new Option(o.nama, o.id)));
+        pilihan.disabled = opsi.length === 0;
     };
 
     // Kondisi awal: blok yang ada error terbuka; kalau tidak ada error, hanya blok terakhir yang terbuka.
@@ -198,7 +281,11 @@ if (formKegiatan) {
     });
 
     formKegiatan.addEventListener('change', (event) => {
-        if (event.target.matches('[data-field="kategori"]')) hitungSkor();
+        if (event.target.matches('[data-field="kategori"]')) {
+            isiRubrik(event.target.closest('[data-kegiatan]'));
+            hitungSkor();
+        }
+        if (event.target.matches('[data-field="skor"]')) hitungSkor();
     });
 }
 
@@ -322,7 +409,7 @@ document.addEventListener('click', (event) => {
         modal.close();
         document.getElementById(ke.dataset.modalKe)?.showModal();
     } else if (event.target.closest('[data-tutup-modal]') || event.target === modal) {
-        modal.close();
+        tutupHalus(modal);
     }
 });
 

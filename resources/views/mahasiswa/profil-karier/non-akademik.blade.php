@@ -4,7 +4,7 @@
         $daftarLama = old('kegiatan');
         // Saat pertama dibuka: satu blok kosong. Setelah validasi gagal: blok-blok yang tadi diisi.
         $blok = is_array($daftarLama) && $daftarLama !== [] ? $daftarLama : ['k1' => []];
-        $partial = compact('kategori', 'hardSkill', 'softSkill', 'maksPendukung');
+        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung');
     @endphp
 
     <div class="space-y-6">
@@ -34,6 +34,7 @@
             <h3 class="text-base font-medium text-ink">Perhitungan Bobot Skor yang Didapatkan</h3>
             <div class="overflow-hidden rounded-2xl border border-[#eee]">
                 <table class="w-full text-sm" data-tabel-skor>
+                    <caption class="sr-only">Jumlah skor rubrik per kategori, dibatasi batas per kompetensi</caption>
                     <thead class="bg-surface text-muted">
                         <tr class="divide-x divide-[#f5f5f5]">
                             <th scope="col" class="p-2.5 font-medium">Kategori Kegiatan</th>
@@ -43,10 +44,9 @@
                     <tbody class="divide-y divide-[#f5f5f5] border-t border-[#f5f5f5]">
                         @foreach ($kategori as $kat)
                             <tr class="divide-x divide-[#f5f5f5]">
-                                <td class="p-3 font-medium text-ink">{{ $kat->label() }}</td>
-                                <td class="p-3 text-center font-medium text-ink" data-skor-kategori="{{ $kat->value }}"
-                                    data-per-kegiatan="{{ $kat->skorMaksPerKegiatan() }}" data-maks="{{ $kat->batasPerKompetensi() }}">
-                                    {{ $skor[$kat->value]['skor'] }}/{{ $skor[$kat->value]['maks'] }}
+                                <td class="p-3 font-medium text-ink">{{ $kat->nama_kategori }}</td>
+                                <td class="p-3 text-center font-medium text-ink" data-skor-kategori="{{ $kat->kode_kategori }}" data-maks="{{ $kat->batas_per_kompetensi }}">
+                                    {{ $skor[$kat->kode_kategori]['skor'] }}/{{ $skor[$kat->kode_kategori]['maks'] }}
                                 </td>
                             </tr>
                         @endforeach
@@ -55,7 +55,7 @@
             </div>
         </section>
 
-        <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan>
+        <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan data-rubrik='@json($rubrikPerKategori)'>
             @csrf
             {{-- Selama masih ada pengajuan menunggu verifikasi, seluruh isian & tombol dinonaktifkan --}}
             <fieldset class="space-y-4" @disabled($menunggu)>

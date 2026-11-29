@@ -42,9 +42,8 @@ class LoginController extends Controller
             ]);
         }
 
-        $field = ctype_digit($login) ? 'nim' : 'username';
-
-        if (! Auth::attempt([$field => $login, 'password' => $credentials['password']])) {
+        // Username mahasiswa = NIM, jadi satu kolom username cukup untuk kedua role.
+        if (! Auth::attempt(['username' => $login, 'password' => $credentials['password']])) {
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages([

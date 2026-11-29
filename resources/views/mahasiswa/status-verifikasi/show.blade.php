@@ -6,7 +6,7 @@
         <div>
             <a href="{{ route('mahasiswa.status-verifikasi.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Status Verifikasi</a>
             <div class="mt-2 flex items-center gap-2">
-                <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Pengajuan #{{ $pengajuan->nomor }}</h2>
+                <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
                 <x-status-badge :status="$pengajuan->status" />
             </div>
         </div>
@@ -22,11 +22,14 @@
             </div>
         @endif
 
-        @include('pengajuan._detail', ['buktiRoute' => 'mahasiswa.kegiatan.bukti', 'khsUrl' => route('mahasiswa.khs')])
+        {{-- Hasil kecocokan pengajuan ini (tercatat sejak diverifikasi, juga untuk pengajuan lama) --}}
+        @include('pengajuan._hasil-kecocokan')
+
+        @include('pengajuan._detail', ['dokumenRoute' => 'mahasiswa.dokumen'])
 
         @if ($ditolak)
             <div class="flex justify-end">
-                <a href="{{ route('mahasiswa.status-verifikasi.resubmit', $pengajuan->nomor) }}" class="btn-primary w-auto p-4">Resubmit pengajuan</a>
+                <a href="{{ route('mahasiswa.status-verifikasi.resubmit', $pengajuan->nomor_pengajuan) }}" class="btn-primary w-auto p-4">Resubmit pengajuan</a>
             </div>
         @endif
     </div>

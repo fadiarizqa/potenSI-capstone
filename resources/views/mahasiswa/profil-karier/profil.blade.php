@@ -17,41 +17,41 @@
 
             <div>
                 <label for="nim" class="field-label">NIM</label>
-                <input id="nim" type="text" value="{{ $user->nim }}" readonly class="field-input">
+                <input id="nim" type="text" value="{{ $mahasiswa->nim }}" readonly class="field-input">
             </div>
 
             <div>
                 <label for="nama" class="field-label">Nama Lengkap</label>
-                <input id="nama" type="text" value="{{ $user->name }}" readonly class="field-input">
+                <input id="nama" type="text" value="{{ $mahasiswa->nama_lengkap }}" readonly class="field-input">
             </div>
 
             @php
-                $peminatanTerpilih = old('peminatan_id', $draft['peminatan_id'] ?? null);
-                $jobTerpilih = old('job_profile_id', $draft['job_profile_id'] ?? null);
+                $peminatanTerpilih = old('kode_peminatan', $draft['kode_peminatan'] ?? null);
+                $jobTerpilih = old('id_job_profile', $draft['id_job_profile'] ?? null);
                 $jobOptions = $jobPerPeminatan[$peminatanTerpilih] ?? collect();
             @endphp
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
-                    <label for="peminatan_id" class="field-label">Pilihan Peminatan</label>
-                    <select id="peminatan_id" name="peminatan_id" required class="field-input"
-                        @error('peminatan_id') aria-invalid="true" aria-describedby="peminatan-error" @enderror>
+                    <label for="kode_peminatan" class="field-label">Pilihan Peminatan</label>
+                    <select id="kode_peminatan" name="kode_peminatan" required class="field-input"
+                        @error('kode_peminatan') aria-invalid="true" aria-describedby="peminatan-error" @enderror>
                         <option value="" disabled @selected(! $peminatanTerpilih)>Pilih peminatan</option>
                         @foreach ($peminatan as $p)
-                            <option value="{{ $p->id }}" @selected($peminatanTerpilih == $p->id)>{{ $p->kode }} · {{ $p->nama }}</option>
+                            <option value="{{ $p->kode_peminatan }}" @selected($peminatanTerpilih === $p->kode_peminatan)>{{ $p->kode_peminatan }} · {{ $p->nama_peminatan }}</option>
                         @endforeach
                     </select>
-                    @error('peminatan_id') <p id="peminatan-error" class="field-error">{{ $message }}</p> @enderror
+                    @error('kode_peminatan') <p id="peminatan-error" class="field-error">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="job_profile_id" class="field-label">Gambaran Job Profile yang Dituju</label>
+                    <label for="id_job_profile" class="field-label">Gambaran Job Profile yang Dituju</label>
                     {{-- Opsinya diisi ulang oleh JS saat peminatan berubah (lihat resources/js/app.js) --}}
-                    <select id="job_profile_id" name="job_profile_id" required class="field-input"
-                        data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="peminatan_id"
+                    <select id="id_job_profile" name="id_job_profile" required class="field-input"
+                        data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                         data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"
                         @disabled($jobOptions->isEmpty())
-                        @error('job_profile_id') aria-invalid="true" aria-describedby="job-error" @enderror>
+                        @error('id_job_profile') aria-invalid="true" aria-describedby="job-error" @enderror>
                         <option value="" disabled @selected(! $jobOptions->contains('id', (int) $jobTerpilih))>
                             {{ $jobOptions->isEmpty() ? 'Pilih peminatan dulu' : 'Pilih job profile' }}
                         </option>
@@ -59,7 +59,7 @@
                             <option value="{{ $job['id'] }}" @selected($jobTerpilih == $job['id'])>{{ $job['nama'] }}</option>
                         @endforeach
                     </select>
-                    @error('job_profile_id')
+                    @error('id_job_profile')
                         <p id="job-error" class="field-error">{{ $message }}</p>
                     @else
                         <p class="field-hint">Pilihan job profile menyesuaikan peminatan yang kamu pilih.</p>

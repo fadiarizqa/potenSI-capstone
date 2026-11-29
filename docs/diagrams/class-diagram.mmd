@@ -1,0 +1,255 @@
+classDiagram
+    %% =====================================================================
+    %% Class Diagram PotenSI (sumber: Class_Diagram_PotenSI.jpg, Visual Paradigm)
+    %% Visibility: - private, + public. Atribut turunan ditandai "/".
+    %% FINAL 29 Nov 2026 — sama dengan Class_Diagram_PotenSI (Visual Paradigm).
+    %% Revisi: skema KategoriKegiatan + RubrikSkorKegiatan,
+    %% KegiatanNonAkademik.skor, ParameterPerhitungan.isActive.
+    %% =====================================================================
+
+    %% ---------- Enumeration ----------
+    class Role {
+        <<enumeration>>
+        MAHASISWA
+        ADMIN_PRODI
+    }
+    class StatusPengajuan {
+        <<enumeration>>
+        MENUNGGU_VERIFIKASI
+        TERVERIFIKASI
+        DITOLAK
+    }
+    class JenisDokumen {
+        <<enumeration>>
+        KHS
+        BUKTI_KEGIATAN
+    }
+    class JenisKompetensi {
+        <<enumeration>>
+        HARD_SKILL
+        SOFT_SKILL
+    }
+
+    %% ---------- Akun dan Pengguna ----------
+    class User {
+        -int idUser
+        -String username
+        -String passwordHash
+        -Role role
+        -DateTime createdAt
+        -DateTime updatedAt
+        +login(String username, String password) boolean
+        +logout() void
+    }
+
+    class AdminProdi {
+        +viewDashboard() void
+        +viewSubmissions(StatusPengajuan status) List~PengajuanProfil~
+        +searchSubmissions(String keyword) List~PengajuanProfil~
+        +filterSubmissions(int angkatan, String urutan) List~PengajuanProfil~
+        +approveSubmissions(PengajuanProfil p) void
+        +rejectSubmission(PengajuanProfil p, String catatan) void
+        +viewStudent() List~Mahasiswa~
+        +viewStudentDetail(String nim) void
+    }
+
+    class Mahasiswa {
+        -String nim
+        -String namaLengkap
+        -String email
+        -String noTelepon
+        -int angkatan
+        -String kelas
+        -double ipk
+        -int jumlahSks
+        -Peminatan /peminatanAktif
+        -JobProfile /jobRoleTeratas
+        +register() void
+        +viewDashboard() void
+        +canSubmit() boolean
+        +hasPendingSubmission() boolean
+        +createSubmission() PengajuanProfil
+        +viewSubmissionStatus() List~PengajuanProfil~
+        +viewApprovedHistory() List~PengajuanProfil~
+        +countApprovedSubmission() int
+        +resubmit(int idPengajuan) void
+    }
+
+    %% ---------- Pengajuan Profil ----------
+    class PengajuanProfil {
+        -int idPengajuan
+        -int nomorPengajuan
+        -Date tanggalPengajuan
+        -StatusPengajuan status
+        -String catatanProdi
+        -Date tanggalVerifikasi
+        +submit() void
+        +update() void
+        +resubmit() void
+        +approve(AdminProdi admin) void
+        +reject(AdminProdi admin, String catatan) void
+        +countCourses() int
+        +countActivities() int
+        +getDocuments(JenisDokumen jenis) List~Dokumen~
+    }
+
+    class NilaiMataKuliah {
+        -int nilaiAngka
+        -String indeks
+        -boolean sudahDiambil
+    }
+
+    class KegiatanNonAkademik {
+        -int idKegiatan
+        -String namaKegiatan
+        -String penyelenggara
+        -Date tanggalMulai
+        -Date tanggalSelesai
+        -int skor
+        +selectHardSkills(List~Kompetensi~ skills) void
+        +selectSoftSkills(List~Kompetensi~ skills) void
+        +getHardSkills() List~Kompetensi~
+        +getSoftSkills() List~Kompetensi~
+    }
+
+    class Dokumen {
+        -int idDokumen
+        -JenisDokumen jenisDokumen
+        -String namaFile
+        -double ukuranFile
+        -String tipeFile
+        -Date tanggalUnggah
+        +upload() void
+        +validateSize() boolean
+    }
+
+    %% ---------- Master Data ----------
+    class KategoriKegiatan {
+        -String kodeKategori
+        -String namaKategori
+        -String cakupan
+        -int urutan
+        -int skorMaks
+        -int batasPerKompetensi
+        +getRubrik() List~RubrikSkorKegiatan~
+    }
+
+    class RubrikSkorKegiatan {
+        -int skor
+        -String kriteria
+    }
+
+    class Peminatan {
+        -String kodePeminatan
+        -String namaPeminatan
+        +getRequiredCourses() List~MataKuliah~
+        +getJobProfiles() List~JobProfile~
+    }
+
+    class MataKuliah {
+        -String kodeMK
+        -String namaMK
+        -int sks
+        -int semester
+    }
+
+    class JobProfile {
+        -int idJobProfile
+        -String namaJobProfile
+        -String deskripsi
+        +getRequiredCompetencies() List~KebutuhanKompetensi~
+    }
+
+    class Kompetensi {
+        -String kodeKompetensi
+        -String namaKompetensi
+        -JenisKompetensi jenis
+    }
+
+    class KebutuhanKompetensi {
+        -int frekuensi
+        -double bobot
+    }
+
+    class PemetaanKompetensi {
+        -double bobot
+    }
+
+    class ParameterPerhitungan {
+        -double beta
+        -double ambangKelayakan
+        -boolean isActive
+        -String keterangan
+    }
+
+    %% ---------- Hasil Perhitungan ----------
+    class ProfilTalenta {
+        -int idProfil
+        -Date createdAt
+        +calculate(PengajuanProfil pengajuan) void
+        +calculateCompetencyScores() void
+        +rankJobProfiles() void
+        +getCompetencyScores(JenisKompetensi jenis) List~SkorKompetensi~
+        +getJobMatches() List~HasilKecocokan~
+        +getTopJobProfile() HasilKecocokan
+        +calculateMajorFitScores() Map~Peminatan, double~
+    }
+
+    class SkorKompetensi {
+        -double skor
+        +calculateGap(double bobot) double
+    }
+
+    class HasilKecocokan {
+        -double nilaiHard
+        -double nilaiSoft
+        -double nilaiPreferensi
+        -int kompetensiTerpenuhi
+        -int totalKompetensi
+        +calculateHardScore() double
+        +calculateSoftScore() double
+        +calculatePreference(double beta) double
+        +getCompetencyGaps() List~SkorKompetensi~
+        +isEligible() boolean
+    }
+
+    %% ---------- Generalisasi & dependensi ----------
+    User <|-- AdminProdi
+    User <|-- Mahasiswa
+    User ..> Role
+    PengajuanProfil ..> StatusPengajuan
+    Dokumen ..> JenisDokumen
+    Kompetensi ..> JenisKompetensi
+
+    %% ---------- Asosiasi ----------
+    Mahasiswa "1" -- "0..*" PengajuanProfil
+    PengajuanProfil "*" -- "1" Peminatan
+    PengajuanProfil "*" -- "1" JobProfile
+    PengajuanProfil "1" -- "0..1" ProfilTalenta
+    KategoriKegiatan "1" -- "*" KegiatanNonAkademik
+    KegiatanNonAkademik "*" -- "1" RubrikSkorKegiatan : skor yang dipilih
+    KegiatanNonAkademik "*" -- "1..6" Kompetensi : tag maks 3 HS + 3 SS
+    NilaiMataKuliah "*" -- "1" MataKuliah
+    Peminatan "1" -- "1..*" MataKuliah
+    Peminatan "1" -- "1..*" JobProfile
+    MataKuliah "1" -- "*" PemetaanKompetensi
+    PemetaanKompetensi "*" -- "1" Kompetensi
+    KebutuhanKompetensi "*" -- "1" Kompetensi
+    ParameterPerhitungan "1" -- "*" ProfilTalenta
+    SkorKompetensi "*" -- "1" Kompetensi
+    HasilKecocokan "*" -- "1" JobProfile
+
+    %% ---------- Komposisi & agregasi ----------
+    PengajuanProfil "1" *-- "1..*" NilaiMataKuliah
+    PengajuanProfil "1" *-- "0..*" KegiatanNonAkademik
+    PengajuanProfil "1" *-- "1..*" Dokumen
+    KegiatanNonAkademik "0..1" o-- "1" Dokumen
+    JobProfile "1" *-- "1..*" KebutuhanKompetensi
+    KategoriKegiatan "1" *-- "1..*" RubrikSkorKegiatan
+    ProfilTalenta "1" *-- "1..*" SkorKompetensi
+    ProfilTalenta "1" *-- "1..*" HasilKecocokan
+
+    %% ---------- Catatan aturan bisnis ----------
+    note for Mahasiswa "canSubmit() = true hanya jika tidak ada pengajuan berstatus MENUNGGU_VERIFIKASI atau DITOLAK.<br>nomor_pengajuan = urutan per mahasiswa (#1, #2, ...); id_pengajuan bersifat unik."
+    note for PengajuanProfil "resubmit() hanya jika status = DITOLAK. Semua data boleh diubah (peminatan, job profile, nilai, kegiatan);<br>nomor pengajuan tetap, status kembali MENUNGGU_VERIFIKASI."
+    note for AdminProdi "viewStudentDetail(): jika mahasiswa hasPendingSubmission() -> pop-up 'ada pengajuan yang perlu diverifikasi';<br>jika tidak -> menampilkan job profile mahasiswa."

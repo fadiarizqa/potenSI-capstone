@@ -89,3 +89,57 @@
         @apply inline-flex w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#c9cdd6] disabled:hover:bg-[#c9cdd6];
     }
 }
+
+/* ---------------------------------------------------------------------
+ * Modal & popup (<dialog>): muncul dan hilang dengan halus.
+ * Latar belakang (data di halaman) memudar + blur supaya fokus ke pesan.
+ * Penutupan beranimasi lewat atribut data-menutup (diatur di app.js).
+ * --------------------------------------------------------------------- */
+dialog[open] {
+    animation: dialog-masuk 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+dialog[open]::backdrop {
+    animation: latar-masuk 0.24s ease-out;
+}
+
+dialog[data-menutup] {
+    animation: dialog-keluar 0.16s ease-in forwards;
+}
+
+dialog[data-menutup]::backdrop {
+    animation: latar-keluar 0.16s ease-in forwards;
+}
+
+@keyframes dialog-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+    }
+}
+
+@keyframes dialog-keluar {
+    to {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+    }
+}
+
+@keyframes latar-masuk {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes latar-keluar {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog,
+    dialog::backdrop {
+        animation: none !important;
+    }
+}

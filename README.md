@@ -43,7 +43,7 @@ node -v
 # 1. Clone repo dan masuk ke branch kerja
 git clone https://github.com/fadiarizqa/potenSI-capstone.git
 cd potenSI-capstone
-git checkout Mellafesa      # atau branch kamu sendiri
+git checkout Fadia          # atau branch kamu sendiri
 
 # 2. Pasang dependency
 composer install
@@ -57,33 +57,36 @@ php artisan key:generate
 ### Database
 
 1. Nyalakan MySQL (di XAMPP: **Manage Servers → MySQL Database → Start**).
-2. Buat database bernama `potensi_capstone` (lewat phpMyAdmin di http://localhost/phpmyadmin, atau perintah di bawah).
-3. Cek bagian database di `.env` (default-nya sudah cocok untuk XAMPP: user `root` tanpa password):
+2. Buat database **`potensi`** (aplikasi) dan **`potensi_test`** (khusus `php artisan test`), lewat phpMyAdmin di http://localhost/phpmyadmin atau perintah di bawah.
+3. Cek bagian database di `.env` (default-nya cocok untuk XAMPP: user `root` tanpa password). **Cek port MySQL XAMPP-mu** (XAMPP Control Panel / `my.ini`); kalau bukan 3306 (mis. 3308), ubah `DB_PORT`:
 
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=potensi_capstone
+DB_DATABASE=potensi
 DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Membuat database lewat terminal (XAMPP di Mac):
+Membuat database lewat terminal:
 
 ```bash
-/Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE potensi_capstone CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# Windows (sesuaikan -P dengan port MySQL XAMPP)
+C:\xampp\mysql\bin\mysql -u root -P 3306 -e "CREATE DATABASE potensi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE potensi_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# Mac
+/Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE potensi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE potensi_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
-4. Buat tabel + isi data awal (peminatan, mata kuliah, skill, job profile, akun contoh):
+4. Buat tabel (sesuai `database/schema_potensi.sql`) + isi master data (`database/master_data_potensi.sql`) + akun contoh:
 
 ```bash
-php artisan migrate --seed
+php artisan migrate:fresh --seed
 ```
 
 ### Batas upload PHP (wajib)
 
-Upload KHS & bukti kegiatan maksimal **5 MB**, tapi bawaan PHP hanya **2 MB** (file lebih besar akan "hilang" dan form bilang belum diunggah). Naikkan batasnya:
+Upload KHS & bukti kegiatan maksimal **5 MB** per file (PDF/JPG/JPEG/PNG), tapi bawaan PHP hanya **2 MB** (file lebih besar akan "hilang" dan form bilang belum diunggah). Naikkan batasnya:
 
 ```bash
 php --ini        # lihat lokasi "Loaded Configuration File"
@@ -112,11 +115,10 @@ Perintah lain yang berguna:
 
 | Perintah | Fungsi |
 |---|---|
-| `php artisan test` | Menjalankan semua test |
+| `php artisan test` | Menjalankan semua test (memakai database `potensi_test`) |
 | `php artisan migrate` | Menerapkan migrasi baru (data tetap) |
 | `php artisan migrate:fresh --seed` | Reset database + isi ulang data awal (**semua data terhapus**) |
-| `php artisan db:seed --class=MasterDataSeeder` | Perbarui data peminatan & mata kuliah |
-| `php artisan db:seed --class=ProfilKarierSeeder` | Perbarui daftar skill & job profile |
+| `php artisan db:seed --class=MasterDataSeeder` | Isi ulang master data (hanya kalau belum ada pengajuan; selain itu pakai `migrate:fresh --seed`) |
 | `vendor/bin/pint` | Merapikan format kode PHP |
 | `npm run build` | Build CSS/JS kalau tidak memakai `composer run dev` |
 
@@ -129,13 +131,13 @@ Dibuat oleh seeder (`database/seeders/DatabaseSeeder.php`):
 | Admin Prodi | `admin.prodi` | `password123` |
 | Mahasiswa | `1202220000` | `password123` |
 
-Akun mahasiswa contoh dibuat tanpa registrasi lengkap, jadi data akademiknya kosong. Untuk mencoba alur lengkap, **daftar akun baru** lewat halaman registrasi.
+Mahasiswa login memakai **NIM** (disimpan sebagai `users.username`). Akun mahasiswa contoh dibuat tanpa nilai MK & KHS, jadi belum bisa mengajukan. Untuk mencoba alur lengkap, **daftar akun baru** lewat halaman registrasi.
 
 ## 5. Fitur
 
 ### Mahasiswa
 - **Registrasi 2 langkah**: data akun → nilai mata kuliah wajib per peminatan + unggah KHS. Mata kuliah yang belum waktunya (berdasarkan angkatan) otomatis "Belum diambil". Pilihan kelas mengikuti angkatan (2022 → SI-46-xx, dst).
-- **Profil Karier (3 langkah)**: pilih peminatan & job profile → cek data akademik → isi kegiatan non-akademik (magang, sertifikasi, lomba, pelatihan, seminar) lengkap dengan skill utama/pendukung dan bukti PDF. Submit menghasilkan **Pengajuan**.
+- **Profil Karier (3 langkah)**: pilih peminatan & job profile → cek data akademik → isi kegiatan non-akademik (magang, sertifikasi, lomba, pelatihan, seminar) lengkap dengan skill utama/pendukung dan bukti (PDF/JPG/PNG). Submit menghasilkan **Pengajuan**.
 - **Status Verifikasi**: daftar pengajuan + detail (termasuk modal detail tiap kegiatan) dan catatan Prodi kalau ditolak.
 - **Resubmit**: pengajuan yang ditolak bisa diperbaiki dan diajukan ulang (pengajuan yang sama diperbarui, statusnya kembali "Menunggu").
 - **Dashboard**: job profile & peminatan aktif, status data, radar hard skill & soft skill dari kegiatan terverifikasi.
@@ -148,56 +150,40 @@ Akun mahasiswa contoh dibuat tanpa registrasi lengkap, jadi data akademiknya kos
 ## 6. Struktur penting
 
 ```
+database/schema_potensi.sql        # Acuan utama database (19 tabel); migration mengikuti file ini
+database/master_data_potensi.sql   # Master data (dipakai MasterDataSeeder)
+docs/diagrams/                     # erd.mmd, class-diagram.mmd
+docs/bobot_potensi.py              # Sumber bobot; padanan PHP-nya config/bobot_potensi.php
 app/
-├── Enums/
-│   ├── KategoriKegiatan.php      # Tabel bobot kegiatan (skor maks & batas per kompetensi)
-│   ├── Role.php                  # mahasiswa | prodi
-│   └── StatusPengajuan.php       # menunggu | terverifikasi | ditolak
-├── Http/Controllers/
-│   ├── Auth/                     # Login & registrasi
-│   ├── Concerns/ValidasiKegiatan.php  # Aturan validasi kegiatan (submit & resubmit)
-│   ├── Mahasiswa/                # Dashboard, Profil Karier, Status Verifikasi, Resubmit
-│   └── Prodi/                    # Dashboard, Approval, Data Mahasiswa
-└── Support/
-    ├── DashboardMahasiswa.php    # Data dashboard mahasiswa + tempat rumus kecocokan
-    ├── SkorKegiatan.php          # RUMUS SKOR kegiatan
-    └── Semester.php              # Semester berjalan dari angkatan
-
-config/potensi.php                # Rentang angkatan, kelas, indeks nilai, warna peminatan
-database/seeders/                 # Data master (peminatan, mata kuliah, skill, job profile)
-resources/views/                  # Tampilan Blade (components/, mahasiswa/, prodi/, ...)
-resources/css/app.css             # Warna & gaya dasar (field, tombol, kartu)
-resources/js/app.js               # Interaksi (tab, dropdown, kegiatan, modal, dll.)
-public/images/icons/              # Ikon dari Figma (vuesax)
+├── Enums/                         # Role, StatusPengajuan, JenisDokumen, JenisKompetensi (nilai = ERD)
+├── Models/                        # Sesuai class diagram (Mahasiswa, PengajuanProfil, ProfilTalenta, ...)
+├── Support/Perhitungan.php        # RUMUS: N_k, S_MK, S_k, V_hard, V_soft, V, gap, peringkat
+├── Support/DataAkademik.php       # Nilai MK + KHS: registrasi -> disalin ke tiap pengajuan
+├── Support/DashboardMahasiswa.php # Ringkasan profil talenta (hanya membaca hasil hitung)
+└── Http/Controllers/              # Auth, Mahasiswa, Prodi
+config/potensi.php                 # Angkatan, kelas, indeks nilai, batas dokumen (KB), warna peminatan
+tests/Unit/PerhitunganTest.php     # Rumus dengan angka hitung manual
+tests/Feature/                     # Master data, login/registrasi, alur pengajuan lengkap
 ```
+
+Profil talenta dihitung otomatis saat Prodi menekan **Verifikasi** (`ProfilTalenta::calculate()`),
+memakai parameter yang aktif (`parameter_perhitungan.is_active = 1`).
 
 File yang diunggah (KHS & bukti kegiatan) disimpan di `storage/app/private/` dan **tidak ikut ke Git**.
 
 ## 7. Yang masih perlu dikerjakan
 
-### Rumus skor & kecocokan
-Bagian yang menampilkan **"menunggu rumus"** (persentase kecocokan, kompetensi terpenuhi, peringkat job role, gap kompetensi, kolom "Job role teratas" di Data Mahasiswa, kartu "Layak ≥ 1 job role" di Dashboard Prodi) akan terisi otomatis setelah rumusnya dibuat:
-
-| File | Yang perlu diisi |
-|---|---|
-| `app/Support/SkorKegiatan.php` → `skorPerKegiatan()` | Skor per tingkat (mis. magang ≥ 3 bulan & relevan = 5). Saat ini setiap kegiatan diberi skor maksimal kategorinya. |
-| `app/Support/SkorKegiatan.php` → `skorPerSkill()` | Apakah skill pendukung ikut dihitung, dan peran nilai mata kuliah. |
-| `resources/js/app.js` → bagian "Tabel bobot skor" | Hitungan live di form — **samakan** dengan `skorPerKegiatan()`. |
-| `app/Support/DashboardMahasiswa.php` → `kecocokan()` | Rumus kecocokan dengan target skill tiap job profile. Bentuk data yang diharapkan tampilan sudah ditulis di komentarnya. |
-| `app/Http/Controllers/Prodi/DashboardController.php` | Kartu "Layak ≥ 1 job role" dan tab "Paling cocok". |
-
-Tabel bobot ada di `app/Enums/KategoriKegiatan.php`. Kolom `tingkat` di tabel `kegiatan` sudah disiapkan untuk menyimpan tingkat/capaian kegiatan.
-
-### Data yang perlu dicek
-- SKS & semester mata kuliah di `database/seeders/MasterDataSeeder.php` masih perkiraan.
-- Batas indeks nilai & daftar kelas di `config/potensi.php`.
+- **Golden test** (`tests/Feature/GoldenTest.php`): isi angka hasil hitung manual Excel untuk 1–2 mahasiswa dummy.
+- **`pemetaan_kompetensi`** (MK -> kompetensi + bobot) sudah terisi: 119 baris untuk 20 MK. Database yang dibuat sebelum 29 Nov 2026 (malam) perlu diperbarui sekali dengan `php artisan db:seed --class=PemetaanKompetensiSeeder`. Perintah ini hanya mengisi ulang tabel pemetaan dan tidak menyentuh data pengajuan.
+- Parameter beta = 0,6 dan ambang = 0,5 masih default; tetapkan bersama Kaprodi (tambah baris baru, lalu aktifkan).
+- Lihat juga `docs/SISA-PEKERJAAN.md` ("Masih terbuka").
 
 ## 8. Alur kerja Git
 
 Setiap anggota bekerja di branch masing-masing, lalu digabung ke `main` lewat Pull Request.
 
 ```bash
-git checkout Mellafesa            # pindah ke branch kerja
+git checkout Fadia                # pindah ke branch kerja
 git pull                          # ambil perubahan terbaru
 
 # ... ubah kode ...
@@ -217,7 +203,9 @@ Jangan commit file `.env` (berisi password database & APP_KEY) — sudah otomati
 | Masalah | Solusi |
 |---|---|
 | `SQLSTATE[HY000] [2002] Connection refused` | MySQL belum dinyalakan (XAMPP → Start MySQL). |
-| `Unknown database 'potensi_capstone'` | Database belum dibuat (lihat bagian [Database](#database)). |
+| `SQLSTATE[HY000] [2002]` padahal MySQL sudah menyala | Port salah: samakan `DB_PORT` di `.env` dengan port MySQL XAMPP (cek `my.ini`, mis. 3308). |
+| `The "intl" PHP extension is required` | Tidak dipakai lagi oleh aplikasi; kalau muncul dari paket lain, aktifkan `extension=intl` di php.ini. |
+| `Unknown database 'potensi'` | Database belum dibuat (lihat bagian [Database](#database)). |
 | `No application encryption key has been specified` | Jalankan `php artisan key:generate`. |
 | Upload KHS/bukti selalu dibilang belum diunggah | Batas upload PHP masih 2 MB — lihat [Batas upload PHP](#batas-upload-php-wajib), lalu jalankan ulang server. |
 | Tampilan berantakan tanpa gaya | Pastikan `composer run dev` berjalan, atau jalankan `npm run build`. |

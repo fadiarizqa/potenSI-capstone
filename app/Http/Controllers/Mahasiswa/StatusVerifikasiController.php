@@ -4,33 +4,33 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Enums\StatusPengajuan;
 use App\Http\Controllers\Controller;
-use App\Models\Kegiatan;
+use App\Models\Dokumen;
 use App\Models\Peminatan;
-use App\Models\Pengajuan;
-use App\Models\Skill;
-use App\Support\Semester;
+use App\Models\PengajuanProfil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Status Verifikasi: daftar pengajuan milik mahasiswa + detailnya.
+ * Status Verifikasi: daftar pengajuan milik mahasiswa (viewSubmissionStatus) + detailnya.
  */
 class StatusVerifikasiController extends Controller
 {
     public function index(Request $request): View
     {
-        $user = $request->user();
+        $mahasiswa = $this->mahasiswa($request);
         $status = StatusPengajuan::tryFrom((string) $request->query('status'));
         $cari = trim((string) $request->query('q'));
 
-        $semua = $user->pengajuan()->with(['peminatan', 'jobProfile'])->withCount('kegiatan')->get();
+        $semua = $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile', 'profilTalenta.hasilKecocokan'])
+            ->withCount(['kegiatan', 'nilaiMataKuliah as jumlah_mk' => fn ($q) => $q->where('sudah_diambil', true)])
+            ->get();
 
         $tampil = $semua
             ->when($status, fn ($c) => $c->where('status', $status))
-            ->when($cari !== '', fn ($c) => $c->filter(fn (Pengajuan $p) => str_contains(
-                mb_strtolower("pengajuan #{$p->nomor} {$p->peminatan->kode} {$p->jobProfile->nama}"),
+            ->when($cari !== '', fn ($c) => $c->filter(fn (PengajuanProfil $p) => str_contains(
+                mb_strtolower("pengajuan #{$p->nomor_pengajuan} {$p->kode_peminatan} {$p->jobProfile->nama_job_profile}"),
                 mb_strtolower($cari),
             )))
             ->values();
@@ -41,39 +41,32 @@ class StatusVerifikasiController extends Controller
             'jumlahPerStatus' => collect(StatusPengajuan::cases())->mapWithKeys(fn ($s) => [$s->value => $semua->where('status', $s)->count()]),
             'statusAktif' => $status,
             'cari' => $cari,
-            'jumlahMk' => $user->nilaiMataKuliah()->count(),
-            'profilAktifId' => $semua->firstWhere('status', StatusPengajuan::Terverifikasi)?->id,
+            'profilAktifId' => $semua->firstWhere('status', StatusPengajuan::Terverifikasi)?->id_pengajuan,
         ]);
     }
 
     public function show(Request $request, int $nomor): View
     {
-        $user = $request->user()->load('dataAkademik');
-        $pengajuan = $user->pengajuan()
-            ->where('nomor', $nomor)
-            ->with(['peminatan', 'jobProfile', 'kegiatan'])
+        $mahasiswa = $this->mahasiswa($request);
+        $pengajuan = $mahasiswa->pengajuan()
+            ->where('nomor_pengajuan', $nomor)
+            ->with(['peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen',
+                'profilTalenta.parameter', 'profilTalenta.hasilKecocokan.jobProfile'])
             ->firstOrFail();
 
         return view('mahasiswa.status-verifikasi.show', [
             'pengajuan' => $pengajuan,
-            'user' => $user,
-            'dataAkademik' => $user->dataAkademik,
-            'nilai' => $user->nilaiMataKuliah()->get()->keyBy('mata_kuliah_id'),
-            'peminatan' => Peminatan::with('mataKuliah')->orderBy('urutan')->get(),
-            'semester' => $user->angkatan ? Semester::berjalan($user->angkatan) : 8,
-            // Nama semua skill yang dipakai kegiatan (utama + pendukung), untuk modal detail kegiatan.
-            'namaSkill' => Skill::whereIn('id', $pengajuan->kegiatan->flatMap(fn (Kegiatan $k) => [
-                $k->hard_skill_utama_id, $k->soft_skill_utama_id, ...($k->hard_skill_pendukung ?? []), ...($k->soft_skill_pendukung ?? []),
-            ])->unique())->pluck('nama', 'id'),
+            'mahasiswa' => $mahasiswa,
+            'peminatan' => Peminatan::terurut(['mataKuliah']),
         ]);
     }
 
-    /** Lihat file bukti kegiatan (hanya pemilik pengajuan). */
-    public function bukti(Request $request, Kegiatan $kegiatan): StreamedResponse
+    /** Lihat dokumen (KHS / bukti kegiatan) milik pengajuan sendiri. */
+    public function dokumen(Request $request, Dokumen $dokumen): StreamedResponse
     {
-        abort_unless($kegiatan->pengajuan->user_id === $request->user()->id, 404);
-        abort_unless(Storage::disk('local')->exists($kegiatan->bukti_path), 404);
+        abort_unless($dokumen->pengajuan->id_user === $request->user()->id_user, 404);
+        abort_unless(Storage::disk('local')->exists($dokumen->path_file), 404);
 
-        return Storage::disk('local')->response($kegiatan->bukti_path, $kegiatan->bukti_nama_file);
+        return Storage::disk('local')->response($dokumen->path_file, $dokumen->nama_file);
     }
 }

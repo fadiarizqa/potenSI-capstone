@@ -6,31 +6,26 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'mata_kuliah_id', 'nilai', 'indeks'])]
+/** class NilaiMataKuliah. PK gabungan (id_pengajuan, kode_mk): hanya insert/delete. */
+#[Fillable(['id_pengajuan', 'kode_mk', 'nilai_angka', 'indeks', 'sudah_diambil'])]
 class NilaiMataKuliah extends Model
 {
     protected $table = 'nilai_mata_kuliah';
 
+    protected $primaryKey = null;
+
+    public $incrementing = false;
+
+    public $timestamps = false;
+
     protected function casts(): array
     {
-        return [
-            'nilai' => 'integer',
-        ];
+        return ['nilai_angka' => 'integer', 'sudah_diambil' => 'boolean'];
     }
 
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    /**
-     * @return BelongsTo<MataKuliah, $this>
-     */
+    /** @return BelongsTo<MataKuliah, $this> */
     public function mataKuliah(): BelongsTo
     {
-        return $this->belongsTo(MataKuliah::class);
+        return $this->belongsTo(MataKuliah::class, 'kode_mk', 'kode_mk');
     }
 }

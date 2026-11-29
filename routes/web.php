@@ -31,14 +31,14 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::middleware('role:mahasiswa')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+    Route::middleware('role:MAHASISWA')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/dashboard', MahasiswaDashboardController::class)->name('dashboard');
         Route::get('/khs', [ProfilKarierController::class, 'khs'])->name('khs');
 
         Route::controller(StatusVerifikasiController::class)->group(function () {
             Route::get('/status-verifikasi', 'index')->name('status-verifikasi.index');
             Route::get('/status-verifikasi/{nomor}', 'show')->whereNumber('nomor')->name('status-verifikasi.show');
-            Route::get('/kegiatan/{kegiatan}/bukti', 'bukti')->name('kegiatan.bukti');
+            Route::get('/dokumen/{dokumen}', 'dokumen')->name('dokumen');
         });
 
         Route::controller(ResubmitController::class)->group(function () {
@@ -55,7 +55,7 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    Route::middleware('role:prodi')->prefix('prodi')->name('prodi.')->group(function () {
+    Route::middleware('role:ADMIN_PRODI')->prefix('prodi')->name('prodi.')->group(function () {
         Route::get('/dashboard', ProdiDashboardController::class)->name('dashboard');
 
         Route::controller(ApprovalController::class)->group(function () {
@@ -63,14 +63,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/approval/{pengajuan}', 'show')->name('approval.show');
             Route::post('/approval/{pengajuan}/verifikasi', 'verifikasi')->name('approval.verifikasi');
             Route::post('/approval/{pengajuan}/tolak', 'tolak')->name('approval.tolak');
-            Route::get('/kegiatan/{kegiatan}/bukti', 'bukti')->name('kegiatan.bukti');
-            Route::get('/mahasiswa/{user}/khs', 'khs')->name('khs');
+            Route::get('/dokumen/{dokumen}', 'dokumen')->name('dokumen');
         });
 
         Route::controller(DataMahasiswaController::class)->prefix('data-mahasiswa')->name('data-mahasiswa.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/unduh', 'unduh')->name('unduh');
-            Route::get('/{user}', 'show')->name('show');
+            Route::get('/{mahasiswa}', 'show')->whereNumber('mahasiswa')->name('show');
         });
     });
 });

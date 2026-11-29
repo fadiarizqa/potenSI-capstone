@@ -1,34 +1,32 @@
 {{--
     Modal detail kegiatan (Figma: "Detail data pengajuan - … - Detail Kegiatan" → "Modal Detail Kegiatan").
     Sama untuk semua status; dibuka dari ikon mata di daftar Data non-akademik.
-    Variabel: $k (Kegiatan), $nomor (urutan, mulai 1), $total, $namaSkill (id => nama), $idSebelum, $idBerikut (id modal tetangga / null),
-    $buktiRoute (nama route file bukti; default milik mahasiswa)
+    Variabel: $k (KegiatanNonAkademik), $nomor (urutan, mulai 1), $total, $idSebelum, $idBerikut (id modal tetangga / null),
+    $dokumenRoute (nama route file dokumen)
 --}}
 @php
-    $chipUtama = 'rounded-full bg-brand px-2.5 py-1 text-xs font-medium text-white';
-    $chipPendukung = 'rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink';
+    $chip = 'rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink';
     $info = [
-        'Kategori kegiatan' => $k->kategori->label(),
-        'Penyelenggara' => $k->penyelenggara,
-        'Tanggal mulai' => $k->tanggal_mulai->format('d-m-Y'),
+        'Kategori kegiatan' => $k->kategori->nama_kategori,
+        'Tingkat/capaian' => ($k->kriteriaSkor() ?? '–').' (skor '.$k->skor.')',
+        'Penyelenggara' => $k->penyelenggara ?? '–',
+        'Tanggal mulai' => $k->tanggal_mulai?->format('d-m-Y') ?? '–',
         'Tanggal selesai' => $k->tanggal_selesai?->format('d-m-Y') ?? '–',
         'Durasi' => $k->durasi(),
     ];
-    $skill = [
-        'hard' => ['Hard skill', $k->hard_skill_utama_id, $k->hard_skill_pendukung ?? []],
-        'soft' => ['Soft skill', $k->soft_skill_utama_id, $k->soft_skill_pendukung ?? []],
-    ];
+    $skill = ['Hard skill' => $k->getHardSkills(), 'Soft skill' => $k->getSoftSkills()];
+    $bukti = $k->dokumen;
 @endphp
 
-<dialog id="modal-kegiatan-{{ $k->id }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id }}-judul"
+<dialog id="modal-kegiatan-{{ $k->id_kegiatan }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id_kegiatan }}-judul"
     class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[rgba(15,18,20,0.45)]">
     <div class="flex items-start gap-3 px-6 pt-6 pb-5">
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-                <span class="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand">{{ $k->kategori->label() }}</span>
+                <span class="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand">{{ $k->kategori->nama_kategori }}</span>
                 <span class="text-xs text-muted">Kegiatan {{ $nomor }} dari {{ $total }}</span>
             </div>
-            <h3 id="modal-kegiatan-{{ $k->id }}-judul" class="mt-1.5 text-xl font-semibold">{{ $k->nama }}</h3>
+            <h3 id="modal-kegiatan-{{ $k->id_kegiatan }}-judul" class="mt-1.5 text-xl font-semibold">{{ $k->nama_kegiatan }}</h3>
         </div>
         <button type="button" data-tutup-modal aria-label="Tutup" class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface text-sm text-muted hover:bg-[#eef0f5]">✕</button>
     </div>
@@ -47,40 +45,40 @@
 
         <section class="space-y-4">
             <h4 class="text-sm font-semibold">Skill yang diklaim</h4>
-            @foreach ($skill as [$label, $utama, $pendukung])
-                <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($skill as $label => $daftar)
                     <div>
-                        <p class="text-xs text-muted">{{ $label }} utama</p>
-                        <div class="mt-2 flex"><span class="{{ $chipUtama }}">{{ $namaSkill[$utama] ?? '–' }}</span></div>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted">{{ $label }} pendukung</p>
+                        <p class="text-xs text-muted">{{ $label }}</p>
                         <div class="mt-2 flex flex-wrap gap-1.5">
-                            @forelse ($pendukung as $id)
-                                <span class="{{ $chipPendukung }}">{{ $namaSkill[$id] ?? '–' }}</span>
+                            @forelse ($daftar as $s)
+                                <span class="{{ $chip }}">{{ $s->nama_kompetensi }}</span>
                             @empty
                                 <span class="text-xs text-muted">Tidak ada</span>
                             @endforelse
                         </div>
                     </div>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
         </section>
 
         <hr class="border-ink/[0.08]">
 
         <section class="space-y-2.5">
             <h4 class="text-sm font-semibold">Bukti kegiatan</h4>
-            <div class="flex items-center gap-2 rounded-xl border border-[#eee] p-3">
-                <x-icon name="file-pdf" size="46" />
-                <div class="min-w-0 flex-1 text-xs">
-                    <p class="truncate font-semibold text-[#1f1f1f]">{{ $k->bukti_nama_file }}</p>
-                    <p class="mt-1 text-muted">Diunggah {{ $k->created_at->locale('id')->translatedFormat('j M Y') }} · {{ $k->ukuranBukti() }}</p>
+            @if ($bukti)
+                <div class="flex items-center gap-2 rounded-xl border border-[#eee] p-3">
+                    <x-icon name="file-pdf" size="46" />
+                    <div class="min-w-0 flex-1 text-xs">
+                        <p class="truncate font-semibold text-[#1f1f1f]">{{ $bukti->nama_file }}</p>
+                        <p class="mt-1 text-muted">Diunggah {{ $bukti->tanggal_unggah->locale('id')->translatedFormat('j M Y') }} · {{ $bukti->ukuranLabel() }}</p>
+                    </div>
+                    <a href="{{ route($dokumenRoute, $bukti) }}" target="_blank" rel="noopener" aria-label="Buka file bukti {{ $k->nama_kegiatan }}" class="rounded-full p-1 hover:bg-brand/5">
+                        <x-icon name="eye-blue" size="24" />
+                    </a>
                 </div>
-                <a href="{{ route($buktiRoute ?? 'mahasiswa.kegiatan.bukti', $k) }}" target="_blank" rel="noopener" aria-label="Buka file bukti {{ $k->nama }}" class="rounded-full p-1 hover:bg-brand/5">
-                    <x-icon name="eye-blue" size="24" />
-                </a>
-            </div>
+            @else
+                <p class="text-xs text-muted">Tidak ada file bukti.</p>
+            @endif
         </section>
     </div>
 

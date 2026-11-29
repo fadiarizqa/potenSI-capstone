@@ -1,0 +1,208 @@
+erDiagram
+    %% =====================================================================
+    %% ERD PotenSI (sumber: ERD_PotenSI.png, MySQL Workbench)
+    %% Kelompok: Akun & Pengguna | Pengajuan Profil | Master Data | Hasil Perhitungan
+    %% Notasi atribut: PK = primary key, FK = foreign key
+    %% Beberapa kolom bertanda "PK, FK" pada satu tabel = primary key gabungan.
+    %% FINAL 29 Nov 2026 — sama dengan database/schema_potensi.sql (database: potensi).
+    %% PK gabungan tabel relasi, mahasiswa.nama_lengkap, skema kategori kegiatan
+    %% (skor maks, batas, rubrik), kegiatan.skor, parameter_perhitungan.is_active.
+    %% Unique: pengajuan_profil(id_user, nomor_pengajuan), profil_talenta.id_pengajuan,
+    %% dokumen.id_kegiatan (boleh NULL untuk KHS), hasil_kecocokan(id_profil, peringkat).
+    %% =====================================================================
+
+    %% ---------- Akun dan Pengguna ----------
+    users {
+        INT id_user PK
+        VARCHAR(50) username
+        VARCHAR(255) password_hash
+        ENUM role "MAHASISWA, ADMIN_PRODI"
+        DATETIME created_at
+        DATETIME updated_at
+    }
+
+    mahasiswa {
+        INT id_user PK, FK
+        VARCHAR(15) nim
+        VARCHAR(100) nama_lengkap
+        VARCHAR(100) email
+        VARCHAR(20) no_telepon
+        SMALLINT angkatan
+        VARCHAR(20) kelas
+        DECIMAL(3,2) ipk
+        SMALLINT jumlah_sks
+    }
+
+    %% ---------- Pengajuan Profil ----------
+    pengajuan_profil {
+        INT id_pengajuan PK
+        INT id_user FK
+        SMALLINT nomor_pengajuan "urutan per mahasiswa (#1, #2, ...)"
+        VARCHAR(10) kode_peminatan FK
+        INT id_job_profile FK
+        DATETIME tanggal_pengajuan
+        ENUM status "MENUNGGU_VERIFIKASI, TERVERIFIKASI, DITOLAK"
+        TEXT catatan_prodi
+        DATETIME tanggal_verifikasi
+    }
+
+    dokumen {
+        INT id_dokumen PK
+        INT id_pengajuan FK
+        INT id_kegiatan FK
+        ENUM jenis_dokumen "KHS, BUKTI_KEGIATAN"
+        VARCHAR(255) nama_file
+        VARCHAR(255) path_file
+        DECIMAL(6,2) ukuran_file
+        VARCHAR(10) tipe_file
+        DATETIME tanggal_unggah
+    }
+
+    kegiatan_non_akademik {
+        INT id_kegiatan PK
+        INT id_pengajuan FK
+        VARCHAR(10) kode_kategori FK "FK gabungan (kode_kategori, skor) ke rubrik"
+        TINYINT skor FK "level rubrik yang dipilih"
+        VARCHAR(100) nama_kegiatan
+        VARCHAR(100) penyelenggara
+        DATE tanggal_mulai
+        DATE tanggal_selesai
+    }
+
+    kegiatan_kompetensi {
+        INT id_kegiatan PK, FK
+        VARCHAR(10) kode_kompetensi PK, FK
+    }
+
+    nilai_mata_kuliah {
+        INT id_pengajuan PK, FK
+        VARCHAR(15) kode_mk PK, FK
+        TINYINT nilai_angka
+        VARCHAR(2) indeks
+        TINYINT(1) sudah_diambil
+    }
+
+    %% ---------- Master Data ----------
+    kategori_kegiatan {
+        VARCHAR(10) kode_kategori PK
+        VARCHAR(50) nama_kategori
+        VARCHAR(150) cakupan
+        TINYINT urutan
+        TINYINT skor_maks "skor maks per kegiatan"
+        TINYINT batas_per_kompetensi "total skor maks kategori ini per kompetensi"
+    }
+
+    kategori_kegiatan_skor {
+        VARCHAR(10) kode_kategori PK, FK
+        TINYINT skor PK
+        VARCHAR(100) kriteria
+    }
+
+    kompetensi {
+        VARCHAR(10) kode_kompetensi PK
+        VARCHAR(150) nama_kompetensi
+        ENUM jenis "HARD_SKILL, SOFT_SKILL"
+    }
+
+    mata_kuliah {
+        VARCHAR(15) kode_mk PK
+        VARCHAR(10) kode_peminatan FK
+        VARCHAR(100) nama_mk
+        TINYINT sks
+        TINYINT semester
+    }
+
+    peminatan {
+        VARCHAR(10) kode_peminatan PK
+        VARCHAR(100) nama_peminatan
+    }
+
+    job_profile {
+        INT id_job_profile PK
+        VARCHAR(10) kode_peminatan FK
+        VARCHAR(100) nama_job_profile
+        TEXT deskripsi
+    }
+
+    pemetaan_kompetensi {
+        VARCHAR(15) kode_mk PK, FK
+        VARCHAR(10) kode_kompetensi PK, FK
+        DECIMAL(5,4) bobot
+    }
+
+    job_role_kompetensi {
+        INT id_job_profile PK, FK
+        VARCHAR(10) kode_kompetensi PK, FK
+        SMALLINT frekuensi
+        DECIMAL(5,4) bobot
+    }
+
+    parameter_perhitungan {
+        INT id_parameter PK
+        DECIMAL(3,2) beta
+        DECIMAL(3,2) ambang_kelayakan
+        TINYINT(1) is_active "parameter yang dipakai untuk perhitungan baru"
+        VARCHAR(255) keterangan
+    }
+
+    %% ---------- Hasil Perhitungan ----------
+    profil_talenta {
+        INT id_profil PK
+        INT id_pengajuan FK
+        INT id_parameter FK
+        DATETIME created_at
+    }
+
+    skor_kompetensi {
+        INT id_profil PK, FK
+        VARCHAR(10) kode_kompetensi PK, FK
+        DECIMAL(4,3) skor
+    }
+
+    hasil_kecocokan {
+        INT id_profil PK, FK
+        INT id_job_profile PK, FK
+        DECIMAL(4,3) nilai_hard
+        DECIMAL(4,3) nilai_soft
+        DECIMAL(4,3) nilai_preferensi
+        TINYINT peringkat
+        TINYINT kompetensi_terpenuhi
+        TINYINT total_kompetensi
+    }
+
+    %% ---------- Relasi ----------
+    %% Akun
+    users                 ||--o| mahasiswa              : "memiliki"
+    mahasiswa             ||--o{ pengajuan_profil       : "mengajukan"
+
+    %% Pengajuan profil
+    pengajuan_profil      ||--|{ dokumen                : "melampirkan"
+    pengajuan_profil      ||--o{ kegiatan_non_akademik  : "mencantumkan"
+    pengajuan_profil      ||--|{ nilai_mata_kuliah      : "berisi"
+    kegiatan_non_akademik |o--|| dokumen                : "dibuktikan oleh"
+    kegiatan_non_akademik ||--|{ kegiatan_kompetensi    : "ditag"
+
+    %% Pengajuan -> master
+    peminatan             ||--o{ pengajuan_profil       : "dipilih pada"
+    job_profile           ||--o{ pengajuan_profil       : "dipilih pada"
+    kategori_kegiatan     ||--o{ kegiatan_non_akademik  : "mengelompokkan"
+    kategori_kegiatan     ||--|{ kategori_kegiatan_skor : "punya rubrik"
+    kategori_kegiatan_skor ||--o{ kegiatan_non_akademik : "menilai"
+    kompetensi            ||--o{ kegiatan_kompetensi    : "dipakai pada"
+    mata_kuliah           ||--o{ nilai_mata_kuliah      : "dinilai pada"
+
+    %% Master data
+    peminatan             ||--|{ mata_kuliah            : "mewajibkan"
+    peminatan             ||--|{ job_profile            : "memiliki"
+    mata_kuliah           ||--o{ pemetaan_kompetensi    : "memetakan"
+    kompetensi            ||--|{ pemetaan_kompetensi    : "dipetakan dari"
+    job_profile           ||--|{ job_role_kompetensi    : "membutuhkan"
+    kompetensi            ||--o{ job_role_kompetensi    : "dibutuhkan oleh"
+
+    %% Hasil perhitungan
+    pengajuan_profil      ||--o| profil_talenta         : "menghasilkan"
+    parameter_perhitungan ||--o{ profil_talenta         : "dipakai oleh"
+    profil_talenta        ||--|{ skor_kompetensi        : "berisi"
+    kompetensi            ||--o{ skor_kompetensi        : "dinilai pada"
+    profil_talenta        ||--|{ hasil_kecocokan        : "berisi"
+    job_profile           ||--o{ hasil_kecocokan        : "dicocokkan pada"

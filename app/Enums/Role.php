@@ -4,25 +4,23 @@ namespace App\Enums;
 
 enum Role: string
 {
-    case Mahasiswa = 'mahasiswa';
-    case Prodi = 'prodi';
+    case Mahasiswa = 'MAHASISWA';
+    case AdminProdi = 'ADMIN_PRODI';
 
     public function label(): string
     {
         return match ($this) {
             self::Mahasiswa => 'Mahasiswa',
-            self::Prodi => 'Admin Prodi',
+            self::AdminProdi => 'Admin Prodi',
         };
     }
 
-    /**
-     * Route name of the home page for this role.
-     */
+    /** Nama route halaman utama untuk role ini. */
     public function homeRoute(): string
     {
         return match ($this) {
             self::Mahasiswa => 'mahasiswa.dashboard',
-            self::Prodi => 'prodi.dashboard',
+            self::AdminProdi => 'prodi.dashboard',
         };
     }
 }

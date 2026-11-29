@@ -2,7 +2,7 @@
     Pilihan skill pendukung (chip, maks. $maks). Skill yang sedang jadi "utama" otomatis tidak bisa dipilih.
     Variabel: $name (nama input), $id, $label, $skills, $terpilih (array id), $utamaId (id elemen select skill utama), $maks
 --}}
-@php($terpilih = array_map('intval', (array) $terpilih))
+@php($terpilih = array_map('strval', (array) $terpilih))
 
 <div data-pendukung data-maks="{{ $maks }}" data-utama="{{ $utamaId }}" class="relative">
     <span id="{{ $id }}-label" class="field-label">{{ $label }} <span class="font-normal text-muted">(opsional, maks. {{ $maks }})</span></span>
@@ -19,9 +19,9 @@
         class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-card">
         @foreach ($skills as $skill)
             <label class="flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm text-ink hover:bg-surface has-disabled:cursor-not-allowed has-disabled:opacity-40">
-                <input type="checkbox" name="{{ $name }}" value="{{ $skill->id }}" data-nama="{{ $skill->nama }}"
-                    class="mt-0.5 size-4 shrink-0 accent-brand" @checked(in_array($skill->id, $terpilih, true))>
-                {{ $skill->nama }}
+                <input type="checkbox" name="{{ $name }}" value="{{ $skill->kode_kompetensi }}" data-nama="{{ $skill->nama_kompetensi }}"
+                    class="mt-0.5 size-4 shrink-0 accent-brand" @checked(in_array($skill->kode_kompetensi, $terpilih, true))>
+                {{ $skill->nama_kompetensi }}
             </label>
         @endforeach
     </div>

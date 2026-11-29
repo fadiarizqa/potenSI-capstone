@@ -6,7 +6,7 @@
 @props(['judul', 'pesan' => null, 'tombol' => 'Tutup', 'link' => null, 'tombolKedua' => null, 'linkKedua' => null])
 
 <dialog data-popup aria-labelledby="popup-judul" @if ($pesan) aria-describedby="popup-pesan" @endif
-    class="m-auto w-[420px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white px-6 pt-8 pb-6 text-gray-900 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[5px]">
+    class="m-auto w-[420px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white px-6 pt-8 pb-6 text-gray-900 shadow-xl backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
     <form method="dialog" class="relative flex flex-col items-center gap-4 text-center">
         {{-- Tombol tutup melayang di pojok kanan atas, tidak memakan baris sendiri --}}
         <button type="submit" aria-label="Tutup" class="absolute -top-4 -right-2 rounded-full opacity-80 transition hover:opacity-100">

@@ -30,11 +30,6 @@ return [
     'daftar_indeks' => ['A', 'AB', 'B', 'BC', 'C', 'D', 'E'],
 
     /*
-    | Batas ukuran file KHS (dalam kilobyte).
-    */
-    'khs_maks_kb' => 5120, // 5 MB
-
-    /*
     | Warna tiap peminatan di grafik Dashboard Prodi (dari Figma).
     */
     'warna_peminatan' => [

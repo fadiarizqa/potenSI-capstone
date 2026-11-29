@@ -5,7 +5,7 @@
     // Menu sidebar per role. 'route' => null berarti halamannya belum dibuat.
     // 'icon' = nama file di public/images/icons; versi putih untuk menu aktif pakai akhiran "-active".
     // 'aktif' (opsional) = pola nama route yang membuat menu ini tampil aktif, mis. semua langkah Profil Karier.
-    $menu = $user->isProdi()
+    $menu = $user->isAdminProdi()
         ? [
             ['label' => 'Dashboard', 'route' => 'prodi.dashboard', 'icon' => 'element-3'],
             ['label' => 'Approval', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher'],
