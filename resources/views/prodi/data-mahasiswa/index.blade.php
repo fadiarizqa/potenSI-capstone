@@ -1,4 +1,3 @@
-{{-- Data Mahasiswa · daftar (Figma: "Data Mahasiswa") --}}
 <x-layouts.app title="Data Mahasiswa">
     <div class="space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -68,7 +67,6 @@
                                     @endif
                                 </td>
                                 <td class="text-center"><x-status-badge :status="$status" /></td>
-                                {{-- Peringkat 1 di profil talenta aktif (hasil_kecocokan) --}}
                                 @if ($m->top_id_job_profile)
                                     <td class="px-3 text-sm text-ink">{{ $namaJob[$m->top_id_job_profile] ?? '–' }}</td>
                                     <td class="text-center font-medium text-ink">{{ (int) round($m->top_nilai * 100) }}%</td>

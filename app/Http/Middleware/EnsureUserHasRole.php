@@ -8,12 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserHasRole
 {
-    /**
-     * Only let users with one of the given roles through.
-     * A user with another role is sent to their own dashboard.
-     *
-     * Usage: ->middleware('role:prodi') or ->middleware('role:mahasiswa,prodi')
-     */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();

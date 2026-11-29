@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-/** Draft KHS terakhir mahasiswa (di luar ERD). Disalin ke dokumen (KHS) setiap pengajuan. */
 #[Fillable(['id_user', 'nama_file', 'path_file', 'ukuran_file', 'tipe_file', 'tanggal_unggah'])]
 class DokumenRegistrasi extends Model
 {

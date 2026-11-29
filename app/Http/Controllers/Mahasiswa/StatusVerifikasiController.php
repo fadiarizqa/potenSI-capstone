@@ -12,9 +12,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Status Verifikasi: daftar pengajuan milik mahasiswa (viewSubmissionStatus) + detailnya.
- */
 class StatusVerifikasiController extends Controller
 {
     public function index(Request $request): View
@@ -61,7 +58,6 @@ class StatusVerifikasiController extends Controller
         ]);
     }
 
-    /** Lihat dokumen (KHS / bukti kegiatan) milik pengajuan sendiri. */
     public function dokumen(Request $request, Dokumen $dokumen): StreamedResponse
     {
         abort_unless($dokumen->pengajuan->id_user === $request->user()->id_user, 404);

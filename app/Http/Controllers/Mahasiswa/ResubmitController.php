@@ -18,10 +18,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Resubmit pengajuan yang DITOLAK: semua data boleh diubah (peminatan, job profile,
- * IPK/SKS/nilai/KHS, kegiatan). Nomor pengajuan tetap; status kembali MENUNGGU_VERIFIKASI.
- */
 class ResubmitController extends Controller
 {
     use ValidasiKegiatan;
@@ -44,12 +40,9 @@ class ResubmitController extends Controller
             'peminatan' => $peminatan,
             'jobPerPeminatan' => ProfilKarierController::jobPerPeminatan($peminatan),
             'semester' => $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8,
-            // Draft akademik (semua MK) + nilai pengajuan di atasnya. Pengajuan hanya menyimpan MK
-            // peminatannya, jadi tanpa draft nilai MK peminatan lain akan terhapus saat disimpan.
             'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk')->toBase()
                 ->merge($pengajuan->nilaiMataKuliah->keyBy('kode_mk')->toBase()),
             'khs' => $pengajuan->khs(),
-            // Isi awal form: kegiatan yang sudah ada (kunci "e{id}"), atau input sebelumnya kalau validasi gagal.
             'blok' => old('kegiatan', $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => ["e{$k->id_kegiatan}" => $this->isianKegiatan($k)])->all()),
             'buktiLama' => $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => [
                 $k->id_kegiatan => $k->dokumen ? ['nama' => $k->dokumen->nama_file, 'ukuran' => $k->dokumen->ukuranLabel()] : null,
@@ -73,8 +66,8 @@ class ResubmitController extends Controller
         $akademik = DataAkademik::validasi($request, $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8, khsWajib: false);
         $kegiatan = $this->validasiKegiatan($request, $pengajuan->kegiatan->pluck('id_kegiatan')->all());
 
-        $fileBaru = [];  // file yang baru disimpan (dihapus lagi kalau gagal)
-        $fileLama = [];  // file lama yang dihapus setelah berhasil
+        $fileBaru = [];
+        $fileLama = [];
 
         try {
             DB::transaction(function () use ($pengajuan, $mahasiswa, $profil, $akademik, $kegiatan, &$fileBaru, &$fileLama) {
@@ -92,7 +85,6 @@ class ResubmitController extends Controller
                     $fileLama[] = $khsLama;
                 }
 
-                // Kegiatan lama yang tidak dikirim lagi = dihapus mahasiswa (dokumen ikut terhapus lewat cascade).
                 $dipertahankan = array_filter(array_column($kegiatan, 'id'));
                 $dibuang = $pengajuan->kegiatan()->whereNotIn('id_kegiatan', $dipertahankan)->with('dokumen')->get();
                 $fileLama = [...$fileLama, ...$dibuang->pluck('dokumen.path_file')->filter()->all()];
@@ -121,7 +113,6 @@ class ResubmitController extends Controller
         ]);
     }
 
-    /** Pengajuan milik mahasiswa ini yang berstatus DITOLAK; selain itu kembali ke detail dengan pesan. */
     private function pengajuanDitolak(Request $request, int $nomor): PengajuanProfil|RedirectResponse
     {
         $pengajuan = $this->mahasiswa($request)->pengajuan()->where('nomor_pengajuan', $nomor)->with('kegiatan')->firstOrFail();

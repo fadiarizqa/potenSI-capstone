@@ -1,4 +1,3 @@
-{{-- Dashboard Prodi (Figma: "Dashboard Prodi"). Data dari App\Http\Controllers\Prodi\DashboardController. --}}
 <x-layouts.app title="Dashboard Prodi">
     @php
         $opsiAngkatan = collect($angkatanTersedia)->mapWithKeys(fn ($t) => [$t => "Angkatan $t"])->all();
@@ -9,7 +8,6 @@
     @endphp
 
     <div class="space-y-6">
-        {{-- Baris 1: mahasiswa aktif, layak job role, status pengisian --}}
         <div class="grid gap-6 xl:grid-cols-[247px_247px_1fr]">
             <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-6 text-white">
                 <p class="text-sm text-white/80">Mahasiswa aktif</p>
@@ -57,7 +55,6 @@
             </section>
         </div>
 
-        {{-- Baris 2: sebaran peminatan, peminatan per kelas --}}
         <div class="grid gap-6 xl:grid-cols-[414px_1fr]">
             <section class="rounded-3xl bg-white p-6 shadow-soft">
                 <div class="flex items-start justify-between gap-4">
@@ -110,7 +107,6 @@
                     @endforeach
                 </div>
 
-                {{-- Grafik batang bertumpuk. Sumbu Y: kelipatan 10 (atau 5 langkah kalau skalanya besar). --}}
                 @php
                     $skala = $perKelas['skalaMaks'];
                     $langkah = $skala <= 50 ? 10 : (int) ceil($skala / 5);
@@ -152,7 +148,6 @@
             </section>
         </div>
 
-        {{-- Baris 3: kecenderungan job role --}}
         <section class="rounded-3xl bg-white p-6 shadow-soft">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>

@@ -1,4 +1,3 @@
-{{-- Dashboard Mahasiswa (Figma: "Dashboard Mahasiswa"). Data dari App\Support\DashboardMahasiswa. --}}
 <x-layouts.app title="Dashboard Mahasiswa">
 
     <div class="space-y-6">

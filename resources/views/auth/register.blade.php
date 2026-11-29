@@ -1,5 +1,4 @@
 <x-layouts.auth title="Daftar akun" width="max-w-2xl">
-    {{-- Progress langkah 1/2 --}}
     <div class="mb-6 grid grid-cols-2 gap-2" aria-hidden="true">
         <span class="h-1 rounded-full bg-brand"></span>
         <span class="h-1 rounded-full bg-line"></span>

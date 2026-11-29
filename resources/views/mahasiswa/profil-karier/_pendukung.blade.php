@@ -1,7 +1,3 @@
-{{--
-    Pilihan skill pendukung (chip, maks. $maks). Skill yang sedang jadi "utama" otomatis tidak bisa dipilih.
-    Variabel: $name (nama input), $id, $label, $skills, $terpilih (array id), $utamaId (id elemen select skill utama), $maks
---}}
 @php($terpilih = array_map('strval', (array) $terpilih))
 
 <div data-pendukung data-maks="{{ $maks }}" data-utama="{{ $utamaId }}" class="relative">

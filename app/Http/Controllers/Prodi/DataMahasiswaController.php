@@ -16,11 +16,6 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Data Mahasiswa (AdminProdi.viewStudent / viewStudentDetail).
- * Status mahasiswa = status pengajuan TERAKHIR-nya; "belum" = belum pernah mengajukan.
- * Job role teratas = peringkat 1 di profil talenta aktif (pengajuan TERVERIFIKASI terbaru).
- */
 class DataMahasiswaController extends Controller
 {
     private const PER_HALAMAN = 10;
@@ -43,16 +38,11 @@ class DataMahasiswaController extends Controller
         ]);
     }
 
-    /**
-     * viewStudentDetail(): kalau mahasiswa punya pengajuan menunggu verifikasi, halaman
-     * menampilkan pop-up "ada pengajuan yang perlu diverifikasi" (lihat view).
-     */
     public function show(Request $request, Mahasiswa $mahasiswa): View
     {
         $tab = in_array($request->query('tab'), self::TAB, true) ? $request->query('tab') : 'ringkasan';
         $dashboard = DashboardMahasiswa::untuk($mahasiswa, DashboardMahasiswa::radarDariRequest($request));
         $terakhir = $dashboard['pengajuanTerakhir'];
-        // Data akademik / non-akademik diambil dari profil aktif; kalau belum ada, dari pengajuan terakhir.
         $acuan = $dashboard['profil'] ?? $terakhir;
         $acuan?->load(['kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen']);
 
@@ -67,7 +57,6 @@ class DataMahasiswaController extends Controller
         ]);
     }
 
-    /** Unduh daftar mahasiswa (sesuai filter yang sedang aktif) sebagai .xlsx. */
     public function unduh(Request $request): StreamedResponse
     {
         $filter = $this->filter($request);
@@ -100,13 +89,11 @@ class DataMahasiswaController extends Controller
         ]);
     }
 
-    /** @return array<string, string> */
     private function pilihanStatus(): array
     {
         return collect(StatusPengajuan::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all() + ['belum' => 'Belum Mengajukan'];
     }
 
-    /** @return array{cari: string, angkatan: ?int, peminatan: ?string, status: ?string, jobId: ?int} */
     private function filter(Request $request): array
     {
         $status = (string) $request->query('status');
@@ -121,12 +108,6 @@ class DataMahasiswaController extends Controller
         ];
     }
 
-    /**
-     * Mahasiswa + kolom pengajuan terakhir (pt_*) + job role teratas di profil aktif (top_*).
-     *
-     * @param  array{cari: string, angkatan: ?int, peminatan: ?string, status: ?string, jobId: ?int}  $f
-     * @return Builder<Mahasiswa>
-     */
     private function query(array $f): Builder
     {
         $terakhir = DB::table('pengajuan_profil')

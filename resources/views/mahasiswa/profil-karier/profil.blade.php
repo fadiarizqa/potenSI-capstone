@@ -1,4 +1,3 @@
-{{-- Profil Karier · Langkah 1 (Figma: "Profil Karier") --}}
 <x-layouts.app title="Profil Karier Mahasiswa">
     <div class="space-y-6">
         <x-stepper :steps="['Profil dan Peminatan', 'Akademik', 'Non-Akademik']" :current="1" />
@@ -12,7 +11,6 @@
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.profil.store') }}" class="card" novalidate>
             @csrf
-            {{-- Selama masih ada pengajuan menunggu verifikasi, seluruh isian & tombol dinonaktifkan --}}
             <fieldset class="space-y-5" @disabled($menunggu)>
 
             <div>
@@ -46,7 +44,6 @@
 
                 <div>
                     <label for="id_job_profile" class="field-label">Gambaran Job Profile yang Dituju</label>
-                    {{-- Opsinya diisi ulang oleh JS saat peminatan berubah (lihat resources/js/app.js) --}}
                     <select id="id_job_profile" name="id_job_profile" required class="field-input"
                         data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                         data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"

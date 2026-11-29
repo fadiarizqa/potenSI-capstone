@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 
 abstract class Controller
 {
-    /** Data mahasiswa milik user yang login (route mahasiswa.* sudah dijaga middleware role). */
     protected function mahasiswa(Request $request): Mahasiswa
     {
         $mahasiswa = $request->user()?->mahasiswa;

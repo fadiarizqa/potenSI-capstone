@@ -6,10 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Tabel users mengikuti database/schema_potensi.sql (ERD PotenSI).
-     * Mahasiswa login dengan NIM sebagai username; admin prodi dengan username biasa.
-     */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
@@ -23,7 +19,6 @@ return new class extends Migration
             $table->unique('username', 'uq_users_username');
         });
 
-        // Tabel bawaan framework (bukan bagian ERD).
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->integer('user_id')->nullable()->index();

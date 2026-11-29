@@ -19,10 +19,6 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Registrasi mahasiswa, langkah 2 (data akademik: IPK, SKS, nilai MK, KHS).
- * Setelah valid: users + mahasiswa + draft data akademik disimpan sekaligus.
- */
 class RegisterAcademicController extends Controller
 {
     public function create(Request $request): View|RedirectResponse
@@ -74,7 +70,6 @@ class RegisterAcademicController extends Controller
                 return $user;
             });
         } catch (Throwable $e) {
-            // Jangan tinggalkan file KHS yatim kalau penyimpanan ke database gagal.
             Storage::disk('local')->delete($khs['path_file']);
 
             throw $e;
@@ -93,12 +88,6 @@ class RegisterAcademicController extends Controller
             ]);
     }
 
-    /**
-     * NIM/email bisa saja keburu dipakai orang lain sejak langkah 1.
-     * Kalau begitu, kembalikan ke langkah 1 dengan pesan error.
-     *
-     * @param  array<string, mixed>  $akun
-     */
     private function pastikanAkunMasihValid(array $akun): void
     {
         $validator = Validator::make(

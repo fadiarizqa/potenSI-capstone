@@ -1,9 +1,3 @@
-{{--
-    Modal detail kegiatan (Figma: "Detail data pengajuan - … - Detail Kegiatan" → "Modal Detail Kegiatan").
-    Sama untuk semua status; dibuka dari ikon mata di daftar Data non-akademik.
-    Variabel: $k (KegiatanNonAkademik), $nomor (urutan, mulai 1), $total, $idSebelum, $idBerikut (id modal tetangga / null),
-    $dokumenRoute (nama route file dokumen)
---}}
 @php
     $chip = 'rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink';
     $info = [

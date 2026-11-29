@@ -1,5 +1,3 @@
-// Tombol "mata" untuk menampilkan/menyembunyikan password.
-// Pakai: <button type="button" data-toggle-password="id-input">...</button>
 document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-toggle-password]');
     if (!button) return;
@@ -13,7 +11,6 @@ document.addEventListener('click', (event) => {
     button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
 });
 
-// Tab peminatan (role="tablist"): klik tab -> tampilkan panel yang sesuai.
 document.addEventListener('click', (event) => {
     const tab = event.target.closest('[role="tab"]');
     if (!tab) return;
@@ -26,7 +23,6 @@ document.addEventListener('click', (event) => {
     });
 });
 
-// Area unggah KHS: tampilkan nama file + dukung drag & drop.
 document.querySelectorAll('[data-dropzone]').forEach((zone) => {
     const input = zone.querySelector('input[type="file"]');
     const label = zone.querySelector('[data-dropzone-label]');
@@ -71,10 +67,6 @@ document.getElementById('angkatan')?.addEventListener('change', (event) => {
     kelas.disabled = daftar.length === 0;
 });
 
-/* =====================================================================
- * Tutup <dialog> dengan animasi (lihat dialog[data-menutup] di app.css).
- * Berlaku untuk tombol tutup, form method="dialog", Esc, dan klik area gelap.
- * ===================================================================== */
 const geraknyaDikurangi = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function tutupHalus(dialog) {
@@ -90,7 +82,6 @@ function tutupHalus(dialog) {
     }, { once: true });
 }
 
-// Esc → tutup dengan animasi juga.
 document.addEventListener('cancel', (event) => {
     if (event.target instanceof HTMLDialogElement) {
         event.preventDefault();
@@ -98,7 +89,6 @@ document.addEventListener('cancel', (event) => {
     }
 }, true);
 
-// <form method="dialog"> (mis. tombol "Tutup" di popup sukses).
 document.addEventListener('submit', (event) => {
     const dialog = event.target.closest('dialog');
     if (dialog && event.target.method === 'dialog') {
@@ -107,8 +97,6 @@ document.addEventListener('submit', (event) => {
     }
 });
 
-// Popup (<dialog data-popup>): buka otomatis saat halaman dimuat,
-// tutup juga kalau pengguna klik area gelap di luar kartu.
 document.querySelectorAll('dialog[data-popup]').forEach((dialog) => {
     dialog.showModal();
     dialog.addEventListener('click', (event) => {
@@ -116,11 +104,6 @@ document.querySelectorAll('dialog[data-popup]').forEach((dialog) => {
     });
 });
 
-/* =====================================================================
- * Jaga posisi scroll saat halaman dimuat ulang oleh filter dropdown
- * (select[data-auto-submit]) atau tab (a[data-jaga-scroll] / form[data-jaga-scroll]).
- * Posisi disimpan sebentar di sessionStorage, lalu dipulihkan di halaman yang sama.
- * ===================================================================== */
 const KUNCI_SCROLL = 'potensi:scroll';
 
 function simpanScroll() {
@@ -144,7 +127,6 @@ document.addEventListener('submit', (event) => {
     if (event.target.matches('form[data-jaga-scroll]')) simpanScroll();
 });
 
-// <select data-auto-submit>: kirim form begitu pilihan berubah (mis. job role di radar dashboard).
 document.addEventListener('change', (event) => {
     if (event.target.matches('select[data-auto-submit]')) {
         simpanScroll();
@@ -152,10 +134,6 @@ document.addEventListener('change', (event) => {
     }
 });
 
-/* =====================================================================
- * Dropdown bertingkat: <select data-induk="id-select-induk" data-opsi-per-induk='{"1":[{"id":..,"nama":..}]}'>
- * Opsi diisi ulang setiap kali select induknya berubah (mis. Job Profile mengikuti Peminatan).
- * ===================================================================== */
 document.querySelectorAll('select[data-induk]').forEach((anak) => {
     const induk = document.getElementById(anak.dataset.induk);
     const opsiPerInduk = JSON.parse(anak.dataset.opsiPerInduk);
@@ -171,9 +149,6 @@ document.querySelectorAll('select[data-induk]').forEach((anak) => {
     });
 });
 
-/* =====================================================================
- * Kegiatan non-akademik (Profil Karier langkah 3)
- * ===================================================================== */
 const formKegiatan = document.querySelector('[data-form-kegiatan]');
 
 if (formKegiatan) {
@@ -211,8 +186,6 @@ if (formKegiatan) {
         pesanKosong.classList.toggle('hidden', blokSemua().length > 0);
     };
 
-    // Pratinjau tabel skor: Σ skor rubrik yang dipilih per kategori, dibatasi data-maks (batas_per_kompetensi).
-    // Sama dengan App\Support\SkorKegiatan; angka rubrik & batas datang dari server, bukan ditulis di sini.
     const hitungSkor = () => {
         formKegiatan.ownerDocument.querySelectorAll('[data-skor-kategori]').forEach((sel) => {
             const jumlah = blokSemua()
@@ -223,7 +196,6 @@ if (formKegiatan) {
         });
     };
 
-    // Pilihan "Tingkat/capaian" mengikuti kategori (rubrik dari data-rubrik pada form).
     const rubrik = JSON.parse(formKegiatan.dataset.rubrik || '{}');
     const isiRubrik = (blok) => {
         const kategori = blok.querySelector('[data-field="kategori"]').value;
@@ -236,9 +208,7 @@ if (formKegiatan) {
         pilihan.disabled = opsi.length === 0;
     };
 
-    // Kondisi awal: blok yang ada error terbuka; kalau tidak ada error, hanya blok terakhir yang terbuka.
     const adaError = blokSemua().some((b) => b.hasAttribute('data-ada-error'));
-    // data-semua-tertutup (resubmit): semua kegiatan lama mulai dalam bentuk ringkasan.
     const semuaTertutup = formKegiatan.hasAttribute('data-semua-tertutup');
     blokSemua().forEach((blok, i, semua) =>
         buka(blok, adaError ? blok.hasAttribute('data-ada-error') : !semuaTertutup && i === semua.length - 1),
@@ -289,9 +259,6 @@ if (formKegiatan) {
     });
 }
 
-/* =====================================================================
- * Skill pendukung: chip + daftar centang, maks. N, skill utama tidak bisa dipilih.
- * ===================================================================== */
 function siapkanPendukung(wadah) {
     const tombol = wadah.querySelector('[data-pendukung-toggle]');
     const panel = wadah.querySelector('[data-pendukung-panel]');
@@ -302,7 +269,6 @@ function siapkanPendukung(wadah) {
     const maks = Number(wadah.dataset.maks);
 
     const segarkan = () => {
-        // Skill utama tidak boleh ikut jadi pendukung.
         kotak.forEach((k) => {
             if (k.value === utama?.value) k.checked = false;
         });
@@ -354,9 +320,6 @@ function siapkanPendukung(wadah) {
     segarkan();
 }
 
-/* =====================================================================
- * Bukti kegiatan: area unggah → kartu file setelah dipilih (+ drag & drop).
- * ===================================================================== */
 document.addEventListener('change', (event) => {
     if (!event.target.matches('[data-bukti-input]')) return;
     tampilkanBukti(event.target.closest('[data-bukti]'));
@@ -364,7 +327,7 @@ document.addEventListener('change', (event) => {
 
 function tampilkanBukti(wadah) {
     const file = wadah.querySelector('[data-bukti-input]').files[0];
-    if (!file && wadah.hasAttribute('data-bukti-lama')) return; // tetap tampilkan file lama
+    if (!file && wadah.hasAttribute('data-bukti-lama')) return;
     wadah.querySelector('[data-bukti-kosong]').classList.toggle('hidden', !!file);
     const terisi = wadah.querySelector('[data-bukti-terisi]');
     terisi.classList.toggle('hidden', !file);
@@ -390,10 +353,6 @@ function tampilkanBukti(wadah) {
     });
 });
 
-/* =====================================================================
- * Modal <dialog data-modal>: dibuka lewat [data-buka-modal="id"],
- * pindah lewat [data-modal-ke="id"], ditutup lewat [data-tutup-modal], Esc, atau klik area gelap.
- * ===================================================================== */
 document.addEventListener('click', (event) => {
     const buka = event.target.closest('[data-buka-modal]');
     if (buka) {
@@ -413,10 +372,8 @@ document.addEventListener('click', (event) => {
     }
 });
 
-// <dialog data-buka-otomatis>: buka saat halaman dimuat (mis. modal Tolak saat catatan belum valid).
 document.querySelectorAll('dialog[data-buka-otomatis]').forEach((dialog) => dialog.showModal());
 
-// <details data-popover>: tutup lewat tombol [data-tutup-popover] atau klik di luar.
 document.addEventListener('click', (event) => {
     document.querySelectorAll('details[data-popover][open]').forEach((popover) => {
         if (event.target.closest('[data-tutup-popover]') || !popover.contains(event.target)) popover.open = false;

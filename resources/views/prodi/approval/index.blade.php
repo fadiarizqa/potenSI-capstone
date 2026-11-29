@@ -1,4 +1,3 @@
-{{-- Approval · daftar pengajuan (Figma: "Approval - Card List - All/…" dan "- Filter") --}}
 <x-layouts.app title="Approval">
     @php
         $tab = [
@@ -7,7 +6,6 @@
             ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Terverifikasi->value] ?? 0],
             ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Ditolak->value] ?? 0],
         ];
-        // Parameter yang dipertahankan saat berpindah tab / mencari.
         $param = array_filter([
             'q' => $filter['cari'], 'angkatan' => $filter['angkatan'], 'peminatan' => $filter['peminatan'],
             'urutan' => $filter['urutan'] !== 'terbaru' ? $filter['urutan'] : null,
@@ -50,7 +48,6 @@
                             class="h-10 w-full rounded-[10px] border border-[#eee] bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none">
                     </form>
 
-                    {{-- Popover filter --}}
                     <details class="relative" data-popover>
                         <summary class="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover [&::-webkit-details-marker]:hidden">
                             <x-icon name="sort" size="20" />

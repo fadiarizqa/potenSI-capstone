@@ -16,11 +16,6 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Approval pengajuan oleh admin prodi (viewSubmissions, searchSubmissions, filterSubmissions,
- * approveSubmissions, rejectSubmission): daftar → detail → Verifikasi / Tolak (dengan catatan).
- * Verifikasi langsung menghitung profil talenta (ProfilTalenta::calculate).
- */
 class ApprovalController extends Controller
 {
     private const PER_HALAMAN = 10;
@@ -35,7 +30,6 @@ class ApprovalController extends Controller
         $peminatan = Peminatan::find((string) $request->query('peminatan'))?->kode_peminatan;
         $urutan = array_key_exists((string) $request->query('urutan'), self::URUTAN) ? $request->query('urutan') : 'terbaru';
 
-        // Filter yang berlaku untuk semua tab (angka di tab ikut menyesuaikan).
         $dasar = PengajuanProfil::query()
             ->join('mahasiswa', 'mahasiswa.id_user', '=', 'pengajuan_profil.id_user')
             ->when($cari !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
@@ -51,7 +45,6 @@ class ApprovalController extends Controller
             ->when($status, fn (Builder $q) => $q->where('pengajuan_profil.status', $status))
             ->with(['mahasiswa', 'peminatan', 'jobProfile', 'profilTalenta.hasilKecocokan'])
             ->withCount(['kegiatan', 'nilaiMataKuliah as jumlah_mk' => fn ($q) => $q->where('sudah_diambil', true)])
-            // Urutan kedua id_pengajuan: pengajuan di detik yang sama tetap urut stabil.
             ->when($urutan === 'terbaru', fn (Builder $q) => $q->orderByDesc('pengajuan_profil.tanggal_pengajuan')->orderByDesc('pengajuan_profil.id_pengajuan'))
             ->when($urutan === 'terlama', fn (Builder $q) => $q->orderBy('pengajuan_profil.tanggal_pengajuan')->orderBy('pengajuan_profil.id_pengajuan'))
             ->when($urutan === 'nama', fn (Builder $q) => $q->orderBy('mahasiswa.nama_lengkap')->orderByDesc('pengajuan_profil.id_pengajuan'))
@@ -71,7 +64,6 @@ class ApprovalController extends Controller
 
     public function show(PengajuanProfil $pengajuan): View
     {
-        // profilTalenta.* = hasil kecocokan yang tercatat untuk pengajuan ini (ada setelah TERVERIFIKASI).
         $pengajuan->load(['mahasiswa', 'peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen',
             'nilaiMataKuliah', 'dokumen', 'profilTalenta.parameter', 'profilTalenta.hasilKecocokan.jobProfile']);
 
@@ -86,7 +78,6 @@ class ApprovalController extends Controller
     {
         $this->jalankan(fn () => $pengajuan->approve($request->user()));
 
-        // Tetap di halaman detail: hasil kecocokan langsung tampil di bawah status.
         return redirect()->route('prodi.approval.show', $pengajuan)->with('popup', [
             'judul' => 'Pengajuan berhasil diverifikasi',
             'pesan' => "Profil talenta {$pengajuan->mahasiswa->nama_lengkap} sudah dihitung dari Pengajuan #{$pengajuan->nomor_pengajuan} dan tercatat di data mahasiswa.",
@@ -117,7 +108,6 @@ class ApprovalController extends Controller
         ]);
     }
 
-    /** Dokumen (KHS / bukti kegiatan) pengajuan mana pun. */
     public function dokumen(Dokumen $dokumen): StreamedResponse
     {
         abort_unless(Storage::disk('local')->exists($dokumen->path_file), 404);
@@ -125,10 +115,6 @@ class ApprovalController extends Controller
         return Storage::disk('local')->response($dokumen->path_file, $dokumen->nama_file);
     }
 
-    /**
-     * Jalankan aksi status; pelanggaran aturan bisnis (DomainException) jadi pesan validasi.
-     * Kalau $cekMenunggu diisi, cukup pastikan pengajuan itu masih menunggu.
-     */
     private function jalankan(callable $aksi, ?PengajuanProfil $cekMenunggu = null): void
     {
         if ($cekMenunggu && ! $cekMenunggu->masihMenunggu()) {

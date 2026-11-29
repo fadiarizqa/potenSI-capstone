@@ -1,7 +1,3 @@
-{{--
-    Stepper horizontal (Figma: "Horizontal Stepper").
-    <x-stepper :steps="['Profil dan Peminatan', 'Akademik', 'Non-Akademik']" :current="2" />
---}}
 @props(['steps', 'current'])
 
 <ol class="flex items-start justify-center gap-1" aria-label="Langkah pengisian">

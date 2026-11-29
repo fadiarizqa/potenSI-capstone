@@ -14,13 +14,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/**
- * Dashboard Prodi (AdminProdi.viewDashboard).
- *
- * "Pengajuan terakhir" = pengajuan dengan nomor terbesar milik tiap mahasiswa.
- * "Profil aktif"       = pengajuan TERVERIFIKASI terbaru tiap mahasiswa (punya profil_talenta).
- * Setiap kartu punya filter angkatan sendiri lewat query string.
- */
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
@@ -49,7 +42,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** Pengajuan terakhir tiap mahasiswa (opsional: angkatan tertentu). @return Builder<PengajuanProfil> */
     private function pengajuanTerakhir(?int $angkatan): Builder
     {
         return PengajuanProfil::query()
@@ -58,7 +50,6 @@ class DashboardController extends Controller
             ->when($angkatan, fn ($q) => $q->where('mahasiswa.angkatan', $angkatan));
     }
 
-    /** id_profil dari profil aktif tiap mahasiswa (pengajuan TERVERIFIKASI dengan nomor terbesar). */
     public static function profilAktif(?int $angkatan = null): \Illuminate\Database\Query\Builder
     {
         $terverifikasiTerakhir = DB::table('pengajuan_profil')
@@ -72,11 +63,6 @@ class DashboardController extends Controller
             ->when($angkatan, fn ($q) => $q->where('mahasiswa.angkatan', $angkatan));
     }
 
-    /**
-     * Mahasiswa yang profil aktifnya layak (V ≥ ambang parameter profil itu) untuk minimal satu job role.
-     *
-     * @return array{jumlah: int, dari: int, persen: float}
-     */
     private function layak(): array
     {
         $dari = self::profilAktif()->count();
@@ -90,11 +76,6 @@ class DashboardController extends Controller
         return ['jumlah' => $jumlah, 'dari' => $dari, 'persen' => $dari ? round($jumlah / $dari * 100, 1) : 0];
     }
 
-    /**
-     * Status pengisian: status pengajuan terakhir tiap mahasiswa + yang belum mengisi.
-     *
-     * @return array{angkatan: ?int, total: int, baris: list<array{label: string, jumlah: int, persen: float, warna: string, status: ?string}>}
-     */
     private function statusPengisian(?int $angkatan): array
     {
         $total = Mahasiswa::when($angkatan, fn ($q) => $q->where('angkatan', $angkatan))->count();
@@ -115,12 +96,6 @@ class DashboardController extends Controller
         return compact('angkatan', 'total', 'baris');
     }
 
-    /**
-     * Sebaran peminatan dari pengajuan terakhir.
-     *
-     * @param  Collection<int, Peminatan>  $peminatan
-     * @return array{angkatan: ?int, total: int, baris: list<array{kode: string, jumlah: int, persen: float}>}
-     */
     private function sebaranPeminatan(?int $angkatan, Collection $peminatan): array
     {
         $jumlah = $this->pengajuanTerakhir($angkatan)
@@ -136,12 +111,6 @@ class DashboardController extends Controller
         return compact('angkatan', 'total', 'baris');
     }
 
-    /**
-     * Jumlah mahasiswa per kelas, ditumpuk per peminatan (dari pengajuan terakhir).
-     *
-     * @param  Collection<int, Peminatan>  $peminatan
-     * @return array{angkatan: int, kelasTersedia: list<string>, kelas: ?string, kolom: list<array{label: string, total: int, per: array<string, int>}>, skalaMaks: int}
-     */
     private function peminatanPerKelas(int $angkatan, string $kelas, Collection $peminatan): array
     {
         $kelasTersedia = RegisterController::kelasUntuk($angkatan);
@@ -160,17 +129,11 @@ class DashboardController extends Controller
             return ['label' => substr($k, -2), 'total' => array_sum($per), 'per' => $per];
         })->all();
 
-        // Skala sumbu Y dibulatkan ke atas kelipatan 10 (minimal 10).
         $skalaMaks = max(10, (int) ceil(max(array_column($kolom, 'total') ?: [0]) / 10) * 10);
 
         return compact('angkatan', 'kelasTersedia', 'kelas', 'kolom', 'skalaMaks');
     }
 
-    /**
-     * Job profile yang dituju mahasiswa (dari pengajuan terakhir), terurut terbanyak.
-     *
-     * @return array{angkatan: ?int, peminatanId: ?string, total: int, baris: list<array{nama: string, kode: string, jumlah: int, persen: float}>}
-     */
     private function jobRoleDituju(?int $angkatan, ?string $kodePeminatan): array
     {
         $rows = $this->pengajuanTerakhir($angkatan)
@@ -184,11 +147,6 @@ class DashboardController extends Controller
         return $this->barisJobRole($rows, $angkatan, $kodePeminatan);
     }
 
-    /**
-     * Job role peringkat 1 (kecocokan tertinggi) di profil aktif tiap mahasiswa.
-     *
-     * @return array{angkatan: ?int, peminatanId: ?string, total: int, baris: list<array{nama: string, kode: string, jumlah: int, persen: float}>}
-     */
     private function jobRolePalingCocok(?int $angkatan, ?string $kodePeminatan): array
     {
         $rows = self::profilAktif($angkatan)
@@ -203,7 +161,6 @@ class DashboardController extends Controller
         return $this->barisJobRole($rows, $angkatan, $kodePeminatan);
     }
 
-    /** @return array{angkatan: ?int, peminatanId: ?string, total: int, baris: list<array{nama: string, kode: string, jumlah: int, persen: float}>} */
     private function barisJobRole(Collection $rows, ?int $angkatan, ?string $kodePeminatan): array
     {
         $total = (int) $rows->sum('total');

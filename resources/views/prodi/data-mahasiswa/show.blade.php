@@ -1,4 +1,3 @@
-{{-- Data Mahasiswa · detail (Figma: "Data Mahasiswa - Detail - Ringkasan / Data akademik / Data non-akademik / Belum Mengajukan") --}}
 <x-layouts.app title="Data Mahasiswa">
     @php
         $chip = 'inline-flex gap-1 rounded-lg bg-surface px-2.5 py-[5px] text-xs';
@@ -10,7 +9,6 @@
     <div class="space-y-6">
         <a href="{{ route('prodi.data-mahasiswa.index') }}" class="inline-block text-sm font-medium text-brand hover:underline">←&nbsp;&nbsp;Kembali ke data mahasiswa</a>
 
-        {{-- Identitas --}}
         <section class="flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 shadow-soft">
             <span @class([
                 'grid size-16 shrink-0 place-items-center rounded-full text-xl font-semibold',
@@ -44,7 +42,6 @@
         </section>
 
         @if ($menungguVerifikasi)
-            {{-- viewStudentDetail(): mahasiswa punya pengajuan yang perlu diverifikasi --}}
             <dialog id="modal-perlu-verifikasi" data-modal data-buka-otomatis aria-labelledby="modal-perlu-verifikasi-judul"
                 class="m-auto w-[480px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
                 <h3 id="modal-perlu-verifikasi-judul" class="text-xl font-semibold text-[#1f1f1f]">Ada pengajuan yang perlu diverifikasi</h3>
@@ -57,7 +54,6 @@
         @endif
 
         @if ($belumMengajukan)
-            {{-- Belum pernah mengajukan --}}
             <section class="flex flex-col items-center gap-5 rounded-3xl bg-white px-6 pt-12 pb-10 text-center shadow-soft sm:px-12">
                 <span class="grid size-[72px] place-items-center rounded-full bg-surface"><x-icon name="user-search" size="32" /></span>
                 <div class="space-y-2">
@@ -68,7 +64,6 @@
                 </div>
             </section>
         @else
-            {{-- Tab --}}
             <nav aria-label="Bagian data mahasiswa" class="flex gap-7 overflow-x-auto border-b border-[#e7e8ec]">
                 @foreach ($tabs as $kunci => $label)
                     <a href="{{ route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => $kunci]) }}" data-jaga-scroll @if ($tab === $kunci) aria-current="page" @endif

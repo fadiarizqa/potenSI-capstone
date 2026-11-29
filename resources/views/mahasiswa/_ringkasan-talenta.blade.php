@@ -1,18 +1,11 @@
-{{--
-    Isi ringkasan profil talenta: kartu job profile, kompetensi, (status ajuan | kesesuaian pilihan),
-    radar hard/soft skill, kecocokan job role, gap kompetensi.
-    Dipakai Dashboard Mahasiswa dan tab "Ringkasan" di Data Mahasiswa (Prodi).
-    Variabel: data dari App\Support\DashboardMahasiswa::untuk() + $untukProdi (bool)
---}}
 @php
     $untukProdi ??= false;
     $warnaStatus = ['terverifikasi' => '#012dfe', 'menunggu' => '#aa7408', 'ditolak' => '#c62828'];
     $labelStatus = ['terverifikasi' => 'Terverifikasi', 'menunggu' => 'Menunggu', 'ditolak' => 'Ditolak'];
     $totalAjuan = array_sum($statusAjuan);
-    $acuan = $profil ?? $pengajuanTerakhir; // pengajuan yang ditampilkan di kartu biru
+    $acuan = $profil ?? $pengajuanTerakhir;
     $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e1e3e6] p-6 text-center text-sm text-muted';
 @endphp
-    {{-- Baris 1: job profile, kompetensi, status ajuan --}}
     <div class="grid gap-6 xl:grid-cols-[404px_247px_1fr]">
         <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white">
             <img src="{{ asset('images/hero-glow.svg') }}" alt="" width="420" height="420" class="pointer-events-none absolute top-[-200px] left-[120px] max-w-none">
@@ -100,7 +93,6 @@
         @endif
     </div>
 
-    {{-- Baris 2: radar hard skill & soft skill --}}
     <div class="grid gap-6 xl:grid-cols-2">
         @foreach ([['Hard Skill', $hardSkill, 'hard'], ['Soft Skill (WEF)', $softSkill, 'soft']] as [$judul, $skill, $jenis])
             @php($namaJobRadar = $profil ? \Illuminate\Support\Str::after($pilihanJobRadar[$skill['idJob']] ?? '', ' · ') : null)
@@ -108,7 +100,6 @@
                 <div class="flex items-center justify-between gap-4">
                     <h2 class="shrink-0 text-lg font-medium text-ink">{{ $judul }}</h2>
                     @if ($profil)
-                        {{-- Ganti job role pembanding radar; default = job profile tujuan. Lebar dibatasi supaya tidak keluar card. --}}
                         <x-filter-select :name="\App\Support\DashboardMahasiswa::PARAM_RADAR[$jenis]" :value="$skill['idJob']" :penuh="true"
                             :options="$pilihanJobRadar" :label="'Job role pembanding radar '.$judul" class="w-full max-w-[240px]"
                             title="{{ $pilihanJobRadar[$skill['idJob']] ?? '' }}" />
@@ -123,7 +114,6 @@
                 @endif
 
                 @if ($profil && $skill['label'])
-                    {{-- Tetap digambar walau skornya 0, supaya bentuk kebutuhan job terlihat. --}}
                     <div class="flex justify-center">
                         <x-chart.radar :labels="$skill['label']" :profil="$skill['profil']" :target="$skill['target']" />
                     </div>
@@ -140,7 +130,6 @@
         @endforeach
     </div>
 
-    {{-- Baris 3: kecocokan job role & gap kompetensi (dari hasil_kecocokan) --}}
     <div class="grid gap-6 xl:grid-cols-2">
         <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -162,7 +151,6 @@
                                         <span @class(['truncate', 'font-medium' => $teratas])>{{ $baris['nama'] }}</span>
                                         <span class="shrink-0 text-xs text-muted">Pengajuan #{{ $baris['nomor'] }}</span>
                                         @unless ($baris['dipilih'])
-                                            {{-- Job ini bukan pilihan di pengajuan asalnya, tapi kecocokannya tinggi = saran sistem --}}
                                             <span class="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand"
                                                 title="Bukan job pilihan{{ $untukProdi ? ' mahasiswa' : 'mu' }} di Pengajuan #{{ $baris['nomor'] }}, tapi kecocokannya tinggi.">Rekomendasi</span>
                                         @endunless

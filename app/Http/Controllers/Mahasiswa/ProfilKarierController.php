@@ -21,19 +21,11 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-/**
- * Profil Karier: 3 langkah pengisian data yang menghasilkan satu PengajuanProfil.
- *   1. Profil & peminatan  (disimpan sementara di session)
- *   2. Akademik            (hanya menampilkan data akademik dari registrasi)
- *   3. Non-akademik        (kegiatan + bukti; Submit menyimpan pengajuan)
- */
 class ProfilKarierController extends Controller
 {
     use ValidasiKegiatan;
 
     private const SESSION_KEY = 'profil_karier.draft';
-
-    /* ---------- Langkah 1: Profil & peminatan ---------- */
 
     public function profil(Request $request): View
     {
@@ -71,8 +63,6 @@ class ProfilKarierController extends Controller
         return redirect()->route('mahasiswa.profil-karier.akademik');
     }
 
-    /* ---------- Langkah 2: Akademik (read-only) ---------- */
-
     public function akademik(Request $request): View|RedirectResponse
     {
         if (! $request->session()->has(self::SESSION_KEY)) {
@@ -90,7 +80,6 @@ class ProfilKarierController extends Controller
         ]);
     }
 
-    /** KHS draft milik sendiri (data akademik terakhir). */
     public function khs(Request $request): StreamedResponse
     {
         $khs = $this->mahasiswa($request)->khsRegistrasi;
@@ -98,8 +87,6 @@ class ProfilKarierController extends Controller
 
         return Storage::disk('local')->response($khs->path_file, $khs->nama_file);
     }
-
-    /* ---------- Langkah 3: Non-akademik ---------- */
 
     public function nonAkademik(Request $request): View|RedirectResponse
     {
@@ -149,7 +136,6 @@ class ProfilKarierController extends Controller
                 return $pengajuan;
             });
         } catch (Throwable $e) {
-            // Jangan tinggalkan file yatim kalau penyimpanan gagal.
             Storage::disk('local')->delete($fileBaru);
 
             throw $e;
@@ -164,19 +150,14 @@ class ProfilKarierController extends Controller
         ]);
     }
 
-    /* ---------- Bantuan ---------- */
-
-    /** @return array<string, mixed> */
     public static function aturanProfil(Request $request): array
     {
         return [
             'kode_peminatan' => ['required', 'string', Rule::exists('peminatan', 'kode_peminatan')],
-            // Job profile harus milik peminatan yang dipilih.
             'id_job_profile' => ['required', 'integer', Rule::exists('job_profile', 'id_job_profile')->where('kode_peminatan', (string) $request->input('kode_peminatan'))],
         ];
     }
 
-    /** @return \Illuminate\Support\Collection<string, mixed> */
     public static function jobPerPeminatan($peminatan)
     {
         return $peminatan->mapWithKeys(fn (Peminatan $p) => [
@@ -184,7 +165,6 @@ class ProfilKarierController extends Controller
         ]);
     }
 
-    /** canSubmit(): tidak boleh ada pengajuan MENUNGGU_VERIFIKASI atau DITOLAK. */
     private function tolakJikaTidakBolehSubmit(Mahasiswa $mahasiswa): void
     {
         if ($mahasiswa->canSubmit()) {

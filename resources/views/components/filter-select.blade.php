@@ -1,9 +1,3 @@
-{{--
-    Dropdown filter kecil yang langsung menerapkan pilihan (Figma: "Angkatan 2023 ▾").
-    Filter lain di query string tetap dipertahankan.
-    <x-filter-select name="status_angkatan" :value="$x" :options="[2023 => 'Angkatan 2023']" semua="Semua angkatan" label="Angkatan" />
-    :penuh="true" → select mengikuti lebar form (teks panjang dipotong "…"), tidak melebar keluar card.
---}}
 @props(['name', 'value' => null, 'options', 'semua' => null, 'label', 'penuh' => false])
 
 <form method="GET" {{ $attributes->merge(['class' => $penuh ? 'min-w-0' : 'shrink-0']) }}>

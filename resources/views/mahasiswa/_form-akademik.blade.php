@@ -1,13 +1,6 @@
-{{--
-    Form data akademik: IPK, jumlah SKS, nilai MK wajib (tab per peminatan), unggah KHS.
-    Dipakai Registrasi langkah 2 dan Resubmit (pengajuan ditolak).
-    Variabel: $peminatan (dengan mataKuliah), $semester, $tabAktif (kode peminatan, opsional),
-    $nilaiAwal (keyBy kode_mk, opsional), $ipkAwal, $sksAwal (opsional), $khsLama (Dokumen, opsional = KHS boleh tidak diganti)
---}}
 @php
     $nilaiAwal ??= collect();
     $khsLama ??= null;
-    // Tab yang dibuka pertama: tab yang ada error-nya, kalau tidak, tab pilihan / pertama.
     $tabError = $peminatan->first(fn ($p) => $p->mataKuliah->contains(fn ($mk) => $errors->hasAny(["nilai.{$mk->kode_mk}", "indeks.{$mk->kode_mk}"])));
     $tabAktif = $tabError?->kode_peminatan ?? ($tabAktif ?? $peminatan->first()?->kode_peminatan);
     $awal = fn ($mk, $kolom) => ($n = $nilaiAwal->get($mk->kode_mk)) && $n->sudah_diambil ? $n->{$kolom} : null;
@@ -34,7 +27,6 @@
     <div>
         <p class="field-label">Unggah Nilai</p>
 
-        {{-- Tab peminatan --}}
         <div role="tablist" aria-label="Peminatan" class="grid grid-cols-5 gap-1 rounded-xl border border-line p-1">
             @foreach ($peminatan as $p)
                 @php($punyaError = $p->mataKuliah->contains(fn ($mk) => $errors->hasAny(["nilai.{$mk->kode_mk}", "indeks.{$mk->kode_mk}"])))

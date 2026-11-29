@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Tes wajib master data (CLAUDE.md bagian 7). */
 class MasterDataTest extends TestCase
 {
     use RefreshDatabase;
@@ -153,7 +152,6 @@ class MasterDataTest extends TestCase
         $this->assertSame($baru->id_parameter, ParameterPerhitungan::aktif()->id_parameter);
         $this->assertSame(1, ParameterPerhitungan::where('is_active', true)->count());
 
-        // Mengaktifkan kembali baris lama (yang di memori masih is_active = true) tetap menyimpan ke DB.
         $lama = ParameterPerhitungan::findOrFail(1);
         $lama->aktifkan();
         $baru->aktifkan();

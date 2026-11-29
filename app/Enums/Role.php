@@ -15,7 +15,6 @@ enum Role: string
         };
     }
 
-    /** Nama route halaman utama untuk role ini. */
     public function homeRoute(): string
     {
         return match ($this) {

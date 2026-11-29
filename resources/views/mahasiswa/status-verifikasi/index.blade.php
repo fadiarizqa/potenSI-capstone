@@ -1,4 +1,3 @@
-{{-- Status Verifikasi · daftar pengajuan (Figma: "Status Verifikasi Mahasiswa") --}}
 <x-layouts.app title="Status Verifikasi">
     @php
         $tab = [

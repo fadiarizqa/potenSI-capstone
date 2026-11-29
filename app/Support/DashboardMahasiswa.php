@@ -11,14 +11,6 @@ use App\Models\PengajuanProfil;
 use App\Models\ProfilTalenta;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Data ringkasan profil talenta (Dashboard Mahasiswa & tab Ringkasan Data Mahasiswa).
- *
- * - Profil aktif = pengajuan TERVERIFIKASI terbaru, hasil hitungnya di profil_talenta.
- * - Semua angka diambil dari skor_kompetensi & hasil_kecocokan (dihitung back end saat verifikasi);
- *   view hanya menampilkan.
- * - Skala titik (0–5) di radar & gap = S_k × 5, hanya untuk tampilan.
- */
 class DashboardMahasiswa
 {
     private const SUMBU_RADAR = 6;
@@ -29,13 +21,8 @@ class DashboardMahasiswa
 
     private const BARIS_GAP = 5;
 
-    /** Nama parameter query untuk job role radar (dropdown di kartu Hard Skill / Soft Skill). */
     public const PARAM_RADAR = ['hard' => 'radar_hard', 'soft' => 'radar_soft'];
 
-    /**
-     * @param  array{hard?: ?int, soft?: ?int}  $radarJob  job role pilihan per radar; kosong = job profile tujuan
-     * @return array<string, mixed>
-     */
     public static function untuk(Mahasiswa $mahasiswa, array $radarJob = []): array
     {
         $profil = $mahasiswa->pengajuan()
@@ -48,7 +35,6 @@ class DashboardMahasiswa
         $semuaFrekuensi = ProfilTalenta::frekuensiJobRole();
         $frekuensi = $talenta ? ($semuaFrekuensi[$profil->id_job_profile] ?? []) : [];
 
-        // Job role tiap radar: pilihan dropdown kalau valid, selain itu job profile tujuan.
         $jobRadar = [];
         foreach (['hard', 'soft'] as $jenis) {
             $pilihan = $radarJob[$jenis] ?? null;
@@ -56,8 +42,6 @@ class DashboardMahasiswa
         }
         $frekuensiRadar = fn (string $jenis, string $kolom) => $talenta ? ($semuaFrekuensi[$jobRadar[$jenis]][$kolom] ?? []) : [];
 
-        // Radar memakai skor GABUNGAN: S_k tertinggi dari semua pengajuan terverifikasi, supaya
-        // kompetensi yang pernah terbukti (mis. di pengajuan EISD lama) tetap terlihat.
         $skorRadar = $talenta ? self::skorGabungan($mahasiswa) : [];
 
         return [
@@ -73,15 +57,6 @@ class DashboardMahasiswa
         ];
     }
 
-    /**
-     * Section "Kecocokan job role": kecocokan TERBAIK tiap job role dari SEMUA pengajuan
-     * terverifikasi mahasiswa (bukan hanya yang terbaru), urut V menurun (seri: id job kecil dulu,
-     * lalu pengajuan terbaru). Bagian dashboard lain tetap memakai pengajuan terverifikasi terbaru.
-     *
-     * dipilih = job ini memang job profile yang dipilih di pengajuan asalnya.
-     *
-     * @return list<array{nama: string, persen: int, nomor: int, dipilih: bool}>
-     */
     private static function peringkatTerbaik(Mahasiswa $mahasiswa): array
     {
         $baris = DB::table('hasil_kecocokan')
@@ -96,7 +71,6 @@ class DashboardMahasiswa
             ->get(['hasil_kecocokan.id_job_profile', 'hasil_kecocokan.nilai_preferensi', 'job_profile.nama_job_profile',
                 'pengajuan_profil.nomor_pengajuan', 'pengajuan_profil.id_job_profile as id_job_dipilih']);
 
-        // Baris pertama tiap job = kecocokan terbaiknya (karena sudah terurut).
         return $baris->unique('id_job_profile')->take(self::BARIS_PERINGKAT)->map(fn ($b) => [
             'nama' => $b->nama_job_profile,
             'persen' => self::persen((float) $b->nilai_preferensi),
@@ -105,12 +79,6 @@ class DashboardMahasiswa
         ])->values()->all();
     }
 
-    /**
-     * Skor gabungan untuk radar: S_k tertinggi tiap kompetensi dari semua pengajuan terverifikasi.
-     * Hanya untuk tampilan radar; hasil_kecocokan tetap dihitung per pengajuan.
-     *
-     * @return array<string, float>
-     */
     private static function skorGabungan(Mahasiswa $mahasiswa): array
     {
         return DB::table('skor_kompetensi')
@@ -125,20 +93,17 @@ class DashboardMahasiswa
             ->all();
     }
 
-    /** Ambil job role radar dari query string (radar_hard, radar_soft). @return array{hard: ?int, soft: ?int} */
     public static function radarDariRequest(\Illuminate\Http\Request $request): array
     {
         return array_map(fn (string $param) => $request->integer($param) ?: null, self::PARAM_RADAR);
     }
 
-    /** Pilihan dropdown radar: id_job_profile => "EISD · Software Engineer", urut id. @return array<int, string> */
     private static function pilihanJob(): array
     {
         return JobProfile::orderBy('id_job_profile')->get()
             ->mapWithKeys(fn (JobProfile $j) => [$j->id_job_profile => "{$j->kode_peminatan} · {$j->nama_job_profile}"])->all();
     }
 
-    /** Jumlah kegiatan di semua pengajuan, per status pengajuannya. @return array{terverifikasi: int, menunggu: int, ditolak: int} */
     private static function statusAjuan(Mahasiswa $mahasiswa): array
     {
         $jumlah = DB::table('kegiatan_non_akademik')
@@ -155,14 +120,6 @@ class DashboardMahasiswa
         ];
     }
 
-    /**
-     * Sumbu radar = kompetensi job profile tujuan dengan bobot terbesar (maks. 6).
-     * profil = S_k × 5; target = bobot relatif kompetensi itu (w_k / w_maks × 5).
-     *
-     * @param  array<string, float>  $skor
-     * @param  array<string, int>  $frekuensi  kode => F untuk satu jenis
-     * @return array{label: list<string>, profil: list<float>, target: list<float>, jumlahTerbukti: int}
-     */
     private static function radar(?ProfilTalenta $talenta, array $skor, array $frekuensi): array
     {
         $bobot = Perhitungan::bobot($frekuensi);
@@ -179,11 +136,6 @@ class DashboardMahasiswa
         ];
     }
 
-    /**
-     * @param  array<string, float>  $skor
-     * @param  array<string, array<string, int>>  $frekuensi  frekuensi job profile tujuan
-     * @return array<string, mixed>
-     */
     private static function kecocokan(PengajuanProfil $profil, ProfilTalenta $talenta, array $skor, array $frekuensi): array
     {
         $hasil = $talenta->getJobMatches();

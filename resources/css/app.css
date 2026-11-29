@@ -7,19 +7,17 @@
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Warna dari Design System Figma PotenSI */
-    --color-brand: #012dfe; /* primary */
+    --color-brand: #012dfe;
     --color-brand-hover: #0124cb;
-    --color-navy: #1b2a4e; /* secondary */
-    --color-ink: #101114; /* text */
-    --color-muted: #5d6068; /* text-muted */
-    --color-subtle: #7a7d8d; /* Neutral/60 */
+    --color-navy: #1b2a4e;
+    --color-ink: #101114;
+    --color-muted: #5d6068;
+    --color-subtle: #7a7d8d;
     --color-surface: #fafafa;
     --color-line: #e7e8ec;
 
-    /* Bayangan kartu (sidebar, top bar) dari Figma */
     --shadow-card: 0 12px 32px -4px rgba(15, 18, 26, 0.06), 0 1px 2px 0 rgba(15, 18, 26, 0.04);
-    --shadow-soft: 0 1px 2px 0 rgba(15, 18, 26, 0.04); /* kartu dashboard */
+    --shadow-soft: 0 1px 2px 0 rgba(15, 18, 26, 0.04);
 }
 
 @layer components {
@@ -43,7 +41,6 @@
         background-size: 12px; 
     }
 
-    /* Dropdown kecil di header kartu dashboard (Figma: "Container" job role) */
     .select-compact {
         @apply appearance-none truncate rounded-lg border border-[#eee] bg-white py-2 pr-8 pl-2 text-sm text-[#575b61] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none;
         background-image: url('../../public/images/icons/arrow-down.svg');
@@ -60,27 +57,22 @@
         @apply mt-1.5 text-xs text-muted;
     }
 
-    /* Field nonaktif (mis. form Profil Karier saat pengajuan masih menunggu verifikasi) */
     .field-input:disabled {
         @apply cursor-not-allowed border-transparent bg-[#eef0f5] text-muted;
     }
 
-    /* Field yang hanya ditampilkan (mis. NIM di Profil Karier) */
     .field-input[readonly] {
         @apply cursor-default border-transparent bg-[#eef0f5] text-muted focus:ring-0;
     }
 
-    /* Tombol garis biru (Figma: Button Large "Secondary", mis. "Kembali") */
     .btn-secondary {
         @apply inline-flex w-full items-center justify-center rounded-xl border border-brand bg-white p-4 text-sm font-medium text-brand transition hover:bg-brand/5 focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:text-[#9a9ca3] disabled:hover:bg-white;
     }
 
-    /* Tombol merah (Figma: Button Large "Danger", mis. "Tolak") */
     .btn-danger {
         @apply inline-flex w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
     }
 
-    /* Kartu putih konten (Figma: "Form Kegiatan") */
     .card {
         @apply rounded-3xl bg-white p-6 shadow-soft;
     }
@@ -90,11 +82,6 @@
     }
 }
 
-/* ---------------------------------------------------------------------
- * Modal & popup (<dialog>): muncul dan hilang dengan halus.
- * Latar belakang (data di halaman) memudar + blur supaya fokus ke pesan.
- * Penutupan beranimasi lewat atribut data-menutup (diatur di app.js).
- * --------------------------------------------------------------------- */
 dialog[open] {
     animation: dialog-masuk 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }

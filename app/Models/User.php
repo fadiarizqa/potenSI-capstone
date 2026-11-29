@@ -9,11 +9,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
 
-/**
- * class User (class diagram). Mahasiswa dan AdminProdi adalah turunannya:
- * role MAHASISWA punya baris di tabel mahasiswa (relasi mahasiswa()).
- * Mahasiswa login dengan NIM sebagai username.
- */
 #[Fillable(['username', 'password_hash', 'role'])]
 #[Hidden(['password_hash'])]
 class User extends Authenticatable
@@ -22,7 +17,6 @@ class User extends Authenticatable
 
     protected $authPasswordName = 'password_hash';
 
-    /** Tabel users tidak punya kolom remember_token. */
     protected $rememberTokenName = '';
 
     protected function casts(): array
@@ -35,7 +29,6 @@ class User extends Authenticatable
         ];
     }
 
-    /** @return HasOne<Mahasiswa, $this> */
     public function mahasiswa(): HasOne
     {
         return $this->hasOne(Mahasiswa::class, 'id_user', 'id_user');
@@ -51,13 +44,11 @@ class User extends Authenticatable
         return $this->role === Role::AdminProdi;
     }
 
-    /** Nama untuk tampilan: nama lengkap mahasiswa, atau username admin prodi. */
     public function getNameAttribute(): string
     {
         return $this->isMahasiswa() ? (string) $this->mahasiswa?->nama_lengkap : $this->username;
     }
 
-    /** Teks di bawah nama pada top bar, mis. "1202220000 · EISD". */
     public function identifier(): string
     {
         if (! $this->isMahasiswa()) {
@@ -74,7 +65,6 @@ class User extends Authenticatable
         return Mahasiswa::inisial($this->name);
     }
 
-    /** Inisial dua huruf, mis. "Mellafesa Rofida" -> "MR". */
     public static function inisialDari(string $nama): string
     {
         return Str::of($nama)->explode(' ')->filter()->take(2)

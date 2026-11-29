@@ -1,4 +1,3 @@
-{{-- Paginasi (Figma: ‹ 1 2 3 … 47 ›). Pakai: {{ $paginator->links('components.pagination') }} --}}
 @if ($paginator->hasPages())
     <nav aria-label="Halaman" class="flex items-center gap-1 text-sm">
         @php($kelas = 'grid size-8 place-items-center rounded-lg')

@@ -2,9 +2,6 @@
 
 @php
     $user = auth()->user();
-    // Menu sidebar per role. 'route' => null berarti halamannya belum dibuat.
-    // 'icon' = nama file di public/images/icons; versi putih untuk menu aktif pakai akhiran "-active".
-    // 'aktif' (opsional) = pola nama route yang membuat menu ini tampil aktif, mis. semua langkah Profil Karier.
     $menu = $user->isAdminProdi()
         ? [
             ['label' => 'Dashboard', 'route' => 'prodi.dashboard', 'icon' => 'element-3'],
@@ -23,6 +20,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · PotenSI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -30,7 +28,6 @@
 </head>
 <body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
     <div class="flex min-h-screen gap-6 p-4 lg:p-6">
-        {{-- Sidebar (Figma: "Sidebar - Mahasiswa" / "Sidebar - Prodi") --}}
         <aside class="sticky top-6 hidden h-[calc(100vh-3rem)] w-[248px] shrink-0 flex-col justify-between overflow-y-auto rounded-3xl bg-white px-[13px] py-[14px] shadow-card lg:flex">
             <div class="flex flex-col gap-[76px]">
                 <div class="flex items-center gap-3 p-3">
@@ -67,7 +64,6 @@
         </aside>
 
         <div class="min-w-0 flex-1 space-y-6">
-            {{-- Top bar (Figma: tinggi 64px, sudut 24px) --}}
             <header class="flex h-16 items-center justify-between rounded-3xl bg-white p-3">
                 <h1 class="px-2 text-xl leading-[1.3] font-medium text-[#18181b]">{{ $title }}</h1>
                 <div class="flex items-center gap-2.5">
@@ -76,7 +72,6 @@
                         <p class="mt-0.5 text-xs text-muted">{{ $user->identifier() }}</p>
                     </div>
                     <span class="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">{{ $user->initials() }}</span>
-                    {{-- Logout untuk layar kecil (sidebar tersembunyi) --}}
                     <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                         @csrf
                         <button type="submit" class="pl-2 text-sm text-muted underline">Logout</button>
@@ -90,7 +85,6 @@
 
             <main>{{ $slot }}</main>
 
-            {{-- Popup sukses dari session, mis. setelah registrasi: ->with('popup', ['judul' => ..., 'pesan' => ..., 'tombol' => ...]) --}}
             @if (session('popup'))
                 <x-popup-sukses :judul="session('popup')['judul']" :pesan="session('popup')['pesan'] ?? null"
                     :tombol="session('popup')['tombol'] ?? 'Tutup'" :link="session('popup')['link'] ?? null"

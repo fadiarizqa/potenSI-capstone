@@ -6,11 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/**
- * class ParameterPerhitungan: β dan ambang kelayakan.
- * Perhitungan baru memakai baris is_active = 1 (tepat satu, dijaga aplikasi).
- * Mengganti parameter = tambah baris baru lalu aktifkan (jangan update baris lama).
- */
 class ParameterPerhitungan extends Model
 {
     protected $table = 'parameter_perhitungan';
@@ -37,7 +32,6 @@ class ParameterPerhitungan extends Model
         return $aktif->first();
     }
 
-    /** Jadikan baris ini satu-satunya parameter aktif: nonaktifkan semua, lalu aktifkan ini, dalam satu transaksi. */
     public function aktifkan(): void
     {
         DB::transaction(function () {
