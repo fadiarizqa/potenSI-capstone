@@ -135,6 +135,71 @@ class AlurPengajuanTest extends TestCase
         $this->assertSame(4, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
     }
 
+    public function test_section_kecocokan_job_role_memakai_yang_terbaik_dari_semua_pengajuan(): void
+    {
+        $admin = $this->admin();
+
+        // #1: EISD → Software Engineer, magang kuat ditag PRG/DB/WEB.
+        $p1 = $this->submit();
+        $this->actingAs($admin)->post(route('prodi.approval.verifikasi', $p1));
+
+        // #2 (terbaru): EIM → Cybersecurity Engineer, hanya satu seminar.
+        $this->actingAs($this->mahasiswa->user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EIM', 'id_job_profile' => 11]);
+        $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => ['k1' => $this->kegiatan([
+            'kategori' => 'SEMINAR', 'skor' => 1, 'hard_utama' => 'HS-SEC', 'hard_pendukung' => [], 'soft_utama' => 'SS-ANL', 'soft_pendukung' => [],
+        ])]])->assertSessionHasNoErrors();
+        $p2 = $this->mahasiswa->pengajuan()->firstOrFail();
+        $this->assertSame(2, $p2->nomor_pengajuan);
+        $this->actingAs($admin)->post(route('prodi.approval.verifikasi', $p2));
+
+        $v1 = $p1->refresh()->profilTalenta->hasilKecocokan->keyBy('id_job_profile');
+        $v2 = $p2->refresh()->profilTalenta->hasilKecocokan->keyBy('id_job_profile');
+        $this->assertGreaterThan($v2[1]->nilai_preferensi, $v1[1]->nilai_preferensi);   // SE lebih baik di #1
+        $this->assertGreaterThan($v2[11]->nilai_preferensi, $v1[1]->nilai_preferensi);  // dan di atas Cyber #2
+
+        // Harapan: V terbaik tiap job dari #1 atau #2, urut menurun.
+        $terbaik = collect(range(1, 15))->map(fn ($id) => $v1[$id]->nilai_preferensi >= $v2[$id]->nilai_preferensi
+            ? ['id' => $id, 'v' => $v1[$id]->nilai_preferensi, 'nomor' => $v1[$id]->nilai_preferensi > $v2[$id]->nilai_preferensi ? 1 : 2]
+            : ['id' => $id, 'v' => $v2[$id]->nilai_preferensi, 'nomor' => 2])
+            ->sortBy([['v', 'desc'], ['id', 'asc']])->values();
+        $this->assertSame(1, $terbaik[0]['id']);
+
+        $nama = \App\Models\JobProfile::pluck('nama_job_profile', 'id_job_profile');
+        $urutan = $terbaik->take(5)->flatMap(fn ($b) => [$nama[$b['id']], "Pengajuan #{$b['nomor']}", ((int) round($b['v'] * 100)).'%'])->all();
+
+        $dashboard = $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.dashboard'))->assertOk();
+        // Hero tetap dari pengajuan terbaru (#2, Cybersecurity) ...
+        $dashboard->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Cybersecurity Engineer', ((int) round($v2[11]->nilai_preferensi * 100)).'%']);
+        // ... tapi section "Kecocokan job role" = yang terbaik dari semua pengajuan (Software Engineer dari #1 di atas).
+        $dashboard->assertSeeInOrder(['Kecocokan job role', 'terbaik dari semua pengajuan terverifikasi', ...$urutan, 'Gap kompetensi']);
+
+        // Sama di tab Ringkasan Data Mahasiswa (Prodi).
+        $this->actingAs($admin)->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
+            ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Gap kompetensi']);
+
+        // Label "Rekomendasi" hanya untuk job yang bukan pilihan di pengajuan asalnya.
+        $dipilih = [1 => 1, 2 => 11];   // nomor pengajuan => id job dipilih
+        $rekomendasi = $terbaik->take(5)->filter(fn ($b) => $dipilih[$b['nomor']] !== $b['id'])->count();
+        $this->assertSame($rekomendasi, substr_count($dashboard->getContent(), '>Rekomendasi</span>'));
+        $this->assertGreaterThan(0, $rekomendasi);
+
+        // Radar = skor gabungan (S_k tertinggi dari #1 dan #2). Pilih Software Engineer di radar hard:
+        // HS-PRG kuat di #1 (EISD, magang ditag PRG) walaupun pengajuan terbaru #2 (EIM) lemah.
+        $skor = fn ($p) => $p->profilTalenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s);
+        $s1 = $skor($p1);
+        $s2 = $skor($p2);
+        $this->assertGreaterThan($s2['HS-PRG'], $s1['HS-PRG']);
+        $prg = \App\Models\Kompetensi::findOrFail('HS-PRG')->namaRingkas();
+        $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.dashboard', ['radar_hard' => 1]))->assertOk()
+            ->assertSee($prg.' '.round(max($s1['HS-PRG'], $s2['HS-PRG']) * 5, 2))
+            ->assertSee('skor terbaik dari 2 pengajuan');
+
+        // Job yang semua skornya 0 tetap digambar (bentuk kebutuhan), tidak lagi "belum ada skor".
+        $this->get(route('mahasiswa.dashboard', ['radar_hard' => 13]))->assertOk()
+            ->assertSee('Kebutuhan Functional Consultant (bobot relatif)')
+            ->assertDontSee('Belum ada skor untuk kompetensi');
+    }
+
     public function test_job_profile_harus_milik_peminatan(): void
     {
         $this->actingAs($this->mahasiswa->user)
@@ -186,7 +251,11 @@ class AlurPengajuanTest extends TestCase
         $this->assertNotNull($p->kegiatan()->firstOrFail()->dokumen);
 
         // Verifikasi → profil talenta dihitung
-        $this->actingAs($admin)->post(route('prodi.approval.verifikasi', $p))->assertRedirect(route('prodi.approval.show', $p));
+        $this->actingAs($admin)->post(route('prodi.approval.verifikasi', $p))
+            ->assertRedirect(route('prodi.approval.show', $p))
+            // Popup hanya ditutup (tetap di detail), tidak membawa Prodi ke halaman lain.
+            ->assertSessionHas('popup', fn (array $popup) => $popup['tombol'] === 'Tutup' && ! isset($popup['link'])
+                && $popup['linkKedua'] === route('prodi.data-mahasiswa.show', $this->mahasiswa));
         $p->refresh();
         $this->assertSame(StatusPengajuan::Terverifikasi, $p->status);
 
@@ -247,7 +316,20 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('prodi.dashboard'))->assertOk();
         $this->get(route('prodi.dashboard', ['job_mode' => 'cocok']))->assertOk();
         $this->get(route('prodi.approval.index'))->assertOk()->assertSee('Mahasiswa Uji');
-        $this->get(route('prodi.approval.show', $p))->assertOk();
+        // Hasil kecocokan tercatat dan tampil di detail approval pengajuan ini.
+        $this->get(route('prodi.approval.show', $p))->assertOk()
+            ->assertSeeInOrder(['Hasil kecocokan', 'Software Engineer', '17%', 'peringkat #'.$se->peringkat, '0 / 17']);
+
+        // Radar: default = job profile tujuan; dropdown mengganti job role pembanding per radar.
+        $this->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
+            ->assertSee('name="radar_hard"', false)->assertSee('name="radar_soft"', false)
+            ->assertSee('Kebutuhan Software Engineer (bobot relatif)');
+        $this->get(route('prodi.data-mahasiswa.show', [$this->mahasiswa, 'radar_hard' => 4, 'radar_soft' => 11]))->assertOk()
+            ->assertSee('Kebutuhan Data Analyst (bobot relatif)')->assertSee('Kebutuhan Cybersecurity Engineer (bobot relatif)')
+            ->assertDontSee('Kebutuhan Software Engineer (bobot relatif)');
+        $this->get(route('prodi.data-mahasiswa.show', [$this->mahasiswa, 'radar_hard' => 99]))->assertOk()
+            ->assertSee('Kebutuhan Software Engineer (bobot relatif)');   // id tidak valid → job tujuan
+
         $this->get(route('prodi.data-mahasiswa.index'))->assertOk()->assertSee($profil->getTopJobProfile()->jobProfile->nama_job_profile);
         foreach (['ringkasan', 'akademik', 'non-akademik'] as $tab) {
             $this->get(route('prodi.data-mahasiswa.show', [$this->mahasiswa, 'tab' => $tab]))->assertOk();
@@ -257,14 +339,29 @@ class AlurPengajuanTest extends TestCase
 
         $this->actingAs($this->mahasiswa->user);
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('17%');   // V Software Engineer 0,170
-        $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk();
-        $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk();
+        $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()->assertSeeInOrder(['Pengajuan #1', '17%', 'peringkat #'.$se->peringkat]);
+        $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()
+            ->assertSeeInOrder(['Hasil kecocokan · Pengajuan #1', 'Software Engineer', '17%', '0 / 17']);
         $this->get(route('mahasiswa.dokumen', $p->khs()))->assertOk();
 
         // Setelah TERVERIFIKASI boleh membuat pengajuan baru (#2)
         $this->assertTrue($this->mahasiswa->canSubmit());
-        $this->submit();
-        $this->assertSame(2, $this->mahasiswa->pengajuan()->first()->nomor_pengajuan);
+        $p2 = $this->submit();
+        $this->assertSame(2, $p2->nomor_pengajuan);
+
+        // Riwayat: #2 menunggu → belum ada kecocokan; #1 tetap menyimpan hasilnya.
+        $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()
+            ->assertSeeInOrder(['Pengajuan #2', 'Setelah diverifikasi', 'Pengajuan #1', '17%']);
+        $this->get(route('mahasiswa.status-verifikasi.show', 2))->assertOk()->assertDontSee('Hasil kecocokan');
+        $this->actingAs($admin)->get(route('prodi.approval.index'))->assertOk()
+            ->assertSeeInOrder(['Pengajuan #2', 'Setelah verifikasi', 'Pengajuan #1', '17%']);
+
+        // #2 diverifikasi → profil aktif pindah ke #2, hasil #1 tetap tercatat di riwayat.
+        $this->post(route('prodi.approval.verifikasi', $p2));
+        $this->assertNotNull($p->refresh()->profilTalenta);
+        $this->assertSame(15, $p->profilTalenta->hasilKecocokan()->count());
+        $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()
+            ->assertSee('Hasil kecocokan · Pengajuan #1');
     }
 
     public function test_dokumen_mahasiswa_lain_tidak_bisa_dibuka(): void

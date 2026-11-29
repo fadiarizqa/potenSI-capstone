@@ -53,3 +53,10 @@ Perbaikan yang ditemukan saat pengujian:
   peminatan yang belum diambil dihitung 0. Draft akademik tetap menyimpan ke-20 MK.
 - **Upload:** KHS dan bukti kegiatan boleh PDF/JPG/JPEG/PNG, maksimal 5 MB per file (sebelumnya hanya PDF).
 - **Tes** butuh MySQL menyala dan database `potensi_test`.
+- **Sumber data dashboard** (mahasiswa & tab Ringkasan Prodi):
+  - hero, kompetensi terpenuhi, kesesuaian pilihan, gap kompetensi → pengajuan terverifikasi **terbaru**;
+  - section "Kecocokan job role" → V terbaik tiap job dari **semua** pengajuan terverifikasi, dengan
+    label "Rekomendasi" untuk job yang bukan pilihan di pengajuan asalnya;
+  - radar → skor gabungan (S_k tertinggi dari semua pengajuan terverifikasi), job bisa diganti lewat dropdown.
+- **Riwayat:** hasil kecocokan job yang dipilih tampil di Status Verifikasi dan daftar/detail Approval.
+- **Verifikasi Prodi:** setelah verifikasi tetap di halaman detail (popup "Tutup"), hasil kecocokan langsung tampil.

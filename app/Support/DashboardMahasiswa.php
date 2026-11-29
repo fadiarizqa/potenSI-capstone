@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\StatusPengajuan;
 use App\Models\HasilKecocokan;
+use App\Models\JobProfile;
 use App\Models\Kompetensi;
 use App\Models\Mahasiswa;
 use App\Models\PengajuanProfil;
@@ -28,8 +29,14 @@ class DashboardMahasiswa
 
     private const BARIS_GAP = 5;
 
-    /** @return array<string, mixed> */
-    public static function untuk(Mahasiswa $mahasiswa): array
+    /** Nama parameter query untuk job role radar (dropdown di kartu Hard Skill / Soft Skill). */
+    public const PARAM_RADAR = ['hard' => 'radar_hard', 'soft' => 'radar_soft'];
+
+    /**
+     * @param  array{hard?: ?int, soft?: ?int}  $radarJob  job role pilihan per radar; kosong = job profile tujuan
+     * @return array<string, mixed>
+     */
+    public static function untuk(Mahasiswa $mahasiswa, array $radarJob = []): array
     {
         $profil = $mahasiswa->pengajuan()
             ->where('status', StatusPengajuan::Terverifikasi)
@@ -38,16 +45,97 @@ class DashboardMahasiswa
 
         $talenta = $profil?->profilTalenta;
         $skor = $talenta ? $talenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s)->all() : [];
-        $frekuensi = $talenta ? (ProfilTalenta::frekuensiJobRole()[$profil->id_job_profile] ?? []) : [];
+        $semuaFrekuensi = ProfilTalenta::frekuensiJobRole();
+        $frekuensi = $talenta ? ($semuaFrekuensi[$profil->id_job_profile] ?? []) : [];
+
+        // Job role tiap radar: pilihan dropdown kalau valid, selain itu job profile tujuan.
+        $jobRadar = [];
+        foreach (['hard', 'soft'] as $jenis) {
+            $pilihan = $radarJob[$jenis] ?? null;
+            $jobRadar[$jenis] = $pilihan && isset($semuaFrekuensi[$pilihan]) ? $pilihan : $profil?->id_job_profile;
+        }
+        $frekuensiRadar = fn (string $jenis, string $kolom) => $talenta ? ($semuaFrekuensi[$jobRadar[$jenis]][$kolom] ?? []) : [];
+
+        // Radar memakai skor GABUNGAN: S_k tertinggi dari semua pengajuan terverifikasi, supaya
+        // kompetensi yang pernah terbukti (mis. di pengajuan EISD lama) tetap terlihat.
+        $skorRadar = $talenta ? self::skorGabungan($mahasiswa) : [];
 
         return [
             'profil' => $profil,
             'pengajuanTerakhir' => $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile'])->first(),
             'statusAjuan' => self::statusAjuan($mahasiswa),
-            'hardSkill' => self::radar($talenta, $skor, $frekuensi[Perhitungan::HARD_SKILL] ?? []),
-            'softSkill' => self::radar($talenta, $skor, $frekuensi[Perhitungan::SOFT_SKILL] ?? []),
+            'hardSkill' => self::radar($talenta, $skorRadar, $frekuensiRadar('hard', Perhitungan::HARD_SKILL)) + ['idJob' => $jobRadar['hard']],
+            'softSkill' => self::radar($talenta, $skorRadar, $frekuensiRadar('soft', Perhitungan::SOFT_SKILL)) + ['idJob' => $jobRadar['soft']],
+            'jumlahPengajuanTerverifikasi' => $mahasiswa->pengajuan()->where('status', StatusPengajuan::Terverifikasi)->count(),
+            'pilihanJobRadar' => self::pilihanJob(),
             'kecocokan' => $talenta ? self::kecocokan($profil, $talenta, $skor, $frekuensi) : null,
+            'peringkatTerbaik' => $talenta ? self::peringkatTerbaik($mahasiswa) : [],
         ];
+    }
+
+    /**
+     * Section "Kecocokan job role": kecocokan TERBAIK tiap job role dari SEMUA pengajuan
+     * terverifikasi mahasiswa (bukan hanya yang terbaru), urut V menurun (seri: id job kecil dulu,
+     * lalu pengajuan terbaru). Bagian dashboard lain tetap memakai pengajuan terverifikasi terbaru.
+     *
+     * dipilih = job ini memang job profile yang dipilih di pengajuan asalnya.
+     *
+     * @return list<array{nama: string, persen: int, nomor: int, dipilih: bool}>
+     */
+    private static function peringkatTerbaik(Mahasiswa $mahasiswa): array
+    {
+        $baris = DB::table('hasil_kecocokan')
+            ->join('profil_talenta', 'profil_talenta.id_profil', '=', 'hasil_kecocokan.id_profil')
+            ->join('pengajuan_profil', 'pengajuan_profil.id_pengajuan', '=', 'profil_talenta.id_pengajuan')
+            ->join('job_profile', 'job_profile.id_job_profile', '=', 'hasil_kecocokan.id_job_profile')
+            ->where('pengajuan_profil.id_user', $mahasiswa->id_user)
+            ->where('pengajuan_profil.status', StatusPengajuan::Terverifikasi->value)
+            ->orderByDesc('hasil_kecocokan.nilai_preferensi')
+            ->orderBy('hasil_kecocokan.id_job_profile')
+            ->orderByDesc('pengajuan_profil.nomor_pengajuan')
+            ->get(['hasil_kecocokan.id_job_profile', 'hasil_kecocokan.nilai_preferensi', 'job_profile.nama_job_profile',
+                'pengajuan_profil.nomor_pengajuan', 'pengajuan_profil.id_job_profile as id_job_dipilih']);
+
+        // Baris pertama tiap job = kecocokan terbaiknya (karena sudah terurut).
+        return $baris->unique('id_job_profile')->take(self::BARIS_PERINGKAT)->map(fn ($b) => [
+            'nama' => $b->nama_job_profile,
+            'persen' => self::persen((float) $b->nilai_preferensi),
+            'nomor' => (int) $b->nomor_pengajuan,
+            'dipilih' => (int) $b->id_job_profile === (int) $b->id_job_dipilih,
+        ])->values()->all();
+    }
+
+    /**
+     * Skor gabungan untuk radar: S_k tertinggi tiap kompetensi dari semua pengajuan terverifikasi.
+     * Hanya untuk tampilan radar; hasil_kecocokan tetap dihitung per pengajuan.
+     *
+     * @return array<string, float>
+     */
+    private static function skorGabungan(Mahasiswa $mahasiswa): array
+    {
+        return DB::table('skor_kompetensi')
+            ->join('profil_talenta', 'profil_talenta.id_profil', '=', 'skor_kompetensi.id_profil')
+            ->join('pengajuan_profil', 'pengajuan_profil.id_pengajuan', '=', 'profil_talenta.id_pengajuan')
+            ->where('pengajuan_profil.id_user', $mahasiswa->id_user)
+            ->where('pengajuan_profil.status', StatusPengajuan::Terverifikasi->value)
+            ->groupBy('skor_kompetensi.kode_kompetensi')
+            ->selectRaw('skor_kompetensi.kode_kompetensi, max(skor_kompetensi.skor) as skor')
+            ->pluck('skor', 'kode_kompetensi')
+            ->map(fn ($s) => (float) $s)
+            ->all();
+    }
+
+    /** Ambil job role radar dari query string (radar_hard, radar_soft). @return array{hard: ?int, soft: ?int} */
+    public static function radarDariRequest(\Illuminate\Http\Request $request): array
+    {
+        return array_map(fn (string $param) => $request->integer($param) ?: null, self::PARAM_RADAR);
+    }
+
+    /** Pilihan dropdown radar: id_job_profile => "EISD · Software Engineer", urut id. @return array<int, string> */
+    private static function pilihanJob(): array
+    {
+        return JobProfile::orderBy('id_job_profile')->get()
+            ->mapWithKeys(fn (JobProfile $j) => [$j->id_job_profile => "{$j->kode_peminatan} · {$j->nama_job_profile}"])->all();
     }
 
     /** Jumlah kegiatan di semua pengajuan, per status pengajuannya. @return array{terverifikasi: int, menunggu: int, ditolak: int} */

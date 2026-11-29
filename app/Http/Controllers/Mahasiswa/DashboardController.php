@@ -11,6 +11,6 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
-        return view('mahasiswa.dashboard', DashboardMahasiswa::untuk($this->mahasiswa($request)));
+        return view('mahasiswa.dashboard', DashboardMahasiswa::untuk($this->mahasiswa($request), DashboardMahasiswa::radarDariRequest($request)));
     }
 }

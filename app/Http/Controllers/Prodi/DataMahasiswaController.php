@@ -50,7 +50,7 @@ class DataMahasiswaController extends Controller
     public function show(Request $request, Mahasiswa $mahasiswa): View
     {
         $tab = in_array($request->query('tab'), self::TAB, true) ? $request->query('tab') : 'ringkasan';
-        $dashboard = DashboardMahasiswa::untuk($mahasiswa);
+        $dashboard = DashboardMahasiswa::untuk($mahasiswa, DashboardMahasiswa::radarDariRequest($request));
         $terakhir = $dashboard['pengajuanTerakhir'];
         // Data akademik / non-akademik diambil dari profil aktif; kalau belum ada, dari pengajuan terakhir.
         $acuan = $dashboard['profil'] ?? $terakhir;
