@@ -71,18 +71,85 @@ document.getElementById('angkatan')?.addEventListener('change', (event) => {
     kelas.disabled = daftar.length === 0;
 });
 
+/* =====================================================================
+ * Tutup <dialog> dengan animasi (lihat dialog[data-menutup] di app.css).
+ * Berlaku untuk tombol tutup, form method="dialog", Esc, dan klik area gelap.
+ * ===================================================================== */
+const geraknyaDikurangi = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tutupHalus(dialog) {
+    if (!dialog.open || dialog.hasAttribute('data-menutup')) return;
+    if (geraknyaDikurangi()) {
+        dialog.close();
+        return;
+    }
+    dialog.setAttribute('data-menutup', '');
+    dialog.addEventListener('animationend', () => {
+        dialog.removeAttribute('data-menutup');
+        dialog.close();
+    }, { once: true });
+}
+
+// Esc → tutup dengan animasi juga.
+document.addEventListener('cancel', (event) => {
+    if (event.target instanceof HTMLDialogElement) {
+        event.preventDefault();
+        tutupHalus(event.target);
+    }
+}, true);
+
+// <form method="dialog"> (mis. tombol "Tutup" di popup sukses).
+document.addEventListener('submit', (event) => {
+    const dialog = event.target.closest('dialog');
+    if (dialog && event.target.method === 'dialog') {
+        event.preventDefault();
+        tutupHalus(dialog);
+    }
+});
+
 // Popup (<dialog data-popup>): buka otomatis saat halaman dimuat,
 // tutup juga kalau pengguna klik area gelap di luar kartu.
 document.querySelectorAll('dialog[data-popup]').forEach((dialog) => {
     dialog.showModal();
     dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target === dialog) tutupHalus(dialog);
     });
+});
+
+/* =====================================================================
+ * Jaga posisi scroll saat halaman dimuat ulang oleh filter dropdown
+ * (select[data-auto-submit]) atau tab (a[data-jaga-scroll] / form[data-jaga-scroll]).
+ * Posisi disimpan sebentar di sessionStorage, lalu dipulihkan di halaman yang sama.
+ * ===================================================================== */
+const KUNCI_SCROLL = 'potensi:scroll';
+
+function simpanScroll() {
+    sessionStorage.setItem(KUNCI_SCROLL, JSON.stringify({ path: location.pathname, y: window.scrollY }));
+}
+
+(() => {
+    const tersimpan = JSON.parse(sessionStorage.getItem(KUNCI_SCROLL) || 'null');
+    sessionStorage.removeItem(KUNCI_SCROLL);
+    if (tersimpan && tersimpan.path === location.pathname) {
+        history.scrollRestoration = 'manual';
+        window.scrollTo({ top: tersimpan.y, behavior: 'instant' });
+    }
+})();
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('a[data-jaga-scroll]')) simpanScroll();
+});
+
+document.addEventListener('submit', (event) => {
+    if (event.target.matches('form[data-jaga-scroll]')) simpanScroll();
 });
 
 // <select data-auto-submit>: kirim form begitu pilihan berubah (mis. job role di radar dashboard).
 document.addEventListener('change', (event) => {
-    if (event.target.matches('select[data-auto-submit]')) event.target.form.requestSubmit();
+    if (event.target.matches('select[data-auto-submit]')) {
+        simpanScroll();
+        event.target.form.requestSubmit();
+    }
 });
 
 /* =====================================================================
@@ -342,7 +409,7 @@ document.addEventListener('click', (event) => {
         modal.close();
         document.getElementById(ke.dataset.modalKe)?.showModal();
     } else if (event.target.closest('[data-tutup-modal]') || event.target === modal) {
-        modal.close();
+        tutupHalus(modal);
     }
 });
 

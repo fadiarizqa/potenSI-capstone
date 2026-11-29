@@ -164,7 +164,7 @@
                 <div class="flex flex-wrap gap-2">
                     <nav aria-label="Jenis data" class="flex gap-1 rounded-[10px] bg-surface p-1">
                         @foreach (['cocok' => 'Paling cocok', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
-                            <a href="{{ request()->fullUrlWithQuery(['job_mode' => $mode]) }}" @if ($jobMode === $mode) aria-current="page" @endif
+                            <a href="{{ request()->fullUrlWithQuery(['job_mode' => $mode]) }}" data-jaga-scroll @if ($jobMode === $mode) aria-current="page" @endif
                                 @class(['rounded-lg px-3 py-1.5 text-sm transition', 'bg-white font-medium text-ink shadow-soft' => $jobMode === $mode, 'text-muted hover:text-ink' => $jobMode !== $mode])>{{ $label }}</a>
                         @endforeach
                     </nav>
