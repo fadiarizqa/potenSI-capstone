@@ -76,14 +76,14 @@ trait ValidasiKegiatan
             'kegiatan.*.soft_pendukung' => ['nullable', 'array', 'max:'.$maks['soft']],
             'kegiatan.*.soft_pendukung.*' => ['string', Rule::in($soft)],
             // Wajib untuk kegiatan baru; kegiatan lama boleh memakai file bukti yang sudah ada.
-            'kegiatan.*.bukti' => ['required_without:kegiatan.*.id', 'nullable', 'file', 'mimes:pdf', 'max:'.config('potensi.dokumen_maks_kb')],
+            'kegiatan.*.bukti' => ['required_without:kegiatan.*.id', 'nullable', ...Dokumen::aturanFile()],
         ], [
             'kegiatan.*.*.required' => 'Wajib diisi.',
             'kegiatan.*.id.in' => 'Kegiatan ini tidak bisa diubah.',
             'kegiatan.*.skor.required' => 'Pilih tingkat/capaian kegiatan.',
-            'kegiatan.*.bukti.required_without' => 'Unggah bukti kegiatan (PDF).',
-            'kegiatan.*.bukti.mimes' => 'Bukti harus berupa file PDF.',
-            'kegiatan.*.bukti.max' => 'Ukuran bukti maksimal 5 MB.',
+            'kegiatan.*.bukti.required_without' => 'Unggah bukti kegiatan ('.Dokumen::labelAturan().').',
+            'kegiatan.*.bukti.mimes' => 'Bukti harus berupa file '.strtoupper(implode('/', Dokumen::tipeDiizinkan())).'.',
+            'kegiatan.*.bukti.max' => 'Ukuran bukti maksimal '.Dokumen::batasLabel().'.',
             'kegiatan.*.bukti.uploaded' => 'File bukti gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
             'kegiatan.*.tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
             'kegiatan.*.hard_pendukung.max' => 'Pilih maksimal '.$maks['hard'].' hard skill pendukung.',

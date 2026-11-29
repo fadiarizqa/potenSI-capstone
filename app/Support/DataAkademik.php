@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\JenisDokumen;
+use App\Models\Dokumen;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\NilaiRegistrasi;
@@ -38,11 +39,11 @@ class DataAkademik
             'nilai.*' => ['nullable', 'integer', 'between:0,100'],
             'indeks' => ['nullable', 'array'],
             'indeks.*' => ['nullable', Rule::in(config('potensi.daftar_indeks'))],
-            'khs' => [$khsWajib ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:'.config('potensi.dokumen_maks_kb')],
+            'khs' => [$khsWajib ? 'required' : 'nullable', ...Dokumen::aturanFile()],
         ], [
-            'khs.required' => 'Unggah KHS (PDF).',
-            'khs.max' => 'Ukuran KHS maksimal '.self::batasMb().' MB.',
-            'khs.mimes' => 'KHS harus berupa file PDF.',
+            'khs.required' => 'Unggah KHS ('.Dokumen::labelAturan().').',
+            'khs.max' => 'Ukuran KHS maksimal '.Dokumen::batasLabel().'.',
+            'khs.mimes' => 'KHS harus berupa file '.strtoupper(implode('/', Dokumen::tipeDiizinkan())).'.',
             'khs.uploaded' => 'File KHS gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
             'nilai.*.between' => 'Nilai harus di antara 0–100.',
             'nilai.*.integer' => 'Nilai harus berupa angka bulat.',
@@ -96,14 +97,19 @@ class DataAkademik
      * Salin draft (nilai + KHS) ke pengajuan. File KHS ikut disalin supaya setiap pengajuan
      * punya bukti sendiri walaupun draft diganti di kemudian hari.
      *
+     * Hanya nilai MK peminatan pengajuan yang disalin (keputusan 29 Nov 2026): S_MK_k dihitung
+     * dari "MK di pengajuan", dan MK peminatan yang belum diambil ikut sebagai n = 0.
+     *
      * @param  list<string>  $fileBaru  path file yang dibuat (diisi untuk dibersihkan kalau gagal)
      */
     public static function salinKePengajuan(Mahasiswa $mahasiswa, PengajuanProfil $pengajuan, array &$fileBaru): void
     {
-        $nilai = $mahasiswa->nilaiRegistrasi()->get();
+        $mkPeminatan = MataKuliah::where('kode_peminatan', $pengajuan->kode_peminatan)->pluck('kode_mk');
+        $semuaNilai = $mahasiswa->nilaiRegistrasi()->get();
+        $nilai = $semuaNilai->whereIn('kode_mk', $mkPeminatan)->values();
         $khs = $mahasiswa->khsRegistrasi;
 
-        if ($nilai->isEmpty() || ! $khs) {
+        if ($semuaNilai->isEmpty() || ! $khs) {
             throw ValidationException::withMessages([
                 'pengajuan' => 'Data akademik (nilai mata kuliah dan KHS) belum lengkap. Lengkapi data akademik sebelum mengajukan.',
             ]);
@@ -132,12 +138,6 @@ class DataAkademik
             'tipe_file' => $khs->tipe_file,
             'tanggal_unggah' => $khs->tanggal_unggah ?? now(),
         ]);
-    }
-
-    /** Batas ukuran dokumen dalam MB untuk pesan error. */
-    public static function batasMb(): string
-    {
-        return rtrim(rtrim(number_format(config('potensi.dokumen_maks_kb') / 1024, 1, ',', ''), '0'), ',');
     }
 
     /**

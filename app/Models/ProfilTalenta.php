@@ -102,14 +102,18 @@ class ProfilTalenta extends Model
             $pemetaan[$p->kode_mk][$p->kode_kompetensi] = $p->bobot;
         }
 
-        $ak = Perhitungan::skorAkademik(
+        $smk = Perhitungan::skorMataKuliah(
             $pengajuan->nilaiMataKuliah()->get()->map(fn (NilaiMataKuliah $n) => [
-                'kode_mk' => $n->kode_mk, 'nilai_angka' => $n->nilai_angka, 'sudah_diambil' => $n->sudah_diambil,
+                'kode_mk' => $n->kode_mk, 'nilai_angka' => $n->nilai_angka,
+                'indeks' => $n->indeks, 'sudah_diambil' => (bool) $n->sudah_diambil,
             ]),
             $pemetaan,
+            config('bobot_potensi.konversi_indeks'),
         );
 
-        $skor = Perhitungan::skorKompetensi($nk, $ak, Kompetensi::pluck('kode_kompetensi')->all());
+        $skor = Perhitungan::skorKompetensi(
+            $nk, $smk, Kompetensi::pluck('kode_kompetensi')->all(), (float) config('bobot_potensi.porsi_akademik'),
+        );
 
         $this->skorKompetensi()->delete();
         SkorKompetensi::insert(collect($skor)->map(fn (float $s, string $kode) => [
@@ -128,7 +132,10 @@ class ProfilTalenta extends Model
      */
     public function rankJobProfiles(array $skor, ParameterPerhitungan $parameter): void
     {
-        $hasil = Perhitungan::kecocokan($skor, self::frekuensiJobRole(), $parameter->beta, $parameter->ambang_kelayakan);
+        $hasil = Perhitungan::kecocokan(
+            $skor, self::frekuensiJobRole(), $parameter->beta, $parameter->ambang_kelayakan,
+            (float) config('bobot_potensi.ambang_terpenuhi'),
+        );
 
         $this->hasilKecocokan()->delete();
         HasilKecocokan::insert(collect($hasil)->map(fn (array $h, int $idJob) => [

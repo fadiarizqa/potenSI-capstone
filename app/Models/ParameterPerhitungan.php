@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -36,10 +37,14 @@ class ParameterPerhitungan extends Model
         return $aktif->first();
     }
 
-    /** Jadikan baris ini satu-satunya parameter aktif. */
+    /** Jadikan baris ini satu-satunya parameter aktif: nonaktifkan semua, lalu aktifkan ini, dalam satu transaksi. */
     public function aktifkan(): void
     {
-        static::query()->where('id_parameter', '!=', $this->id_parameter)->update(['is_active' => false]);
-        $this->update(['is_active' => true]);
+        DB::transaction(function () {
+            static::query()->update(['is_active' => false]);
+            static::query()->whereKey($this->getKey())->update(['is_active' => true]);
+        });
+        $this->is_active = true;
+        $this->syncOriginalAttribute('is_active');
     }
 }

@@ -152,5 +152,17 @@ class MasterDataTest extends TestCase
 
         $this->assertSame($baru->id_parameter, ParameterPerhitungan::aktif()->id_parameter);
         $this->assertSame(1, ParameterPerhitungan::where('is_active', true)->count());
+
+        // Mengaktifkan kembali baris lama (yang di memori masih is_active = true) tetap menyimpan ke DB.
+        $lama = ParameterPerhitungan::findOrFail(1);
+        $lama->aktifkan();
+        $baru->aktifkan();
+        $this->assertSame($baru->id_parameter, ParameterPerhitungan::aktif()->id_parameter);
+        $this->assertSame(1, ParameterPerhitungan::where('is_active', true)->count());
+    }
+
+    public function test_konversi_indeks_mencakup_semua_pilihan_indeks(): void
+    {
+        $this->assertEqualsCanonicalizing(config('potensi.daftar_indeks'), array_keys(config('bobot_potensi.konversi_indeks')));
     }
 }

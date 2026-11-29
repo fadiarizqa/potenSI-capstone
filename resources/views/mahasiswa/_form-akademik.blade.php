@@ -114,8 +114,8 @@
             ])>
             <x-icon name="upload" size="24" />
             <span data-dropzone-label>Seret dan lepas file di sini atau <span class="text-brand underline">pilih file</span></span>
-            <span>PDF, maks. 5 MB</span>
-            <input id="khs" name="khs" type="file" accept="application/pdf,.pdf" @unless ($khsLama) required @endunless class="sr-only"
+            <span>{{ \App\Models\Dokumen::labelAturan() }}</span>
+            <input id="khs" name="khs" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($khsLama) required @endunless class="sr-only"
                 @error('khs') aria-invalid="true" aria-describedby="khs-error" @enderror>
         </label>
         @error('khs')

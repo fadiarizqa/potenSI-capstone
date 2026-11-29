@@ -44,7 +44,10 @@ class ResubmitController extends Controller
             'peminatan' => $peminatan,
             'jobPerPeminatan' => ProfilKarierController::jobPerPeminatan($peminatan),
             'semester' => $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8,
-            'nilai' => $pengajuan->nilaiMataKuliah->keyBy('kode_mk'),
+            // Draft akademik (semua MK) + nilai pengajuan di atasnya. Pengajuan hanya menyimpan MK
+            // peminatannya, jadi tanpa draft nilai MK peminatan lain akan terhapus saat disimpan.
+            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk')->toBase()
+                ->merge($pengajuan->nilaiMataKuliah->keyBy('kode_mk')->toBase()),
             'khs' => $pengajuan->khs(),
             // Isi awal form: kegiatan yang sudah ada (kunci "e{id}"), atau input sebelumnya kalau validasi gagal.
             'blok' => old('kegiatan', $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => ["e{$k->id_kegiatan}" => $this->isianKegiatan($k)])->all()),

@@ -138,7 +138,7 @@
                 ])>
                 <x-icon name="upload" size="24" />
                 <span>Seret dan lepas file di sini atau <span class="text-brand underline">pilih file</span></span>
-                <span>PDF, maks. 5 MB</span>
+                <span>{{ \App\Models\Dokumen::labelAturan() }}</span>
             </label>
             <div data-bukti-terisi @class(['items-center gap-2 rounded-xl border border-[#eee] p-3', 'flex' => $buktiLama, 'hidden' => ! $buktiLama])>
                 <x-icon name="file-pdf" size="46" />
@@ -148,7 +148,7 @@
                 </div>
                 <label for="k-{{ $key }}-bukti" aria-label="Ganti file bukti" class="cursor-pointer rounded-md p-0.5 hover:bg-brand/5"><x-icon name="edit-broken" size="24" /></label>
             </div>
-            <input id="k-{{ $key }}-bukti" name="{{ $n }}[bukti]" type="file" accept="application/pdf,.pdf" @unless ($buktiLama) required @endunless class="sr-only" data-bukti-input>
+            <input id="k-{{ $key }}-bukti" name="{{ $n }}[bukti]" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($buktiLama) required @endunless class="sr-only" data-bukti-input>
             @error($e('bukti'))
                 <p class="field-error">{{ $message }}</p>
             @else

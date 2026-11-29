@@ -65,7 +65,9 @@ class AlurPengajuanTest extends TestCase
 
         $this->assertSame(1, $p->nomor_pengajuan);
         $this->assertSame(StatusPengajuan::Menunggu, $p->status);
-        $this->assertSame(20, $p->nilaiMataKuliah()->count());
+        // Hanya MK peminatan pengajuan (EISD: APSI, PBO, WAD, PPL) yang disalin dari draft (20 MK).
+        $this->assertEqualsCanonicalizing(['BBK2AAB3', 'BBK1JAB3', 'BBK2DAB3', 'BBK3EAB3'], $p->nilaiMataKuliah()->pluck('kode_mk')->all());
+        $this->assertSame(20, $this->mahasiswa->nilaiRegistrasi()->count());
         $this->assertSame(1, $p->getDocuments(JenisDokumen::Khs)->count());
         $this->assertSame(1, $p->getDocuments(JenisDokumen::BuktiKegiatan)->count());
 
@@ -90,6 +92,47 @@ class AlurPengajuanTest extends TestCase
             ->assertSessionHasErrors('kegiatan.k1.hard_pendukung');
 
         $this->assertSame(0, $this->mahasiswa->pengajuan()->count());
+    }
+
+    public function test_bukti_di_atas_5120_kb_ditolak_dan_gambar_diterima(): void
+    {
+        $this->actingAs($this->mahasiswa->user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1]);
+
+        $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => ['k1' => $this->kegiatan([
+            'bukti' => UploadedFile::fake()->create('bukti.pdf', 5121, 'application/pdf'),
+        ])]])->assertSessionHasErrors('kegiatan.k1.bukti');
+
+        $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => ['k1' => $this->kegiatan([
+            'bukti' => UploadedFile::fake()->create('bukti.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+        ])]])->assertSessionHasErrors('kegiatan.k1.bukti');
+        $this->assertSame(0, $this->mahasiswa->pengajuan()->count());
+
+        $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => ['k1' => $this->kegiatan([
+            'bukti' => UploadedFile::fake()->image('bukti.png')->size(5120),
+        ])]])->assertSessionHasNoErrors();
+        $this->assertSame('png', $this->mahasiswa->pengajuan()->firstOrFail()->kegiatan()->firstOrFail()->dokumen->tipe_file);
+    }
+
+    public function test_resubmit_memuat_draft_semua_mk_dan_ganti_peminatan_menyalin_mk_baru(): void
+    {
+        $p = $this->submit();
+        $this->actingAs($this->admin())->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => 'Ganti peminatan.']);
+
+        // Form resubmit memuat nilai draft semua MK, bukan hanya 4 MK EISD di pengajuan.
+        $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.status-verifikasi.resubmit', 1))
+            ->assertOk()->assertViewHas('nilai', fn ($nilai) => $nilai->count() === 20);
+
+        $kegiatanLama = $p->kegiatan()->firstOrFail();
+        $mkEdm = ['BBK1AAB4', 'BBK1LAB3', 'BBK2LAB3', 'BBK3BAB3'];
+        $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), [
+            'kode_peminatan' => 'EDM', 'id_job_profile' => 4,
+            'ipk' => '3.50', 'sks_diambil' => 120,
+            'nilai' => array_fill_keys($mkEdm, 75), 'indeks' => array_fill_keys($mkEdm, 'B'),
+            'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing($mkEdm, $p->refresh()->nilaiMataKuliah()->pluck('kode_mk')->all());
+        $this->assertSame(4, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
     }
 
     public function test_job_profile_harus_milik_peminatan(): void
@@ -155,35 +198,40 @@ class AlurPengajuanTest extends TestCase
         $this->assertSame(range(1, 15), $profil->hasilKecocokan()->pluck('peringkat')->all());
 
         // Magang skor 4 ditag PRG/DB/WEB/EAL/ANL → N_k = 4/10 = 0,4.
-        // Nilai yang diambil hanya PBO (BBK1JAB3) = 90. Pemetaan PBO: PRG, SDS, ALG, TST, ANL, DAD
-        // → A_k = 0,9 untuk keenamnya. S_k = (A_k + N_k)/2 jika A_k ada, selain itu S_k = N_k.
+        // MK di pengajuan (EISD): APSI, PBO, WAD, PPL. Hanya PBO = 90 yang diambil; lainnya n = 0.
+        // S_MK: PRG (PBO 1·0,9 + WAD 1·0)/2 = 0,45 · SDS (APSI 0 + PBO 0,9)/2 = 0,45 · ALG PBO saja = 0,9
+        //       TST (PBO 0,5·0,9 + PPL 0)/1 = 0,45 · ANL (APSI 0 + PBO 0,9)/2 = 0,45 · DAD (PBO + WAD 0)/2 = 0,45
+        //       WEB, DB (WAD), EAL (APSI, PPL) = 0
+        // S_k = 0,5·S_MK + 0,5·N_k jika ada MK untuk k, selain itu N_k.
         $skor = $profil->skorKompetensi()->pluck('skor', 'kode_kompetensi');
         $harapanSkor = [
-            'HS-PRG' => 0.65, 'SS-ANL' => 0.65,                                  // (0,9 + 0,4)/2
-            'HS-SDS' => 0.45, 'HS-ALG' => 0.45, 'HS-TST' => 0.45, 'SS-DAD' => 0.45, // (0,9 + 0)/2
-            'HS-DB' => 0.4, 'HS-WEB' => 0.4, 'SS-EAL' => 0.4,                   // tidak dipetakan ke PBO → N_k
-            'HS-AI' => 0.0,
+            'HS-PRG' => 0.425, 'SS-ANL' => 0.425,                                    // 0,5·0,45 + 0,5·0,4
+            'HS-ALG' => 0.45,                                                        // 0,5·0,9
+            'HS-SDS' => 0.225, 'HS-TST' => 0.225, 'SS-DAD' => 0.225,                 // 0,5·0,45
+            'HS-DB' => 0.2, 'HS-WEB' => 0.2, 'SS-EAL' => 0.2,                        // 0,5·0 + 0,5·0,4
+            'HS-SDLC' => 0.0,                                                        // MK ada, belum diambil
+            'HS-AI' => 0.0,                                                          // tidak ada MK, tidak ditag
         ];
         foreach ($harapanSkor as $kode => $s) {
             $this->assertEqualsWithDelta($s, (float) $skor[$kode], 1e-9, $kode);
         }
 
         // Hitung manual job 1 (Software Engineer), HS ΣF 33:
-        //   PRG 8·0,65 + DB 4·0,4 + SDS 4·0,45 + WEB 4·0,4 + ALG 2·0,45 + TST 1·0,45 = 11,55 → V_hard = 11,55/33 = 0,350
-        // SS ΣF 18: EAL 3·0,4 + ANL 2·0,65 + DAD 2·0,45 = 3,4 → V_soft = 3,4/18 = 0,189
-        // V = 0,6·0,35 + 0,4·0,18889 = 0,286
+        //   PRG 8·0,425 + DB 4·0,2 + SDS 4·0,225 + WEB 4·0,2 + ALG 2·0,45 + TST 1·0,225 = 7,025 → V_hard = 7,025/33 = 0,213
+        // SS ΣF 18: EAL 3·0,2 + ANL 2·0,425 + DAD 2·0,225 = 1,9 → V_soft = 1,9/18 = 0,106
+        // V = 0,6·0,21288 + 0,4·0,10556 = 0,170
         $se = HasilKecocokan::where('id_profil', $profil->id_profil)->where('id_job_profile', 1)->firstOrFail();
-        $this->assertEqualsWithDelta(0.350, $se->nilai_hard, 1e-9);
-        $this->assertEqualsWithDelta(0.189, $se->nilai_soft, 1e-9);
-        $this->assertEqualsWithDelta(0.286, $se->nilai_preferensi, 1e-9);
-        $this->assertSame(2, $se->kompetensi_terpenuhi);   // PRG dan ANL 0,65 ≥ ambang 0,5
+        $this->assertEqualsWithDelta(0.213, $se->nilai_hard, 1e-9);
+        $this->assertEqualsWithDelta(0.106, $se->nilai_soft, 1e-9);
+        $this->assertEqualsWithDelta(0.170, $se->nilai_preferensi, 1e-9);
+        $this->assertSame(0, $se->kompetensi_terpenuhi);   // semua S_k < ambang_terpenuhi 0,5
         $this->assertSame(17, $se->total_kompetensi);       // 9 HS + 8 SS
-        $this->assertFalse($se->isEligible());              // 0,286 < 0,5
-        $this->assertEqualsWithDelta(0.6 * 0.350 + 0.4 * 0.189, $se->calculatePreference(0.6), 1e-9);
-        $this->assertEqualsWithDelta(11.55 / 33, $se->calculateHardScore(), 1e-9);
+        $this->assertFalse($se->isEligible());              // 0,170 < 0,5
+        $this->assertEqualsWithDelta(0.6 * 0.213 + 0.4 * 0.106, $se->calculatePreference(0.6), 1e-9);
+        $this->assertEqualsWithDelta(7.025 / 33, $se->calculateHardScore(), 1e-9);
 
         // Semua hasil sama dengan rumus murni
-        $harapan = Perhitungan::kecocokan($skor->map(fn ($s) => (float) $s)->all(), ProfilTalenta::frekuensiJobRole(), 0.6, 0.5);
+        $harapan = Perhitungan::kecocokan($skor->map(fn ($s) => (float) $s)->all(), ProfilTalenta::frekuensiJobRole(), 0.6, 0.5, 0.5);
         foreach ($profil->hasilKecocokan as $h) {
             $this->assertEqualsWithDelta(round($harapan[$h->id_job_profile]['nilai_preferensi'], 3), $h->nilai_preferensi, 1e-9);
             $this->assertSame($harapan[$h->id_job_profile]['peringkat'], $h->peringkat);
@@ -208,7 +256,7 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('prodi.dokumen', $p->khs()))->assertOk();
 
         $this->actingAs($this->mahasiswa->user);
-        $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('29%');   // V Software Engineer 0,286
+        $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('17%');   // V Software Engineer 0,170
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk();
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk();
         $this->get(route('mahasiswa.dokumen', $p->khs()))->assertOk();

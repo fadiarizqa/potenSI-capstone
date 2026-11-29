@@ -12,24 +12,30 @@ Bobot w dihitung dari F: w_k = F_k / ΣF, terpisah untuk HARD_SKILL dan SOFT_SKI
 Komentar "w" di tiap baris adalah nilai di dokumen (3 desimal) untuk dicocokkan.
 
 Rumus:
+    n_m     = nilai_angka / 100 (atau KONVERSI_INDEKS[indeks]); sudah_diambil = 0 → n_m = 0
+    S_MK_k  = Σ_m (b_mk · n_m) / Σ_m b_mk     (m = MK di pengajuan yang dipetakan ke k)
+    S_k     = PORSI_AKADEMIK · S_MK_k + (1 − PORSI_AKADEMIK) · N_k   (ada MK untuk k)
+    S_k     = N_k                                                     (tidak ada MK untuk k)
+    terpenuhi jika S_k ≥ AMBANG_TERPENUHI
     V_hard = Σ w_k · S_k        (k ∈ hard skill job role)
     V_soft = Σ w_k · S_k        (k ∈ soft skill job role)
     V      = BETA · V_hard + (1 − BETA) · V_soft
     gap_k  = w_k · (1 − S_k)
     layak  jika V ≥ AMBANG_KELAYAKAN
+    skor_peminatan = rata-rata V dari 3 job role di peminatan itu
 Skor kegiatan per kompetensi:
     Σskor_k = Σ per kategori  min(Σ skor kegiatan kategori itu yang ditag k, batas)
     N_k     = min(Σskor_k / PEMBAGI_SKOR_KEGIATAN, 1)
 
-BETA dan AMBANG_KELAYAKAN di sini adalah nilai default. Saat aplikasi berjalan,
-pakai baris parameter_perhitungan yang is_active = 1, dan simpan id_parameter-nya
-di profil_talenta.
+Saat aplikasi berjalan, BETA dan AMBANG_KELAYAKAN diambil dari baris
+parameter_perhitungan yang is_active = 1, dan id_parameter-nya disimpan di
+profil_talenta. Nilai di file ini sama dengan baris awal tabel tersebut.
 
 JANGAN mengubah angka di file ini tanpa memperbarui dokumen master data.
 """
 
 # ---------------------------------------------------------------------------
-# Parameter perhitungan — NILAI DEFAULT berbasis data, tetapkan bersama Kaprodi
+# Parameter perhitungan
 # ---------------------------------------------------------------------------
 # BETA = 0,6
 #   Porsi hard skill pada 19 lowongan entry-level EISD/EDM:
@@ -42,9 +48,23 @@ JANGAN mengubah angka di file ini tanpa memperbarui dokumen master data.
 BETA = 0.6
 AMBANG_KELAYAKAN = 0.5
 
+# Porsi nilai MK vs kegiatan dalam S_k: bobot sama (Dawes, 1979); nilai akademik
+#   prediktor sedang kinerja kerja (r = 0,21, Van Iddekinge dkk., 2024); magang
+#   faktor paling berpengaruh bagi pemberi kerja (NACE Job Outlook).
+PORSI_AKADEMIK = 0.5
+# Kompetensi terpenuhi jika S_k >= 0,5 (setara nilai C "Cukup" di Pedoman Akademik Telkom).
+AMBANG_TERPENUHI = 0.5
+
+# Konversi indeks ke skala 0–1 bila nilai_angka kosong (harkat Telkom / 4).
+KONVERSI_INDEKS = {"A": 1.0, "AB": 0.875, "B": 0.75, "BC": 0.625, "C": 0.5, "D": 0.25, "E": 0.0}
+
 MAKS_TAG_HARD_SKILL = 3   # per kegiatan
 MAKS_TAG_SOFT_SKILL = 3   # per kegiatan
 PEMBAGI_SKOR_KEGIATAN = 10
+
+# Dokumen: ukuran_file dalam KB.
+MAKS_UKURAN_FILE_KB = 5120   # 5 MB
+TIPE_FILE_DIIZINKAN = ("pdf", "jpg", "jpeg", "png")
 
 HARD_SKILL = "HARD_SKILL"
 SOFT_SKILL = "SOFT_SKILL"
