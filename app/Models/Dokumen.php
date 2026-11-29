@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Number;
 
 /**
  * class Dokumen. KHS (id_kegiatan NULL) atau BUKTI_KEGIATAN (tepat satu per kegiatan).
@@ -55,9 +54,11 @@ class Dokumen extends Model
         return self::formatUkuran($this->ukuran_file);
     }
 
-    /** "1,1 MB" / "820 KB" dari ukuran dalam KB. */
+    /** "1,1 MB" / "820 KB" dari ukuran dalam KB (tanpa ekstensi intl, yang sering tidak ada di XAMPP). */
     public static function formatUkuran(float $kb): string
     {
-        return Number::fileSize($kb * 1024, 1);
+        return $kb >= 1024
+            ? number_format($kb / 1024, 1, ',', '.').' MB'
+            : max(1, (int) round($kb)).' KB';
     }
 }

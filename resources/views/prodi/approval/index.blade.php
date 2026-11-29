@@ -3,9 +3,9 @@
     @php
         $tab = [
             ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
-            ['label' => 'Menunggu Verifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus['menunggu'] ?? 0],
-            ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus['terverifikasi'] ?? 0],
-            ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus['ditolak'] ?? 0],
+            ['label' => 'Menunggu Verifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Menunggu->value] ?? 0],
+            ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Terverifikasi->value] ?? 0],
+            ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Ditolak->value] ?? 0],
         ];
         // Parameter yang dipertahankan saat berpindah tab / mencari.
         $param = array_filter([
@@ -121,7 +121,7 @@
                                     <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                                         <div>
                                             <dt class="text-xs text-muted">Peminatan</dt>
-                                            <dd class="mt-1"><span class="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{{ $p->peminatan->kode }}</span></dd>
+                                            <dd class="mt-1"><span class="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{{ $p->kode_peminatan }}</span></dd>
                                         </div>
                                         <div>
                                             <dt class="text-xs text-muted">Pengajuan</dt>

@@ -105,7 +105,7 @@
             </div>
 
             <template data-template-kegiatan>
-                @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => []] + $partial)
+                @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => [], 'buktiLama' => null] + $partial)
             </template>
         </form>
     </div>
