@@ -15,21 +15,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Data akademik mahasiswa: IPK & jumlah SKS (tabel mahasiswa), nilai MK + KHS.
- *
- * Diisi saat registrasi dan disimpan sebagai "data akademik terakhir" (tabel draft
- * nilai_registrasi & dokumen_registrasi). Saat pengajuan dibuat, salinKePengajuan()
- * menyalinnya ke nilai_mata_kuliah + dokumen KHS pengajuan itu. Saat resubmit,
- * mahasiswa boleh mengubahnya; perubahan masuk ke pengajuan DAN ke draft.
- */
 class DataAkademik
 {
-    /**
-     * Validasi input form akademik (ipk, sks_diambil, nilai[kode_mk], indeks[kode_mk], khs).
-     *
-     * @return array{ipk: float, sks_diambil: int, nilai: Collection<string, array{nilai_angka: int, indeks: string}>, khs: ?UploadedFile}
-     */
     public static function validasi(Request $request, int $semester, bool $khsWajib): array
     {
         $data = $request->validate([
@@ -64,12 +51,6 @@ class DataAkademik
         ];
     }
 
-    /**
-     * Simpan IPK/SKS ke mahasiswa dan nilai ke draft. KHS baru (opsional) menggantikan draft lama.
-     *
-     * @param  Collection<string, array{nilai_angka: int, indeks: string}>  $nilai
-     * @return list<string> path file lama yang boleh dihapus setelah transaksi berhasil
-     */
     public static function simpanDraft(Mahasiswa $mahasiswa, float $ipk, int $sks, Collection $nilai, ?array $khs): array
     {
         $mahasiswa->update(['ipk' => $ipk, 'jumlah_sks' => $sks]);
@@ -93,15 +74,6 @@ class DataAkademik
         return $lama ? [$lama] : [];
     }
 
-    /**
-     * Salin draft (nilai + KHS) ke pengajuan. File KHS ikut disalin supaya setiap pengajuan
-     * punya bukti sendiri walaupun draft diganti di kemudian hari.
-     *
-     * Hanya nilai MK peminatan pengajuan yang disalin (keputusan 29 Nov 2026): S_MK_k dihitung
-     * dari "MK di pengajuan", dan MK peminatan yang belum diambil ikut sebagai n = 0.
-     *
-     * @param  list<string>  $fileBaru  path file yang dibuat (diisi untuk dibersihkan kalau gagal)
-     */
     public static function salinKePengajuan(Mahasiswa $mahasiswa, PengajuanProfil $pengajuan, array &$fileBaru): void
     {
         $mkPeminatan = MataKuliah::where('kode_peminatan', $pengajuan->kode_peminatan)->pluck('kode_mk');
@@ -127,7 +99,6 @@ class DataAkademik
         Storage::disk('local')->copy($khs->path_file, $tujuan);
         $fileBaru[] = $tujuan;
 
-        // KHS lama pengajuan ini (resubmit) diganti; file lamanya dihapus oleh pemanggil setelah commit.
         $pengajuan->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->delete();
 
         $pengajuan->dokumen()->create([
@@ -140,14 +111,6 @@ class DataAkademik
         ]);
     }
 
-    /**
-     * Nilai dan indeks harus diisi bersamaan; dua-duanya kosong = belum diambil.
-     * MK yang belum bisa diambil (semester depan) diabaikan.
-     *
-     * @param  array<string, mixed>  $data
-     * @param  list<string>  $bisaDiambil
-     * @return Collection<string, array{nilai_angka: int, indeks: string}>
-     */
     private static function pasanganNilaiIndeks(array $data, array $bisaDiambil): Collection
     {
         $kosong = fn ($value) => $value === null || $value === '';

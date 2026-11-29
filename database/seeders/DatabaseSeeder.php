@@ -8,11 +8,6 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Master data + akun contoh (ganti password-nya sebelum dipakai sungguhan):
-     *   - Admin Prodi : username "admin.prodi" / password "password123"
-     *   - Mahasiswa   : NIM "1202220000"       / password "password123"
-     */
     public function run(): void
     {
         $this->call(MasterDataSeeder::class);

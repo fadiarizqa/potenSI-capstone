@@ -1,9 +1,3 @@
-{{--
-    Ringkasan IPK/SKS + tabel nilai mata kuliah wajib (tab per peminatan) + kartu KHS. Hanya tampilan.
-    Dipakai di Profil Karier langkah 2, detail pengajuan, dan Data Mahasiswa.
-    Variabel: $peminatan (dengan mataKuliah), $nilai (keyBy kode_mk; NilaiMataKuliah / NilaiRegistrasi), $tabAktif (kode peminatan),
-    $khs (Dokumen / DokumenRegistrasi, boleh null), $khsUrl, $ipk, $sks (opsional), $judulKhs (opsional), $keteranganKhs (opsional)
---}}
 <div class="space-y-5">
     @if (isset($ipk) || isset($sks))
         <dl class="grid gap-4 sm:grid-cols-2">

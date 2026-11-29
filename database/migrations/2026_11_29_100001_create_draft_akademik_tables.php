@@ -4,15 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Tabel tambahan DI LUAR ERD (keputusan 29 Nov 2026, lihat CLAUDE.md bagian 8).
- *
- * Nilai MK + KHS diisi saat registrasi, sebelum pengajuan ada, padahal di ERD
- * nilai_mata_kuliah dan dokumen wajib punya id_pengajuan. Dua tabel ini hanya
- * menyimpan "data akademik terakhir" mahasiswa. Saat pengajuan dibuat, isinya
- * DISALIN ke nilai_mata_kuliah + dokumen (KHS) pengajuan itu, jadi tabel ERD tetap utuh
- * dan setiap pengajuan punya snapshot sendiri. Perhitungan tidak membaca tabel ini.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -33,7 +24,7 @@ return new class extends Migration
             $table->integer('id_user')->primary();
             $table->string('nama_file', 255);
             $table->string('path_file', 255);
-            $table->decimal('ukuran_file', 6, 2); // satuan KB, sama dengan dokumen.ukuran_file
+            $table->decimal('ukuran_file', 6, 2);
             $table->string('tipe_file', 10);
             $table->dateTime('tanggal_unggah')->useCurrent();
 

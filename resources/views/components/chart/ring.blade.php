@@ -1,7 +1,3 @@
-{{--
-    Cincin progres (mis. "82% kecocokan" di kartu biru).
-    <x-chart.ring :value="82" track="rgba(255,255,255,.12)" color="#fff" />
---}}
 @props(['value', 'size' => 144, 'stroke' => 10, 'track' => '#eef0f5', 'color' => '#012dfe'])
 
 @php

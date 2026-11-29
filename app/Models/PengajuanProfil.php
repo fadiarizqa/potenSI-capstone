@@ -13,11 +13,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
-/**
- * class PengajuanProfil.
- * Status: MENUNGGU_VERIFIKASI → TERVERIFIKASI (approve) atau DITOLAK (reject).
- * resubmit() hanya dari DITOLAK; nomor pengajuan tetap, status kembali MENUNGGU_VERIFIKASI.
- */
 #[Fillable(['id_user', 'nomor_pengajuan', 'kode_peminatan', 'id_job_profile', 'tanggal_pengajuan', 'status', 'catatan_prodi', 'tanggal_verifikasi'])]
 class PengajuanProfil extends Model
 {
@@ -37,52 +32,41 @@ class PengajuanProfil extends Model
         ];
     }
 
-    /** @return BelongsTo<Mahasiswa, $this> */
     public function mahasiswa(): BelongsTo
     {
         return $this->belongsTo(Mahasiswa::class, 'id_user', 'id_user');
     }
 
-    /** @return BelongsTo<Peminatan, $this> */
     public function peminatan(): BelongsTo
     {
         return $this->belongsTo(Peminatan::class, 'kode_peminatan', 'kode_peminatan');
     }
 
-    /** @return BelongsTo<JobProfile, $this> */
     public function jobProfile(): BelongsTo
     {
         return $this->belongsTo(JobProfile::class, 'id_job_profile', 'id_job_profile');
     }
 
-    /** @return HasMany<NilaiMataKuliah, $this> */
     public function nilaiMataKuliah(): HasMany
     {
         return $this->hasMany(NilaiMataKuliah::class, 'id_pengajuan', 'id_pengajuan');
     }
 
-    /** @return HasMany<KegiatanNonAkademik, $this> */
     public function kegiatan(): HasMany
     {
         return $this->hasMany(KegiatanNonAkademik::class, 'id_pengajuan', 'id_pengajuan')->orderBy('id_kegiatan');
     }
 
-    /** @return HasMany<Dokumen, $this> */
     public function dokumen(): HasMany
     {
         return $this->hasMany(Dokumen::class, 'id_pengajuan', 'id_pengajuan');
     }
 
-    /** @return HasOne<ProfilTalenta, $this> */
     public function profilTalenta(): HasOne
     {
         return $this->hasOne(ProfilTalenta::class, 'id_pengajuan', 'id_pengajuan');
     }
 
-    /**
-     * Hasil kecocokan job profile yang dipilih di pengajuan ini (ada setelah TERVERIFIKASI).
-     * Untuk daftar, eager load 'profilTalenta.hasilKecocokan' supaya tidak N+1.
-     */
     public function kecocokanDipilih(): ?HasilKecocokan
     {
         return $this->profilTalenta?->hasilKecocokan->firstWhere('id_job_profile', $this->id_job_profile);
@@ -103,7 +87,6 @@ class PengajuanProfil extends Model
         return $this->kegiatan()->count();
     }
 
-    /** @return Collection<int, Dokumen> */
     public function getDocuments(JenisDokumen $jenis): Collection
     {
         return $this->dokumen()->where('jenis_dokumen', $jenis)->get();
@@ -114,7 +97,6 @@ class PengajuanProfil extends Model
         return $this->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->first();
     }
 
-    /** Verifikasi oleh admin prodi, lalu hitung profil talenta dari pengajuan ini. */
     public function approve(User $admin): void
     {
         $this->pastikanDiputuskanOleh($admin);
@@ -125,7 +107,6 @@ class PengajuanProfil extends Model
         });
     }
 
-    /** Tolak dengan catatan (wajib). */
     public function reject(User $admin, string $catatan): void
     {
         $this->pastikanDiputuskanOleh($admin);
@@ -137,7 +118,6 @@ class PengajuanProfil extends Model
         $this->update(['status' => StatusPengajuan::Ditolak, 'catatan_prodi' => $catatan, 'tanggal_verifikasi' => now()]);
     }
 
-    /** Ajukan ulang pengajuan yang ditolak. Nomor pengajuan tidak berubah. */
     public function resubmit(): void
     {
         if ($this->status !== StatusPengajuan::Ditolak) {

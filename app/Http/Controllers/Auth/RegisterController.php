@@ -10,11 +10,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
-/**
- * Registrasi mahasiswa, langkah 1 (data akun).
- * Data disimpan di session dulu; akun baru dibuat setelah langkah 2 selesai
- * (lihat RegisterAcademicController). Akun Prodi tidak mendaftar sendiri.
- */
 class RegisterController extends Controller
 {
     public const SESSION_KEY = 'registrasi.akun';
@@ -44,16 +39,9 @@ class RegisterController extends Controller
         return redirect()->route('register.akademik');
     }
 
-    /**
-     * Aturan validasi data akun (tanpa password). Dipakai ulang di langkah 2
-     * untuk memastikan NIM/email belum dipakai orang lain selama proses daftar.
-     *
-     * @return array<string, mixed>
-     */
     public static function rules(?int $angkatan = null): array
     {
         return [
-            // NIM juga dipakai sebagai users.username untuk login.
             'nim' => ['required', 'digits_between:8,15', 'unique:mahasiswa,nim', 'unique:users,username'],
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:100', 'unique:mahasiswa,email'],
@@ -63,9 +51,6 @@ class RegisterController extends Controller
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public static function messages(): array
     {
         return [
@@ -74,9 +59,6 @@ class RegisterController extends Controller
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public static function attributes(): array
     {
         return [
@@ -86,9 +68,6 @@ class RegisterController extends Controller
         ];
     }
 
-    /**
-     * @return list<int>
-     */
     private static function angkatanOptions(): array
     {
         return range(config('potensi.angkatan.sampai'), config('potensi.angkatan.dari'));

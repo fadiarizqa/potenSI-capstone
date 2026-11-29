@@ -12,10 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
-/**
- * class ProfilTalenta: hasil perhitungan satu pengajuan TERVERIFIKASI (0..1 per pengajuan).
- * Rumus ada di App\Support\Perhitungan; class ini mengambil data dan menyimpan hasilnya.
- */
 class ProfilTalenta extends Model
 {
     protected $table = 'profil_talenta';
@@ -31,34 +27,26 @@ class ProfilTalenta extends Model
         return ['created_at' => 'datetime'];
     }
 
-    /** @return BelongsTo<PengajuanProfil, $this> */
     public function pengajuan(): BelongsTo
     {
         return $this->belongsTo(PengajuanProfil::class, 'id_pengajuan', 'id_pengajuan');
     }
 
-    /** @return BelongsTo<ParameterPerhitungan, $this> */
     public function parameter(): BelongsTo
     {
         return $this->belongsTo(ParameterPerhitungan::class, 'id_parameter', 'id_parameter');
     }
 
-    /** @return HasMany<SkorKompetensi, $this> */
     public function skorKompetensi(): HasMany
     {
         return $this->hasMany(SkorKompetensi::class, 'id_profil', 'id_profil');
     }
 
-    /** @return HasMany<HasilKecocokan, $this> */
     public function hasilKecocokan(): HasMany
     {
         return $this->hasMany(HasilKecocokan::class, 'id_profil', 'id_profil')->orderBy('peringkat');
     }
 
-    /**
-     * Hitung (atau hitung ulang) profil talenta dari pengajuan TERVERIFIKASI,
-     * memakai parameter_perhitungan yang aktif saat ini.
-     */
     public static function calculate(PengajuanProfil $pengajuan): self
     {
         if ($pengajuan->status !== StatusPengajuan::Terverifikasi) {
@@ -78,11 +66,6 @@ class ProfilTalenta extends Model
         });
     }
 
-    /**
-     * S_k untuk semua kompetensi master data, disimpan ke skor_kompetensi.
-     *
-     * @return array<string, float> kode_kompetensi => S_k (belum dibulatkan)
-     */
     public function calculateCompetencyScores(PengajuanProfil $pengajuan): array
     {
         $kegiatan = $pengajuan->kegiatan()->with('kompetensi:kode_kompetensi')->get()->map(fn (KegiatanNonAkademik $k) => [
@@ -125,11 +108,6 @@ class ProfilTalenta extends Model
         return $skor;
     }
 
-    /**
-     * V_hard, V_soft, V, kompetensi terpenuhi, dan peringkat semua job role → hasil_kecocokan.
-     *
-     * @param  array<string, float>  $skor
-     */
     public function rankJobProfiles(array $skor, ParameterPerhitungan $parameter): void
     {
         $hasil = Perhitungan::kecocokan(
@@ -150,7 +128,6 @@ class ProfilTalenta extends Model
         ])->values()->all());
     }
 
-    /** @return Collection<int, SkorKompetensi> */
     public function getCompetencyScores(JenisKompetensi $jenis): Collection
     {
         return $this->skorKompetensi()->with('kompetensi')
@@ -158,7 +135,6 @@ class ProfilTalenta extends Model
             ->orderByDesc('skor')->get();
     }
 
-    /** @return Collection<int, HasilKecocokan> */
     public function getJobMatches(): Collection
     {
         return $this->hasilKecocokan()->with('jobProfile')->get();
@@ -169,7 +145,6 @@ class ProfilTalenta extends Model
         return $this->hasilKecocokan()->with('jobProfile')->where('peringkat', 1)->first();
     }
 
-    /** Rata-rata V per peminatan. @return array<string, float> kode_peminatan => skor */
     public function calculateMajorFitScores(): array
     {
         return Perhitungan::skorPeminatan(
@@ -178,11 +153,6 @@ class ProfilTalenta extends Model
         );
     }
 
-    /**
-     * Frekuensi F semua job role dari tabel job_role_kompetensi.
-     *
-     * @return array<int, array<string, array<string, int>>> id_job_profile => [jenis => [kode => F]]
-     */
     public static function frekuensiJobRole(): array
     {
         $hasil = [];

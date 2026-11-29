@@ -74,7 +74,6 @@ class AuthRegistrasiTest extends TestCase
         $this->assertNotNull($m->khsRegistrasi);
         Storage::disk('local')->assertExists($m->khsRegistrasi->path_file);
 
-        // Login berikutnya memakai NIM.
         auth()->logout();
         $this->post(route('login.store'), ['login' => '1202221111', 'password' => 'rahasia123'])->assertRedirect(route('mahasiswa.dashboard'));
     }

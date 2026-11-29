@@ -1,4 +1,3 @@
-{{-- Peringatan kalau ada pengajuan menunggu verifikasi / ditolak (canSubmit() = false), atau error 'pengajuan' dari server --}}
 @if ($menunggu || $errors->has('pengajuan'))
     <div role="alert" class="flex items-start gap-2.5 rounded-xl bg-[#fdf6e7] px-4 py-3 text-sm text-ink">
         <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#aa7408] text-xs font-semibold text-white">!</span>

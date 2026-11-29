@@ -12,16 +12,11 @@ use Illuminate\Support\Facades\Storage;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** Admin prodi dari DatabaseSeeder. */
     protected function admin(): User
     {
         return User::where('username', 'admin.prodi')->firstOrFail();
     }
 
-    /**
-     * Mahasiswa baru dengan data akademik lengkap (draft nilai semua MK = 80/A + KHS).
-     * Butuh Storage::fake('local') di tes pemanggil.
-     */
     protected function buatMahasiswa(string $nim = '1202229999', int $angkatan = 2022): Mahasiswa
     {
         $user = User::create(['username' => $nim, 'password_hash' => 'password123', 'role' => Role::Mahasiswa]);

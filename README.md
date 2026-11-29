@@ -173,7 +173,7 @@ File yang diunggah (KHS & bukti kegiatan) disimpan di `storage/app/private/` dan
 
 ## 7. Yang masih perlu dikerjakan
 
-- **Golden test** (`tests/Feature/GoldenTest.php`): isi angka hasil hitung manual Excel untuk 1–2 mahasiswa dummy.
+- **Pengujian otomatis** sudah mencakup 30 test case dokumen pengujian sistem: `tests/Feature/PengujianSistemTest.php` (black-box, nama tes = ID test case) dan `tests/Feature/GoldenTest.php` (HIT-01 Mahasiswa A). Jalankan `php artisan test --filter=PengujianSistemTest` untuk skenario black-box saja.
 - **`pemetaan_kompetensi`** (MK -> kompetensi + bobot) sudah terisi: 119 baris untuk 20 MK. Database yang dibuat sebelum 29 Nov 2026 (malam) perlu diperbarui sekali dengan `php artisan db:seed --class=PemetaanKompetensiSeeder`. Perintah ini hanya mengisi ulang tabel pemetaan dan tidak menyentuh data pengajuan.
 - Parameter beta = 0,6 dan ambang = 0,5 masih default; tetapkan bersama Kaprodi (tambah baris baru, lalu aktifkan).
 - Lihat juga `docs/SISA-PEKERJAAN.md` ("Masih terbuka").

@@ -1,8 +1,3 @@
-{{--
-    Daftar kegiatan non-akademik ($bagian = 'daftar') atau modal detail tiap kegiatan ($bagian = 'modal').
-    Modal di-include terpisah, di luar <details>, supaya tetap bisa dibuka walau bagian itu ditutup.
-    Variabel: $daftarKegiatan (KegiatanNonAkademik dengan kategori.rubrik, kompetensi, dokumen), $dokumenRoute, $bagian
---}}
 @php($daftarKegiatan = $daftarKegiatan->values())
 
 @if ($bagian === 'daftar')

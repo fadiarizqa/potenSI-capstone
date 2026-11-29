@@ -1,4 +1,3 @@
-{{-- Profil Karier · Langkah 2 (Figma: "Dashboard Mahasiswa - 2 · Opsi A (Tabel)") --}}
 <x-layouts.app title="Profil Karier Mahasiswa">
     @php($tabAktif = $peminatan->firstWhere('kode_peminatan', $peminatanTerpilih)?->kode_peminatan ?? $peminatan->first()?->kode_peminatan)
 

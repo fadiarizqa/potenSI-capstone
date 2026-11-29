@@ -17,7 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
         ]);
 
-        // Logged-in users who open /login or /registrasi go to their own dashboard.
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->role->homeRoute()));
         $middleware->redirectGuestsTo(fn () => route('login'));
     })

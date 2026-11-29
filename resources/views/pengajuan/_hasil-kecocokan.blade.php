@@ -1,9 +1,3 @@
-{{--
-    Hasil kecocokan yang tercatat untuk SATU pengajuan (dihitung saat verifikasi).
-    Dipakai di detail approval (Prodi) dan detail Status Verifikasi (mahasiswa).
-    Variabel: $pengajuan (dengan profilTalenta.hasilKecocokan.jobProfile, profilTalenta.parameter, jobProfile),
-              $linkProfil (opsional, tautan "Lihat profil talenta lengkap").
---}}
 @php
     $talenta = $pengajuan->profilTalenta;
     $tujuan = $pengajuan->kecocokanDipilih();

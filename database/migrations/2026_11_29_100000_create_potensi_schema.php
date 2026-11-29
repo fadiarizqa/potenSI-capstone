@@ -5,11 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Seluruh tabel domain PotenSI, sama persis dengan database/schema_potensi.sql
- * (acuan utama database). Tabel users ada di migration 0001_01_01_000000.
- * Kalau schema_potensi.sql berubah, ubah migration ini juga.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -29,8 +24,6 @@ return new class extends Migration
             $table->unique('email', 'uq_mahasiswa_email');
             $table->foreign('id_user', 'fk_mahasiswa_users')->references('id_user')->on('users')->cascadeOnDelete();
         });
-
-        /* ---------- Master data ---------- */
 
         Schema::create('peminatan', function (Blueprint $table) {
             $table->string('kode_peminatan', 10)->primary();
@@ -112,8 +105,6 @@ return new class extends Migration
             $table->string('keterangan', 255)->nullable();
         });
 
-        /* ---------- Pengajuan profil ---------- */
-
         Schema::create('pengajuan_profil', function (Blueprint $table) {
             $table->integer('id_pengajuan', true);
             $table->integer('id_user');
@@ -174,7 +165,7 @@ return new class extends Migration
             $table->enum('jenis_dokumen', ['KHS', 'BUKTI_KEGIATAN']);
             $table->string('nama_file', 255);
             $table->string('path_file', 255);
-            $table->decimal('ukuran_file', 6, 2); // satuan KB
+            $table->decimal('ukuran_file', 6, 2);
             $table->string('tipe_file', 10);
             $table->dateTime('tanggal_unggah')->useCurrent();
 
@@ -182,8 +173,6 @@ return new class extends Migration
             $table->foreign('id_pengajuan', 'fk_dokumen_pengajuan')->references('id_pengajuan')->on('pengajuan_profil')->cascadeOnDelete();
             $table->foreign('id_kegiatan', 'fk_dokumen_kegiatan')->references('id_kegiatan')->on('kegiatan_non_akademik')->cascadeOnDelete();
         });
-
-        /* ---------- Hasil perhitungan ---------- */
 
         Schema::create('profil_talenta', function (Blueprint $table) {
             $table->integer('id_profil', true);
@@ -225,7 +214,6 @@ return new class extends Migration
         $this->checkConstraints();
     }
 
-    /** CHECK constraint dari schema_potensi.sql (MySQL 8 / MariaDB 10.2+). */
     private function checkConstraints(): void
     {
         if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {

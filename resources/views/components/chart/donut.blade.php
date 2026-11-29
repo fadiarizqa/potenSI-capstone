@@ -1,8 +1,3 @@
-{{--
-    Donut beberapa segmen (mis. status data ajuan).
-    <x-chart.donut :segments="[['value' => 12, 'color' => '#012dfe'], ['value' => 2, 'color' => '#aa7408']]" />
-    Opsi: cap="butt" untuk segmen datar dengan pemisah tipis (mis. Sebaran peminatan).
---}}
 @props(['segments', 'size' => 144, 'stroke' => 16, 'track' => '#eef0f5', 'gap' => 4, 'cap' => 'round'])
 
 @php
@@ -10,7 +5,6 @@
     $keliling = 2 * M_PI * $r;
     $total = array_sum(array_column($segments, 'value'));
     $terisi = array_values(array_filter($segments, fn ($s) => $s['value'] > 0));
-    // Jarak antarsegmen hanya kalau segmennya lebih dari satu; ujung bulat butuh tambahan selebar stroke.
     $jarak = count($terisi) > 1 ? $gap + ($cap === 'round' ? $stroke : 0) : 0;
     $offset = 0;
 @endphp

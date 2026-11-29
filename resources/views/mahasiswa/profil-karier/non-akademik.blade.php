@@ -1,8 +1,6 @@
-{{-- Profil Karier · Langkah 3 (Figma: "Dashboard Mahasiswa - 3" dan "- 4") --}}
 <x-layouts.app title="Profil Karier Mahasiswa">
     @php
         $daftarLama = old('kegiatan');
-        // Saat pertama dibuka: satu blok kosong. Setelah validasi gagal: blok-blok yang tadi diisi.
         $blok = is_array($daftarLama) && $daftarLama !== [] ? $daftarLama : ['k1' => []];
         $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung');
     @endphp
@@ -29,7 +27,6 @@
             </div>
         @endif
 
-        {{-- Tabel bobot skor (dihitung ulang otomatis oleh JS saat kategori berubah) --}}
         <section class="card space-y-4">
             <h3 class="text-base font-medium text-ink">Perhitungan Bobot Skor yang Didapatkan</h3>
             <div class="overflow-hidden rounded-2xl border border-[#eee]">
@@ -57,7 +54,6 @@
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan data-rubrik='@json($rubrikPerKategori)'>
             @csrf
-            {{-- Selama masih ada pengajuan menunggu verifikasi, seluruh isian & tombol dinonaktifkan --}}
             <fieldset class="space-y-4" @disabled($menunggu)>
 
             <h3 class="text-base font-medium text-ink">Kegiatan yang ditambahkan</h3>
@@ -86,7 +82,6 @@
 
             </fieldset>
 
-            {{-- Cetakan blok kegiatan baru untuk tombol "Tambah kegiatan lain" --}}
             <template data-template-kegiatan>
                 @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => []] + $partial)
             </template>

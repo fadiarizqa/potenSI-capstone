@@ -1,4 +1,3 @@
-{{-- Badge status pengajuan (Figma: "Badge/Status Verifikasi"). Warna selalu disertai teks. null = "Belum Mengajukan". --}}
 @props(['status'])
 
 <span {{ $attributes->class([

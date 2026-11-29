@@ -7,7 +7,12 @@ Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai
 - [x] Lint PHP bersih, 29 route terdaftar, `view:cache` dan `npm run build` sukses.
 - [x] Smoke test di server sungguhan (`php artisan serve`, database `potensi`): login Prodi dan mahasiswa
       berhasil, dan semua halaman utama membalas 200.
-- [x] Tes untuk MySQL `potensi_test`: **48 tes lulus** (1 incomplete, lihat di bawah).
+- [x] Tes untuk MySQL `potensi_test`: **79 tes lulus, 1.124 assertion** (tidak ada yang incomplete).
+  - `tests/Feature/PengujianSistemTest.php`: 28 test case black-box dokumen "IV.4 Pengujian
+    Fungsionalitas Sistem", satu metode per ID (AUTH-01 … SEC-01), termasuk yang dulu manual
+    (AUTH-04, REG-02, KEG-03, APR-01, APR-02, DSH-03, DSH-04).
+  - `tests/Feature/GoldenTest.php`: HIT-01 Mahasiswa A (21 S_k, 15 kecocokan, 5 skor peminatan,
+    3 gap) + uji sensitivitas sertifikat AWS, angka dari hitungan manual IV.4.3, toleransi ±0,001.
   - `tests/Unit/PerhitunganTest.php`: rumus dengan angka hitung manual (batas per kategori,
     min(…/10, 1), S_MK + konversi indeks + MK belum diambil = 0, S_k dengan porsi akademik,
     contoh wajib PBO 85/WAD 82, w = F/ΣF, V, ambang terpenuhi vs kelayakan, peringkat seri,
@@ -30,8 +35,10 @@ Perbaikan yang ditemukan saat pengujian:
 
 ## Masih terbuka (butuh tim / Kaprodi, bukan kode)
 
-1. **Golden test Excel:** `tests/Feature/GoldenTest.php` masih incomplete. Isi dengan angka hitungan
-   manual Excel untuk 1–2 mahasiswa dummy.
+1. ~~Golden test Excel masih incomplete.~~ **Selesai:** diisi Mahasiswa A dari dokumen pengujian IV.4.3.
+   Dua angka dokumen berbeda 0,001 dari sistem karena pembulatan (masih dalam toleransi):
+   V_soft Cloud Computing Engineer (tepatnya 0,3375; dokumen 0,337, sistem 0,338) dan skor peminatan
+   SAG (dokumen 0,239; sistem 0,238 = rata-rata V yang sudah dibulatkan 3 desimal).
 2. ~~`pemetaan_kompetensi` masih kosong.~~ **Selesai:** sudah diisi 119 baris untuk 20 MK
    (`master_data_potensi.sql` dan `update_pemetaan_kompetensi.sql` → `PemetaanKompetensiSeeder`).
    Nilai MK ikut S_k = 0,5·S_MK + 0,5·N_k (rumus terbaru, lihat `docs/bobot_potensi.py`).

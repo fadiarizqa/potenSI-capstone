@@ -1,33 +1,18 @@
 <?php
 
-/*
-| Bobot & parameter PotenSI — salinan PHP dari docs/bobot_potensi.py. Ubah keduanya bersamaan.
-|
-| Satu-satunya lokasi angka bobot yang di-hardcode di aplikasi.
-| Saat aplikasi berjalan, perhitungan membaca tabel job_role_kompetensi, kategori_kegiatan,
-| dan parameter_perhitungan (is_active = 1) untuk beta & ambang_kelayakan. File ini dipakai
-| seeder & tes untuk memastikan isi database sama dengan dokumen master data.
-|
-| w_k = F_k / ΣF, dihitung terpisah untuk HARD_SKILL dan SOFT_SKILL.
-*/
-
 return [
     'beta' => 0.6,
     'ambang_kelayakan' => 0.5,
 
-    // S_k = porsi_akademik · S_MK_k + (1 − porsi_akademik) · N_k
     'porsi_akademik' => 0.5,
-    // Kompetensi terpenuhi jika S_k ≥ ambang_terpenuhi.
     'ambang_terpenuhi' => 0.5,
-    // Konversi indeks ke skala 0–1 bila nilai_angka kosong.
     'konversi_indeks' => ['A' => 1.0, 'AB' => 0.875, 'B' => 0.75, 'BC' => 0.625, 'C' => 0.5, 'D' => 0.25, 'E' => 0.0],
 
     'maks_tag_hard_skill' => 3,
     'maks_tag_soft_skill' => 3,
     'pembagi_skor_kegiatan' => 10,
 
-    // Dokumen: ukuran_file dalam KB.
-    'maks_ukuran_file_kb' => 5120,   // 5 MB
+    'maks_ukuran_file_kb' => 5120,
     'tipe_file_diizinkan' => ['pdf', 'jpg', 'jpeg', 'png'],
 
     'kategori_kegiatan' => [
@@ -102,7 +87,6 @@ return [
         15 => ['ERP', 'SCM/Logistic Officer'],
     ],
 
-    // id_job_profile => [jenis => [kode_kompetensi => F]]
     'frekuensi' => [
         1 => [
             'HARD_SKILL' => [
@@ -471,5 +455,4 @@ return [
             ],
         ],
     ],
-
 ];

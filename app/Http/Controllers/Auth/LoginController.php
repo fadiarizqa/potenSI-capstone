@@ -20,10 +20,6 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Log in with NIM (mahasiswa) or username (admin prodi) in a single field,
-     * then redirect to the dashboard that matches the account's role.
-     */
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -42,7 +38,6 @@ class LoginController extends Controller
             ]);
         }
 
-        // Username mahasiswa = NIM, jadi satu kolom username cukup untuk kedua role.
         if (! Auth::attempt(['username' => $login, 'password' => $credentials['password']])) {
             RateLimiter::hit($throttleKey);
 

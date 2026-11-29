@@ -1,4 +1,3 @@
-{{-- Resubmit pengajuan yang ditolak (Figma: "Resubmit Pengajuan", "- Edited") --}}
 <x-layouts.app title="Status Verifikasi">
     @php
         $peminatanTerpilih = old('kode_peminatan', $pengajuan->kode_peminatan);
@@ -32,7 +31,6 @@
             @csrf
 
             <div class="card space-y-4">
-                {{-- Profil & peminatan (bisa diubah) --}}
                 <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Profil &amp; peminatan <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
@@ -64,7 +62,6 @@
                     </div>
                 </details>
 
-                {{-- Data akademik (bisa diubah sesuai catatan Prodi) --}}
                 <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
@@ -77,7 +74,6 @@
                     </div>
                 </details>
 
-                {{-- Data non-akademik (ubah / hapus / tambah) --}}
                 <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Data non-akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />

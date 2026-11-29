@@ -1,4 +1,3 @@
-{{-- Status Verifikasi · detail pengajuan (Figma: "Detail data pengajuan - Terverifikasi / Menunggu Verifikasi / Ditolak") --}}
 <x-layouts.app title="Status Verifikasi">
     @php($ditolak = $pengajuan->status === \App\Enums\StatusPengajuan::Ditolak)
 
@@ -22,7 +21,6 @@
             </div>
         @endif
 
-        {{-- Hasil kecocokan pengajuan ini (tercatat sejak diverifikasi, juga untuk pengajuan lama) --}}
         @include('pengajuan._hasil-kecocokan')
 
         @include('pengajuan._detail', ['dokumenRoute' => 'mahasiswa.dokumen'])

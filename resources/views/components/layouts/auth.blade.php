@@ -13,7 +13,6 @@
 </head>
 <body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
     <div class="flex min-h-screen gap-6 p-4 lg:p-6">
-        {{-- Hero panel (kiri) --}}
         <aside class="relative hidden w-[46%] max-w-[680px] shrink-0 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a4bd8] via-[#0b1f5c] to-[#0b0b0f] p-10 text-white lg:flex">
             <div class="text-xl font-semibold tracking-tight">PotenSI</div>
 
@@ -50,7 +49,6 @@
             </div>
         </aside>
 
-        {{-- Form (kanan) --}}
         <main class="flex flex-1 items-center justify-center py-8">
             <div class="w-full {{ $width }}">
                 <p class="mb-8 text-xl font-semibold tracking-tight lg:hidden">PotenSI</p>

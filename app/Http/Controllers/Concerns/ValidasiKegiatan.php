@@ -15,16 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/**
- * Validasi + penyimpanan kegiatan non-akademik, dipakai submit Profil Karier dan resubmit.
- *
- * Form memakai 1 skill utama + skill pendukung per jenis. Semuanya disimpan sebagai tag
- * di kegiatan_kompetensi (ERD tidak membedakan utama/pendukung), maks. 3 per jenis
- * (config bobot_potensi.maks_tag_*), jadi pendukung maks. 2.
- */
 trait ValidasiKegiatan
 {
-    /** @return array{hard: int, soft: int} */
     protected function maksPendukung(): array
     {
         return [
@@ -33,7 +25,6 @@ trait ValidasiKegiatan
         ];
     }
 
-    /** Data form kegiatan untuk view: kategori + rubrik, daftar kompetensi, batas pendukung. @return array<string, mixed> */
     protected function dataFormKegiatan(): array
     {
         $kategori = KategoriKegiatan::terurut();
@@ -49,11 +40,6 @@ trait ValidasiKegiatan
         ];
     }
 
-    /**
-     * @param  list<int>  $idBolehDipertahankan  id kegiatan lama yang boleh dikirim ulang (resubmit);
-     *                                           kegiatan dengan id ini boleh tanpa file bukti baru.
-     * @return array<string, array<string, mixed>>
-     */
     protected function validasiKegiatan(Request $request, array $idBolehDipertahankan = []): array
     {
         $hard = Kompetensi::where('jenis', JenisKompetensi::HardSkill)->pluck('kode_kompetensi')->all();
@@ -75,7 +61,6 @@ trait ValidasiKegiatan
             'kegiatan.*.hard_pendukung.*' => ['string', Rule::in($hard)],
             'kegiatan.*.soft_pendukung' => ['nullable', 'array', 'max:'.$maks['soft']],
             'kegiatan.*.soft_pendukung.*' => ['string', Rule::in($soft)],
-            // Wajib untuk kegiatan baru; kegiatan lama boleh memakai file bukti yang sudah ada.
             'kegiatan.*.bukti' => ['required_without:kegiatan.*.id', 'nullable', ...Dokumen::aturanFile()],
         ], [
             'kegiatan.*.*.required' => 'Wajib diisi.',
@@ -93,9 +78,6 @@ trait ValidasiKegiatan
         $rubrik = DB::table('kategori_kegiatan_skor')->get(['kode_kategori', 'skor'])
             ->map(fn ($r) => "{$r->kode_kategori}:{$r->skor}")->all();
 
-        // Aturan per kegiatan (skill yang sama BOLEH dipakai di kegiatan lain):
-        // - skor harus salah satu level rubrik kategori yang dipilih
-        // - skill utama tidak boleh dipilih lagi sebagai pendukung, pendukung tidak boleh dobel
         $validator->after(function (Validator $v) use ($request, $rubrik) {
             foreach ((array) $request->input('kegiatan', []) as $key => $k) {
                 if (! is_array($k)) {
@@ -118,20 +100,12 @@ trait ValidasiKegiatan
         });
 
         if ($validator->fails()) {
-            // Catat ke storage/logs/laravel.log supaya mudah dilacak (tanpa isi file).
             logger()->info('Validasi kegiatan gagal', ['user' => $request->user()?->id_user, 'errors' => $validator->errors()->toArray()]);
         }
 
         return $validator->validate()['kegiatan'] ?? [];
     }
 
-    /**
-     * Buat atau perbarui satu kegiatan + tag kompetensi + dokumen bukti.
-     *
-     * @param  array<string, mixed>  $k  input yang sudah valid
-     * @param  list<string>  $fileBaru  path file baru (untuk dibersihkan kalau transaksi gagal)
-     * @param  list<string>  $fileLama  path file lama yang dihapus setelah berhasil
-     */
     protected function simpanKegiatan(PengajuanProfil $pengajuan, array $k, array &$fileBaru, array &$fileLama): KegiatanNonAkademik
     {
         $kolom = [
@@ -168,12 +142,6 @@ trait ValidasiKegiatan
         return $kegiatan;
     }
 
-    /**
-     * Nilai awal form untuk kegiatan yang sudah ada. Tag pertama tiap jenis ditampilkan
-     * sebagai skill utama, sisanya pendukung.
-     *
-     * @return array<string, mixed>
-     */
     protected function isianKegiatan(KegiatanNonAkademik $k): array
     {
         $hard = $k->getHardSkills()->pluck('kode_kompetensi')->all();

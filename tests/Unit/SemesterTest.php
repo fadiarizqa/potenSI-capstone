@@ -9,9 +9,6 @@ use Tests\TestCase;
 
 class SemesterTest extends TestCase
 {
-    /**
-     * @return array<string, array{int, string, int}>
-     */
     public static function semesterProvider(): array
     {
         return [

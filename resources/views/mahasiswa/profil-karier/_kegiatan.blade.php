@@ -1,21 +1,13 @@
-{{--
-    Satu blok kegiatan (Figma: "Kegiatan 1 (tersimpan)" untuk ringkasan, "Kegiatan 2 (sedang diisi)" untuk editor).
-    Variabel: $key (kunci unik / "__KEY__" di template), $data (nilai lama), $kategori (dengan rubrik), $rubrikPerKategori,
-    $hardSkill, $softSkill (Kompetensi), $maksPendukung (['hard' => n, 'soft' => n])
-    Opsional (resubmit): $data['id'] = id kegiatan lama, $buktiLama = ['nama' => ..., 'ukuran' => ...], $tombolSelesai = true
-    Nomor "Kegiatan n", ringkasan, buka/tutup, dan hapus diatur JS (resources/js/app.js → "Kegiatan non-akademik").
---}}
 @php
     $n = "kegiatan[$key]";
     $e = fn (string $f) => "kegiatan.$key.$f";
     $v = fn (string $f) => $data[$f] ?? null;
     $adaError = $errors->has("kegiatan.$key.*");
-    $buktiLama ??= null; // file bukti yang sudah tersimpan (kegiatan lama saat resubmit)
+    $buktiLama ??= null;
     $tombolSelesai ??= false;
 @endphp
 
 <div data-kegiatan data-key="{{ $key }}" @if ($adaError) data-ada-error @endif>
-    {{-- Ringkasan (tampil saat blok ditutup) --}}
     <div data-ringkasan class="hidden items-center gap-3 rounded-xl border border-[#eee] bg-white px-4 py-3.5">
         <span data-nomor class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand"></span>
         <div class="min-w-0 flex-1">
@@ -26,7 +18,6 @@
         <button type="button" data-hapus-kegiatan aria-label="Hapus kegiatan" class="rounded-md p-0.5 hover:bg-red-50"><x-icon name="trash" size="24" /></button>
     </div>
 
-    {{-- Editor --}}
     <fieldset data-editor class="space-y-5 rounded-2xl border-[1.5px] border-brand bg-white p-5">
         <legend class="sr-only">Data kegiatan</legend>
         @if ($v('id')) <input type="hidden" name="{{ $n }}[id]" value="{{ $v('id') }}"> @endif
@@ -56,7 +47,6 @@
         <div>
             @php($rubrik = $rubrikPerKategori[$v('kategori')] ?? collect())
             <label for="k-{{ $key }}-skor" class="field-label">Tingkat/capaian kegiatan</label>
-            {{-- Opsinya diisi ulang oleh JS saat kategori berubah (rubrik dari tabel kategori_kegiatan_skor) --}}
             <select id="k-{{ $key }}-skor" name="{{ $n }}[skor]" data-field="skor" required class="field-input" @disabled($rubrik->isEmpty()) @error($e('skor')) aria-invalid="true" @enderror>
                 <option value="" @selected(! $v('skor'))>{{ $rubrik->isEmpty() ? 'Pilih kategori dulu' : 'Pilih tingkat/capaian' }}</option>
                 @foreach ($rubrik as $r)
@@ -126,7 +116,6 @@
             ])
         </div>
 
-        {{-- Bukti: area unggah, berganti jadi kartu file setelah dipilih --}}
         <div data-bukti @if ($buktiLama) data-bukti-lama @endif>
             <span class="field-label">Bukti kegiatan</span>
             <label for="k-{{ $key }}-bukti" data-bukti-kosong
