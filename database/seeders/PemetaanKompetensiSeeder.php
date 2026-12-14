@@ -4,19 +4,15 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
+/**
+ * Mengisi ulang pemetaan_kompetensi (131 baris, Master Data v1.3 bagian 7). Aman diulang.
+ * database/update_pemetaan_kompetensi.sql adalah versi lama (119 baris) dan tidak dipakai lagi.
+ */
 class PemetaanKompetensiSeeder extends Seeder
 {
     public function run(): void
     {
-        $path = database_path('update_pemetaan_kompetensi.sql');
-        if (! is_file($path)) {
-            throw new RuntimeException("File pemetaan kompetensi tidak ditemukan: {$path}");
-        }
-
-        $sql = preg_replace('/^\s*(USE\s+\w+|START\s+TRANSACTION|COMMIT)\s*;\s*$/mi', '', file_get_contents($path));
-
-        DB::transaction(fn () => DB::unprepared($sql));
+        DB::transaction(fn () => MasterDataV13Seeder::isiPemetaan());
     }
 }

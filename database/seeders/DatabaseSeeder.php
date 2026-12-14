@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(MasterDataSeeder::class);
+        $this->call([MasterDataSeeder::class, MasterDataV13Seeder::class]);
 
         User::updateOrCreate(['username' => 'admin.prodi'], [
             'role' => Role::AdminProdi,

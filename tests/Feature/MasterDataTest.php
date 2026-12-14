@@ -6,6 +6,7 @@ use App\Models\KategoriKegiatan;
 use App\Models\ParameterPerhitungan;
 use App\Models\ProfilTalenta;
 use App\Support\Perhitungan;
+use Database\Seeders\MasterDataV13Seeder;
 use Database\Seeders\PemetaanKompetensiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,9 +62,9 @@ class MasterDataTest extends TestCase
         $this->assertSame(0, $yatim);
     }
 
-    public function test_pemetaan_kompetensi_119_baris_untuk_20_mk(): void
+    public function test_pemetaan_kompetensi_131_baris_untuk_20_mk(): void
     {
-        $this->assertSame(119, DB::table('pemetaan_kompetensi')->count());
+        $this->assertSame(131, DB::table('pemetaan_kompetensi')->count());
         $this->assertSame(20, DB::table('pemetaan_kompetensi')->distinct()->count('kode_mk'));
 
         $mkTanpaPemetaan = DB::table('mata_kuliah')
@@ -85,16 +86,57 @@ class MasterDataTest extends TestCase
         $this->assertSame(0, $mkYatim);
     }
 
-    public function test_bobot_pemetaan_hs_utama_1_pendukung_0_5_ss_0_5(): void
+    public function test_bobot_pemetaan_sesuai_kategori_utama_1_pendukung_0_5_soft_0_5(): void
     {
         $baris = DB::table('pemetaan_kompetensi')
             ->join('kompetensi', 'kompetensi.kode_kompetensi', '=', 'pemetaan_kompetensi.kode_kompetensi')
-            ->get(['pemetaan_kompetensi.kode_mk', 'pemetaan_kompetensi.kode_kompetensi', 'jenis', 'bobot']);
+            ->get(['pemetaan_kompetensi.kode_mk', 'pemetaan_kompetensi.kode_kompetensi', 'jenis', 'kategori', 'bobot']);
 
+        $f = ['UTAMA' => 1.0, 'PENDUKUNG' => 0.5, 'SOFT' => 0.5];
         foreach ($baris as $b) {
-            $izin = $b->jenis === Perhitungan::HARD_SKILL ? [1.0, 0.5] : [0.5];
-            $this->assertContains((float) $b->bobot, $izin, "{$b->kode_mk} {$b->kode_kompetensi}");
+            $this->assertSame($f[$b->kategori], (float) $b->bobot, "{$b->kode_mk} {$b->kode_kompetensi}");
+            $this->assertSame($b->kategori === 'SOFT', $b->jenis === Perhitungan::SOFT_SKILL, "{$b->kode_mk} {$b->kode_kompetensi} kategori vs jenis");
         }
+    }
+
+    public function test_master_data_sama_dengan_seed_json_v13(): void
+    {
+        $seed = MasterDataV13Seeder::seed();
+
+        $this->assertSame(
+            collect($seed['job_role'])->map(fn ($j) => [$j['kode'], $j['peminatan'], $j['nama']])->all(),
+            DB::table('job_profile')->orderBy('id_job_profile')->get()->map(fn ($j) => [$j->kode_job_profile, $j->kode_peminatan, $j->nama_job_profile])->all(),
+        );
+        foreach (MasterDataV13Seeder::KODE_MK as $singkat => $kode) {
+            $this->assertSame($kode, DB::table('mata_kuliah')->where('kode_singkat', $singkat)->value('kode_mk'), $singkat);
+        }
+        $this->assertSame('Enterprise Intelligent and Systems Development', DB::table('peminatan')->where('kode_peminatan', 'EISD')->value('nama_peminatan'));
+        $this->assertSame(4, (int) DB::table('mata_kuliah')->where('kode_singkat', 'MK-ALPRO')->value('sks'));
+
+        $idJob = DB::table('job_profile')->pluck('id_job_profile', 'kode_job_profile');
+        $jrk = DB::table('job_role_kompetensi')->get()->mapWithKeys(fn ($r) => ["{$r->id_job_profile}|{$r->kode_kompetensi}" => [(int) $r->frekuensi, (float) $r->bobot]]);
+        $this->assertCount(302, $jrk);
+        foreach ($seed['job_role_kompetensi'] as $r) {
+            $this->assertSame([$r['frekuensi'], (float) $r['bobot']], $jrk[$idJob[$r['job_role']].'|'.$r['kompetensi']] ?? null, "{$r['job_role']} {$r['kompetensi']}");
+        }
+
+        $this->assertSame(45, DB::table('lowongan_referensi')->count());
+        $this->assertSame(array_sum(array_map(fn ($l) => count($l['kode']), $seed['lowongan'])), DB::table('lowongan_kompetensi')->count());
+        $this->assertSame(['AGREGATOR' => 9, 'PLATFORM' => 12, 'RESMI' => 24],
+            DB::table('lowongan_referensi')->selectRaw('jenis_sumber, count(*) as n')->groupBy('jenis_sumber')->pluck('n', 'jenis_sumber')->map(fn ($n) => (int) $n)->sortKeys()->all());
+    }
+
+    public function test_seeder_v13_aman_diulang(): void
+    {
+        $ambil = fn () => [
+            DB::table('job_role_kompetensi')->count(), DB::table('pemetaan_kompetensi')->count(),
+            DB::table('lowongan_referensi')->count(), DB::table('parameter_perhitungan')->count(), ParameterPerhitungan::aktif()->id_parameter,
+        ];
+        $awal = $ambil();
+
+        $this->seed(MasterDataV13Seeder::class);
+
+        $this->assertSame($awal, $ambil());
     }
 
     public function test_seeder_pemetaan_aman_diulang_dan_sama_dengan_master_data(): void
@@ -136,12 +178,20 @@ class MasterDataTest extends TestCase
         }
     }
 
-    public function test_tepat_satu_parameter_aktif_dengan_nilai_default(): void
+    public function test_tepat_satu_parameter_aktif_dengan_nilai_v13(): void
     {
         $aktif = ParameterPerhitungan::aktif();
 
-        $this->assertEqualsWithDelta(config('bobot_potensi.beta'), $aktif->beta, 1e-9);
-        $this->assertEqualsWithDelta(config('bobot_potensi.ambang_kelayakan'), $aktif->ambang_kelayakan, 1e-9);
+        foreach (['alpha', 'beta', 'ambang_kelayakan', 'ambang_kuat', 'ambang_terpenuhi'] as $kolom) {
+            $this->assertEqualsWithDelta(config("bobot_potensi.{$kolom}"), $aktif->{$kolom}, 1e-9, $kolom);
+        }
+        $this->assertSame(config('bobot_potensi.pembagi_skor_kegiatan'), $aktif->pembagi_t);
+        $this->assertSame(config('bobot_potensi.f_tag'), $aktif->fTag());
+        $this->assertSame(MasterDataV13Seeder::KETERANGAN_PARAMETER, $aktif->keterangan);
+
+        $lama = ParameterPerhitungan::findOrFail(1);
+        $this->assertFalse($lama->is_active, 'parameter lama tetap ada untuk jejak');
+        $this->assertEqualsWithDelta(0.5, $lama->alpha, 1e-9);
     }
 
     public function test_mengaktifkan_parameter_baru_menonaktifkan_yang_lama(): void
@@ -152,7 +202,7 @@ class MasterDataTest extends TestCase
         $this->assertSame($baru->id_parameter, ParameterPerhitungan::aktif()->id_parameter);
         $this->assertSame(1, ParameterPerhitungan::where('is_active', true)->count());
 
-        $lama = ParameterPerhitungan::findOrFail(1);
+        $lama = ParameterPerhitungan::where('id_parameter', '!=', $baru->id_parameter)->firstOrFail();
         $lama->aktifkan();
         $baru->aktifkan();
         $this->assertSame($baru->id_parameter, ParameterPerhitungan::aktif()->id_parameter);
