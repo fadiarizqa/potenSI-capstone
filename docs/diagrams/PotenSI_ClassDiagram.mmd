@@ -1,0 +1,232 @@
+classDiagram
+    direction LR
+
+    %% ===== Akses & pengajuan =====
+    class User {
+        -int idUser
+        -String email
+        -String passwordHash
+        -Role role
+        -boolean isActive
+        +login(email, password) boolean
+        +logout() void
+    }
+    class Mahasiswa {
+        -int idMahasiswa
+        -String nim
+        -String namaLengkap
+        -int angkatan
+        +ajukanProfil() PengajuanProfil
+        +lihatHasilTerakhir() ProfilTalenta
+    }
+    class PengajuanProfil {
+        -int idPengajuan
+        -int nomorPengajuan
+        -StatusPengajuan status
+        -DateTime diajukanPada
+        -DateTime diverifikasiPada
+        -String catatanProdi
+        +tambahNilai(mk, huruf, sudahDiambil) void
+        +tambahKegiatan(k) void
+        +unggahDokumen(d) void
+        +ajukan() void
+        +verifikasi(prodi, catatan) void
+        +tolak(prodi, catatan) void
+    }
+    class Dokumen {
+        -int idDokumen
+        -JenisDokumen jenis
+        -String namaFile
+        -String pathFile
+        -int ukuranFileKb
+        -String mimeType
+        +validateSize() boolean
+    }
+
+    %% ===== Master data =====
+    class Peminatan {
+        -String kodePeminatan
+        -String nama
+        -String deskripsi
+    }
+    class JobProfile {
+        -int idJobProfile
+        -String kodeJobProfile
+        -String nama
+        -boolean isActive
+        +kebutuhan(jenis) List~KebutuhanKompetensi~
+    }
+    class MataKuliah {
+        -String kodeMk
+        -String kodeKurikulum
+        -String nama
+        -int sks
+        -int semester
+    }
+    class SkalaNilai {
+        -String huruf
+        -decimal indeks
+        +keNilai01() decimal
+    }
+    class Kompetensi {
+        -String kodeKompetensi
+        -String nama
+        -JenisKompetensi jenis
+        -String acuan
+    }
+    class PemetaanKompetensi {
+        -KategoriPemetaan kategori
+        -decimal bobot
+    }
+    class KebutuhanKompetensi {
+        -int frekuensi
+        -decimal bobot
+        +hitungBobot(totalF) decimal
+    }
+    class LowonganReferensi {
+        -int idLowongan
+        -String posisi
+        -Date tanggalDiambil
+        -String linkSumber
+        -JenisSumber jenisSumber
+    }
+    class KategoriKegiatan {
+        -String kodeKategori
+        -String nama
+        -int urutan
+        -int skorMaks
+        -int batasPerKompetensi
+        -String rubrik
+    }
+    class ParameterPerhitungan {
+        -int idParameter
+        -decimal alpha
+        -decimal beta
+        -decimal ambangKelayakan
+        -decimal ambangKuat
+        -decimal ambangTerpenuhi
+        -int pembagiT
+        -decimal fTagPendukung
+        -boolean isActive
+        +aktif()$ ParameterPerhitungan
+    }
+
+    %% ===== Input mahasiswa =====
+    class NilaiMataKuliah {
+        -String nilaiHuruf
+        -boolean sudahDiambil
+    }
+    class KegiatanNonAkademik {
+        -int idKegiatan
+        -String namaKegiatan
+        -String penyelenggara
+        -Date tanggalMulai
+        -Date tanggalSelesai
+        -int jumlahJam
+        -String capaian
+        -boolean relevan
+        -int skor
+        -StatusVerifikasi statusVerifikasi
+        +validasiTag() boolean
+        +tentukanSkor(rubrik) int
+    }
+    class TagKegiatan {
+        -PeranTag peran
+        -boolean disetujui
+        +faktorTag() decimal
+    }
+
+    %% ===== Hasil =====
+    class ProfilTalenta {
+        -int idProfil
+        -DateTime dihitungPada
+    }
+    class SkorKompetensi {
+        -decimal skorAkademik
+        -decimal skorKegiatan
+        -decimal skorGabungan
+        -StatusKompetensi status
+    }
+    class HasilKecocokan {
+        -int idHasil
+        -decimal vHard
+        -decimal vSoft
+        -decimal v
+        -boolean layak
+        -int kompetensiTerpenuhi
+        -int jumlahKompetensi
+        -int peringkat
+    }
+    class GapPrioritas {
+        -decimal gap
+        -int urutan
+    }
+    class SkorPeminatan {
+        -decimal skor
+        -decimal rataRataV
+        -int peringkat
+    }
+
+    %% ===== Service =====
+    class PerhitunganService {
+        <<service>>
+        +hitungProfil(pengajuan) ProfilTalenta
+        -hitungSkorAkademik(nilai, kompetensi) decimal
+        -hitungSkorKegiatan(kegiatan, kompetensi) decimal
+        -gabungkanSkor(aK, nK, alpha) decimal
+        -tentukanStatus(sK) StatusKompetensi
+        -hitungV(job, skor, beta) HasilKecocokan
+        -hitungGap(job, skor) List~GapPrioritas~
+        -hitungSkorPeminatan(hasil) List~SkorPeminatan~
+    }
+    class BobotService {
+        <<service>>
+        +hitungBobot(job, jenis) Map~Kompetensi, decimal~
+        +validasiTotalBobot(job) boolean
+    }
+
+    %% ===== Enum =====
+    class Role { <<enumeration>> MAHASISWA PRODI }
+    class StatusPengajuan { <<enumeration>> DRAFT DIAJUKAN DIVERIFIKASI DITOLAK }
+    class StatusVerifikasi { <<enumeration>> MENUNGGU DIVERIFIKASI DITOLAK }
+    class JenisDokumen { <<enumeration>> KHS BUKTI_KEGIATAN }
+    class JenisKompetensi { <<enumeration>> HARD SOFT }
+    class KategoriPemetaan { <<enumeration>> UTAMA PENDUKUNG SOFT }
+    class PeranTag { <<enumeration>> UTAMA PENDUKUNG }
+    class StatusKompetensi { <<enumeration>> KUAT TERPENUHI BELUM }
+    class JenisSumber { <<enumeration>> RESMI PLATFORM AGREGATOR }
+
+    %% ===== Relasi =====
+    User "1" -- "0..1" Mahasiswa : profil akun
+    User "1" -- "0..*" PengajuanProfil : mengajukan
+    Mahasiswa "0..*" --> "0..1" Peminatan : diambil
+    PengajuanProfil "1" *-- "0..*" NilaiMataKuliah
+    PengajuanProfil "1" *-- "0..*" KegiatanNonAkademik
+    PengajuanProfil "1" *-- "0..*" Dokumen
+    KegiatanNonAkademik "1" *-- "1..6" TagKegiatan
+    KegiatanNonAkademik "0..1" -- "1" Dokumen : bukti
+    KegiatanNonAkademik "0..*" --> "1" KategoriKegiatan
+    TagKegiatan "0..*" --> "1" Kompetensi
+    NilaiMataKuliah "0..*" --> "1" MataKuliah
+    NilaiMataKuliah "0..*" --> "0..1" SkalaNilai
+    Peminatan "1" o-- "3" JobProfile
+    Peminatan "1" o-- "3..5" MataKuliah
+    MataKuliah "1" -- "1..*" PemetaanKompetensi
+    PemetaanKompetensi "0..*" --> "1" Kompetensi
+    JobProfile "1" *-- "1..*" KebutuhanKompetensi
+    KebutuhanKompetensi "0..*" --> "1" Kompetensi
+    JobProfile "1" o-- "3" LowonganReferensi : sumber bobot
+    PengajuanProfil "1" -- "0..1" ProfilTalenta : menghasilkan
+    ProfilTalenta "0..*" --> "1" ParameterPerhitungan : memakai
+    ProfilTalenta "1" *-- "1..*" SkorKompetensi
+    ProfilTalenta "1" *-- "15" HasilKecocokan
+    ProfilTalenta "1" *-- "5" SkorPeminatan
+    SkorKompetensi "0..*" --> "1" Kompetensi
+    HasilKecocokan "0..*" --> "1" JobProfile
+    HasilKecocokan "1" *-- "0..6" GapPrioritas
+    GapPrioritas "0..*" --> "1" Kompetensi
+    SkorPeminatan "0..*" --> "1" Peminatan
+    PerhitunganService ..> ParameterPerhitungan : membaca
+    PerhitunganService ..> BobotService : memakai
+    PerhitunganService ..> ProfilTalenta : membuat
+    BobotService ..> KebutuhanKompetensi : membaca F

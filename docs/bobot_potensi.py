@@ -1,549 +1,520 @@
 """
-Konstanta bobot PotenSI (hardcode).
+bobot_potensi.py — Perhitungan kecocokan talenta PotenSI.
 
-Sumber: "Master Data PotenSI — Kompetensi & Bobot Job Role Seluruh Peminatan"
-(29 Nov 2026). Isinya sama dengan master_data_potensi.sql:
-  - key job role = job_profile.id_job_profile (1–15)
-  - kode kompetensi = kompetensi.kode_kompetensi
-  - key kategori = kategori_kegiatan.kode_kategori
+Mengikuti Dokumen Master Data PotenSI v1.3 (15 Des 2026), Bagian 4 dan 9:
 
-Yang di-hardcode adalah frekuensi F (bilangan bulat, persis dari dokumen).
-Bobot w dihitung dari F: w_k = F_k / ΣF, terpisah untuk HARD_SKILL dan SOFT_SKILL.
-Komentar "w" di tiap baris adalah nilai di dokumen (3 desimal) untuk dicocokkan.
+    w_k   = F_k / ΣF                                   (4.1, per jenis hard/soft)
+    A_k   = [Σ indeks·SKS·f_m / Σ SKS·f_m] / 4          (4.3, hanya MK sudah_diambil)
+    N_k   = min( Σ_c min(Σ skor·f_tag, batas_c) / T , 1 )  (4.4, hanya kegiatan diverifikasi)
+    S_k   = α·A_k + (1−α)·N_k ; S_k = N_k bila A_k tidak tersedia   (4.5)
+    V     = β·Σ_HS w·S + (1−β)·Σ_SS w·S ;  layak bila V ≥ ambang     (4.6)
+    gap_k = w_k (1 − S_k)                                            (4.6)
+    skor_peminatan = max V job role, seri dipecah rata-rata V        (4.7)
 
-Rumus:
-    n_m     = nilai_angka / 100 (atau KONVERSI_INDEKS[indeks]); sudah_diambil = 0 → n_m = 0
-    S_MK_k  = Σ_m (b_mk · n_m) / Σ_m b_mk     (m = MK di pengajuan yang dipetakan ke k)
-    S_k     = PORSI_AKADEMIK · S_MK_k + (1 − PORSI_AKADEMIK) · N_k   (ada MK untuk k)
-    S_k     = N_k                                                     (tidak ada MK untuk k)
-    terpenuhi jika S_k ≥ AMBANG_TERPENUHI
-    V_hard = Σ w_k · S_k        (k ∈ hard skill job role)
-    V_soft = Σ w_k · S_k        (k ∈ soft skill job role)
-    V      = BETA · V_hard + (1 − BETA) · V_soft
-    gap_k  = w_k · (1 − S_k)
-    layak  jika V ≥ AMBANG_KELAYAKAN
-    skor_peminatan = rata-rata V dari 3 job role di peminatan itu
-Skor kegiatan per kompetensi:
-    Σskor_k = Σ per kategori  min(Σ skor kegiatan kategori itu yang ditag k, batas)
-    N_k     = min(Σskor_k / PEMBAGI_SKOR_KEGIATAN, 1)
+Parameter yang sudah disahkan Kaprodi: β = 0,6 dan ambang kelayakan 0,5.
+α = 0,6 ditetapkan mengikuti β (batasan B-7).
 
-Saat aplikasi berjalan, BETA dan AMBANG_KELAYAKAN diambil dari baris
-parameter_perhitungan yang is_active = 1, dan id_parameter-nya disimpan di
-profil_talenta. Nilai di file ini sama dengan baris awal tabel tersebut.
-
-JANGAN mengubah angka di file ini tanpa memperbarui dokumen master data.
+Modul ini murni (tanpa akses basis data). Lapisan service/repository mengisi
+dataclass di bawah dari tabel, lalu memanggil `hitung_profil()`.
 """
 
-# ---------------------------------------------------------------------------
-# Parameter perhitungan
-# ---------------------------------------------------------------------------
-# BETA = 0,6
-#   Porsi hard skill pada 19 lowongan entry-level EISD/EDM:
-#   ΣF HS / (ΣF HS + ΣF SS) = 143 / 245 = 0,584 (median per job role 0,598).
-#   Sejalan dengan core:secondary factor 60:40 pada Profile Matching (Kusrini, 2007).
-#   SAG/EIM/ERP (0,63–0,81) tidak dipakai karena ΣF HS-nya membengkak.
-# AMBANG_KELAYAKAN = 0,5
-#   TalentWorks (2018), >6.000 lamaran di 118 industri: peluang interview naik
-#   mulai ±40% kecocokan syarat, dan memenuhi 50% sama baiknya dengan 90%.
-BETA = 0.6
-AMBANG_KELAYAKAN = 0.5
+from __future__ import annotations
 
-# Porsi nilai MK vs kegiatan dalam S_k: bobot sama (Dawes, 1979); nilai akademik
-#   prediktor sedang kinerja kerja (r = 0,21, Van Iddekinge dkk., 2024); magang
-#   faktor paling berpengaruh bagi pemberi kerja (NACE Job Outlook).
-PORSI_AKADEMIK = 0.5
-# Kompetensi terpenuhi jika S_k >= 0,5 (setara nilai C "Cukup" di Pedoman Akademik Telkom).
-AMBANG_TERPENUHI = 0.5
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Iterable, Literal, Mapping, Optional
 
-# Konversi indeks ke skala 0–1 bila nilai_angka kosong (harkat Telkom / 4).
-KONVERSI_INDEKS = {"A": 1.0, "AB": 0.875, "B": 0.75, "BC": 0.625, "C": 0.5, "D": 0.25, "E": 0.0}
-
-MAKS_TAG_HARD_SKILL = 3   # per kegiatan
-MAKS_TAG_SOFT_SKILL = 3   # per kegiatan
-PEMBAGI_SKOR_KEGIATAN = 10
-
-# Dokumen: ukuran_file dalam KB.
-MAKS_UKURAN_FILE_KB = 5120   # 5 MB
-TIPE_FILE_DIIZINKAN = ("pdf", "jpg", "jpeg", "png")
-
-HARD_SKILL = "HARD_SKILL"
-SOFT_SKILL = "SOFT_SKILL"
+Jenis = Literal["hard", "soft"]
+PeranTag = Literal["utama", "pendukung"]
+KategoriPemetaan = Literal["utama", "pendukung", "soft"]
+StatusKompetensi = Literal["kuat", "terpenuhi", "belum"]
 
 # ---------------------------------------------------------------------------
-# Kategori kegiatan (kode_kategori -> nama, urutan, skor maks, batas per kompetensi, rubrik)
+# Parameter dan konstanta (Bagian 4.2, 9.1, 9.2)
 # ---------------------------------------------------------------------------
-KATEGORI_KEGIATAN = {
-    "MAGANG": {
-        "nama": "Magang",
-        "urutan": 1,
-        "skor_maks": 5,
-        "batas_per_kompetensi": 10,
-        "rubrik": {
-            5: "≥ 3 bulan dan relevan",
-            4: "< 3 bulan dan relevan",
-        },
-    },
-    "SERTIFIKAT": {
-        "nama": "Sertifikasi",
-        "urutan": 2,
-        "skor_maks": 4,
-        "batas_per_kompetensi": 8,
-        "rubrik": {
-            4: "Profesional (misalnya AWS SAA, CISA, ISTQB CTFL)",
-            3: "Fundamental (misalnya AWS CCP)",
-            2: "Sertifikat course",
-        },
-    },
-    "LOMBA": {
-        "nama": "Lomba",
-        "urutan": 3,
-        "skor_maks": 3,
-        "batas_per_kompetensi": 6,
-        "rubrik": {
-            3: "Juara nasional/internasional",
-            2: "Juara regional atau finalis nasional",
-            1: "Peserta",
-        },
-    },
-    "PELATIHAN": {
-        "nama": "Pelatihan/bootcamp",
-        "urutan": 4,
-        "skor_maks": 2,
-        "batas_per_kompetensi": 4,
-        "rubrik": {
-            2: "≥ 40 jam dengan proyek/ujian",
-            1: "< 40 jam",
-        },
-    },
-    "SEMINAR": {
-        "nama": "Seminar/webinar",
-        "urutan": 5,
-        "skor_maks": 1,
-        "batas_per_kompetensi": 2,
-        "rubrik": {
-            1: "1 per kegiatan",
-        },
-    },
+
+SKALA_NILAI: dict[str, float] = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
+INDEKS_MAKS = 4.0
+
+
+@dataclass(frozen=True)
+class KategoriKegiatan:
+    kode: str
+    urutan: int
+    skor_maks: int
+    batas_per_kompetensi: int
+
+
+KATEGORI_KEGIATAN: dict[str, KategoriKegiatan] = {
+    k.kode: k
+    for k in (
+        KategoriKegiatan("MAGANG", 1, 5, 10),
+        KategoriKegiatan("SERTIFIKAT", 2, 4, 8),
+        KategoriKegiatan("LOMBA", 3, 3, 6),
+        KategoriKegiatan("PELATIHAN", 4, 2, 4),
+        KategoriKegiatan("SEMINAR", 5, 1, 2),
+    )
 }
+SKOR_MAGANG_TIDAK_RELEVAN = 2
+
+
+@dataclass(frozen=True)
+class Parameter:
+    """Satu baris aktif tabel parameter_perhitungan."""
+
+    alpha: float = 0.6               # porsi akademik dalam S_k
+    beta: float = 0.6                # porsi hard skill dalam V (disahkan Kaprodi)
+    ambang_kelayakan: float = 0.5    # V ≥ ambang → layak (disahkan Kaprodi)
+    ambang_kuat: float = 0.75
+    ambang_terpenuhi: float = 0.5
+    pembagi_t: float = 10.0          # batas kategori tertinggi (MAGANG)
+    f_tag_utama: float = 1.0
+    f_tag_pendukung: float = 0.5
+    gap_maks_per_jenis: int = 3
+
+    def __post_init__(self) -> None:
+        for nama in ("alpha", "beta", "ambang_kelayakan", "ambang_kuat", "ambang_terpenuhi"):
+            nilai = getattr(self, nama)
+            if not 0.0 <= nilai <= 1.0:
+                raise ValueError(f"{nama} harus 0–1, didapat {nilai}")
+        if self.ambang_terpenuhi > self.ambang_kuat:
+            raise ValueError("ambang_terpenuhi tidak boleh lebih besar dari ambang_kuat")
+        if self.pembagi_t <= 0:
+            raise ValueError("pembagi_t harus > 0")
+
+    def f_tag(self, peran: PeranTag) -> float:
+        return self.f_tag_utama if peran == "utama" else self.f_tag_pendukung
+
+
+PARAMETER_DEFAULT = Parameter()
 
 # ---------------------------------------------------------------------------
-# Job profile (id_job_profile -> (kode_peminatan, nama_job_profile))
+# Struktur data masukan
 # ---------------------------------------------------------------------------
-JOB_PROFILE = {
-    1: ("EISD", "Software Engineer"),
-    2: ("EISD", "IT Project Manager / Technical Program Manager"),
-    3: ("EISD", "Product Designer"),
-    4: ("EDM", "Data Analyst"),
-    5: ("EDM", "Data Architect"),
-    6: ("EDM", "Data Engineer"),
-    7: ("SAG", "IT Governance"),
-    8: ("SAG", "Enterprise Architect"),
-    9: ("SAG", "IT Auditor"),
-    10: ("EIM", "Network Engineer"),
-    11: ("EIM", "Cybersecurity Engineer"),
-    12: ("EIM", "Cloud Computing Engineer"),
-    13: ("ERP", "Functional Consultant"),
-    14: ("ERP", "Technical Consultant"),
-    15: ("ERP", "SCM/Logistic Officer"),
-}
+
+
+def jenis_kompetensi(kode: str) -> Jenis:
+    """Prefix HS- atau SS- menentukan jenis (Master Data Bagian 2)."""
+    if kode.startswith("HS-"):
+        return "hard"
+    if kode.startswith("SS-"):
+        return "soft"
+    raise ValueError(f"Kode kompetensi tidak dikenal: {kode}")
+
+
+@dataclass(frozen=True)
+class PemetaanMK:
+    """Satu baris pemetaan_kompetensi."""
+
+    kode_mk: str
+    kode_kompetensi: str
+    kategori: KategoriPemetaan
+    f: float  # 1.0 utama, 0.5 pendukung, 0.5 soft
+
+
+@dataclass(frozen=True)
+class NilaiMK:
+    """Satu baris nilai_mata_kuliah milik pengajuan."""
+
+    kode_mk: str
+    sks: int
+    nilai_huruf: Optional[str]
+    sudah_diambil: bool = True
+
+    @property
+    def dihitung(self) -> bool:
+        return self.sudah_diambil and self.nilai_huruf is not None
+
+
+@dataclass(frozen=True)
+class Tag:
+    kode_kompetensi: str
+    peran: PeranTag
+    disetujui: bool = True
+
+
+@dataclass(frozen=True)
+class Kegiatan:
+    """Satu baris kegiatan_non_akademik beserta tag-nya."""
+
+    id_kegiatan: int
+    kode_kategori: str
+    skor: int
+    status_verifikasi: Literal["menunggu", "diverifikasi", "ditolak"]
+    tags: tuple[Tag, ...] = ()
+
+    @property
+    def dihitung(self) -> bool:
+        return self.status_verifikasi == "diverifikasi"
+
+    @property
+    def relevan(self) -> bool:
+        """Relevan bila minimal satu tag hard skill disetujui Prodi (Bagian 9.1)."""
+        return any(t.disetujui and jenis_kompetensi(t.kode_kompetensi) == "hard" for t in self.tags)
+
 
 # ---------------------------------------------------------------------------
-# Frekuensi F per job role (KebutuhanKompetensi)
+# 4.1 Bobot job role
 # ---------------------------------------------------------------------------
-FREKUENSI = {
-    # EISD · Software Engineer
-    1: {
-        HARD_SKILL: {  # ΣF = 33
-            "HS-AI":      3,  # w 0,091
-            "HS-DB":      4,  # w 0,121
-            "HS-PRG":     8,  # w 0,242
-            "HS-SDLC":    3,  # w 0,091
-            "HS-CLD":     4,  # w 0,121
-            "HS-SDS":     4,  # w 0,121
-            "HS-WEB":     4,  # w 0,121
-            "HS-ALG":     2,  # w 0,061
-            "HS-TST":     1,  # w 0,030
-        },
-        SOFT_SKILL: {  # ΣF = 18
-            "SS-EAL":     3,  # w 0,167
-            "SS-X-KOM":   1,  # w 0,056
-            "SS-ANL":     2,  # w 0,111
-            "SS-LSI":     2,  # w 0,111
-            "SS-RFA":     3,  # w 0,167
-            "SS-DAD":     2,  # w 0,111
-            "SS-CLL":     3,  # w 0,167
-            "SS-CRE":     2,  # w 0,111
-        },
-    },
-    # EISD · IT Project Manager / Technical Program Manager
-    2: {
-        HARD_SKILL: {  # ΣF = 15
-            "HS-PM":      6,  # w 0,400
-            "HS-AI":      2,  # w 0,133
-            "HS-PRC":     3,  # w 0,200
-            "HS-SDLC":    1,  # w 0,067
-            "HS-DOC":     2,  # w 0,133
-            "HS-DAT":     1,  # w 0,067
-        },
-        SOFT_SKILL: {  # ΣF = 14
-            "SS-EAL":     4,  # w 0,286
-            "SS-X-KOM":   4,  # w 0,286
-            "SS-ANL":     2,  # w 0,143
-            "SS-LSI":     3,  # w 0,214
-            "SS-DAD":     1,  # w 0,071
-        },
-    },
-    # EISD · Product Designer
-    3: {
-        HARD_SKILL: {  # ΣF = 14
-            "HS-UXD":     6,  # w 0,429
-            "HS-AI":      2,  # w 0,143
-            "HS-PRT":     4,  # w 0,286
-            "HS-DB":      2,  # w 0,143
-        },
-        SOFT_SKILL: {  # ΣF = 19
-            "SS-EAL":     5,  # w 0,263
-            "SS-X-KOM":   2,  # w 0,105
-            "SS-ANL":     3,  # w 0,158
-            "SS-LSI":     1,  # w 0,053
-            "SS-RFA":     3,  # w 0,158
-            "SS-DAD":     2,  # w 0,105
-            "SS-CLL":     2,  # w 0,105
-            "SS-CRE":     1,  # w 0,053
-        },
-    },
-    # EDM · Data Analyst
-    4: {
-        HARD_SKILL: {  # ΣF = 25
-            "HS-DAT":     6,  # w 0,240
-            "HS-AI":      2,  # w 0,080
-            "HS-DB":      4,  # w 0,160
-            "HS-VIS":     4,  # w 0,160
-            "HS-DMOD":    1,  # w 0,040
-            "HS-STAT":    2,  # w 0,080
-            "HS-BIG":     1,  # w 0,040
-            "HS-PM":      2,  # w 0,080
-            "HS-REQ":     2,  # w 0,080
-            "HS-PRC":     1,  # w 0,040
-        },
-        SOFT_SKILL: {  # ΣF = 18
-            "SS-EAL":     4,  # w 0,222
-            "SS-X-KOM":   4,  # w 0,222
-            "SS-ANL":     4,  # w 0,222
-            "SS-DAD":     2,  # w 0,111
-            "SS-CLL":     2,  # w 0,111
-            "SS-LSI":     1,  # w 0,056
-            "SS-CRE":     1,  # w 0,056
-        },
-    },
-    # EDM · Data Architect
-    5: {
-        HARD_SKILL: {  # ΣF = 24
-            "HS-PRG":     4,  # w 0,167
-            "HS-DAT":     1,  # w 0,042
-            "HS-AI":      4,  # w 0,167
-            "HS-CLD":     5,  # w 0,208
-            "HS-ETL":     2,  # w 0,083
-            "HS-VIS":     1,  # w 0,042
-            "HS-DMOD":    1,  # w 0,042
-            "HS-STAT":    1,  # w 0,042
-            "HS-ARC":     3,  # w 0,125
-            "HS-INF":     2,  # w 0,083
-        },
-        SOFT_SKILL: {  # ΣF = 15
-            "SS-EAL":     4,  # w 0,267
-            "SS-X-KOM":   4,  # w 0,267
-            "SS-ANL":     1,  # w 0,067
-            "SS-DAD":     2,  # w 0,133
-            "SS-CLL":     2,  # w 0,133
-            "SS-LSI":     2,  # w 0,133
-        },
-    },
-    # EDM · Data Engineer
-    6: {
-        HARD_SKILL: {  # ΣF = 32
-            "HS-PRG":     6,  # w 0,188
-            "HS-DAT":     2,  # w 0,062
-            "HS-AI":      3,  # w 0,094
-            "HS-CLD":     2,  # w 0,062
-            "HS-DB":      3,  # w 0,094
-            "HS-ETL":     5,  # w 0,156
-            "HS-VIS":     1,  # w 0,031
-            "HS-DMOD":    4,  # w 0,125
-            "HS-STAT":    2,  # w 0,062
-            "HS-BIG":     3,  # w 0,094
-            "HS-SDLC":    1,  # w 0,031
-        },
-        SOFT_SKILL: {  # ΣF = 18
-            "SS-EAL":     4,  # w 0,222
-            "SS-X-KOM":   2,  # w 0,111
-            "SS-ANL":     3,  # w 0,167
-            "SS-DAD":     3,  # w 0,167
-            "SS-CLL":     2,  # w 0,111
-            "SS-CRE":     2,  # w 0,111
-            "SS-RFA":     2,  # w 0,111
-        },
-    },
-    # SAG · IT Governance
-    7: {
-        HARD_SKILL: {  # ΣF = 29
-            "HS-RSK":     6,  # w 0,207
-            "HS-CMP":     6,  # w 0,207
-            "HS-AUD":     6,  # w 0,207
-            "HS-GOV":     6,  # w 0,207
-            "HS-DOC":     2,  # w 0,069
-            "HS-PM":      2,  # w 0,069
-            "HS-SEC":     1,  # w 0,034
-        },
-        SOFT_SKILL: {  # ΣF = 21
-            "SS-LSI":     3,  # w 0,143
-            "SS-X-KOM":   3,  # w 0,143
-            "SS-EAL":     3,  # w 0,143
-            "SS-ANL":     2,  # w 0,095
-            "SS-CLL":     2,  # w 0,095
-            "SS-TCH":     2,  # w 0,095
-            "SS-MSA":     1,  # w 0,048
-            "SS-DAD":     2,  # w 0,095
-            "SS-RFA":     1,  # w 0,048
-            "SS-RMO":     1,  # w 0,048
-            "SS-CRE":     1,  # w 0,048
-        },
-    },
-    # SAG · Enterprise Architect
-    8: {
-        HARD_SKILL: {  # ΣF = 44
-            "HS-RSK":     2,  # w 0,045
-            "HS-CMP":     4,  # w 0,091
-            "HS-GOV":     2,  # w 0,045
-            "HS-DOC":     2,  # w 0,045
-            "HS-PM":      5,  # w 0,114
-            "HS-ARC":     6,  # w 0,136
-            "HS-EA":      6,  # w 0,136
-            "HS-SEC":     2,  # w 0,045
-            "HS-ERP":     2,  # w 0,045
-            "HS-CLD":     3,  # w 0,068
-            "HS-AI":      2,  # w 0,045
-            "HS-INT":     2,  # w 0,045
-            "HS-REQ":     2,  # w 0,045
-            "HS-SDLC":    2,  # w 0,045
-            "HS-TST":     2,  # w 0,045
-        },
-        SOFT_SKILL: {  # ΣF = 21
-            "SS-LSI":     3,  # w 0,143
-            "SS-X-KOM":   3,  # w 0,143
-            "SS-EAL":     3,  # w 0,143
-            "SS-ANL":     3,  # w 0,143
-            "SS-CLL":     2,  # w 0,095
-            "SS-MSA":     2,  # w 0,095
-            "SS-RFA":     1,  # w 0,048
-            "SS-SYS":     1,  # w 0,048
-            "SS-RMO":     1,  # w 0,048
-            "SS-SVC":     2,  # w 0,095
-        },
-    },
-    # SAG · IT Auditor
-    9: {
-        HARD_SKILL: {  # ΣF = 35
-            "HS-RSK":     6,  # w 0,171
-            "HS-CMP":     4,  # w 0,114
-            "HS-AUD":     6,  # w 0,171
-            "HS-GOV":     3,  # w 0,086
-            "HS-DOC":     6,  # w 0,171
-            "HS-PM":      2,  # w 0,057
-            "HS-SEC":     1,  # w 0,029
-            "HS-ERP":     2,  # w 0,057
-            "HS-CLD":     1,  # w 0,029
-            "HS-ACC":     2,  # w 0,057
-            "HS-DAT":     1,  # w 0,029
-            "HS-DB":      1,  # w 0,029
-        },
-        SOFT_SKILL: {  # ΣF = 16
-            "SS-LSI":     3,  # w 0,188
-            "SS-X-KOM":   3,  # w 0,188
-            "SS-EAL":     2,  # w 0,125
-            "SS-ANL":     1,  # w 0,062
-            "SS-CLL":     1,  # w 0,062
-            "SS-TCH":     2,  # w 0,125
-            "SS-MSA":     1,  # w 0,062
-            "SS-DAD":     1,  # w 0,062
-            "SS-RFA":     1,  # w 0,062
-            "SS-SYS":     1,  # w 0,062
-        },
-    },
-    # EIM · Network Engineer
-    10: {
-        HARD_SKILL: {  # ΣF = 36
-            "HS-PRG":     3,  # w 0,083
-            "HS-SEC":     4,  # w 0,111
-            "HS-INF":     4,  # w 0,111
-            "HS-CLD":     4,  # w 0,111
-            "HS-OPS":     6,  # w 0,167
-            "HS-NET":     6,  # w 0,167
-            "HS-SDLC":    4,  # w 0,111
-            "HS-IAC":     4,  # w 0,111
-            "HS-AI":      1,  # w 0,028
-        },
-        SOFT_SKILL: {  # ΣF = 19
-            "SS-LSI":     3,  # w 0,158
-            "SS-EAL":     2,  # w 0,105
-            "SS-ANL":     2,  # w 0,105
-            "SS-TCH":     1,  # w 0,053
-            "SS-X-KOM":   3,  # w 0,158
-            "SS-SVC":     1,  # w 0,053
-            "SS-CLL":     1,  # w 0,053
-            "SS-RFA":     1,  # w 0,053
-            "SS-DAD":     1,  # w 0,053
-            "SS-MSA":     2,  # w 0,105
-            "SS-RMO":     1,  # w 0,053
-            "SS-SYS":     1,  # w 0,053
-        },
-    },
-    # EIM · Cybersecurity Engineer
-    11: {
-        HARD_SKILL: {  # ΣF = 33
-            "HS-PRG":     6,  # w 0,182
-            "HS-SEC":     6,  # w 0,182
-            "HS-INF":     4,  # w 0,121
-            "HS-CLD":     3,  # w 0,091
-            "HS-NET":     2,  # w 0,061
-            "HS-SDLC":    2,  # w 0,061
-            "HS-DOC":     2,  # w 0,061
-            "HS-IR":      4,  # w 0,121
-            "HS-RSK":     2,  # w 0,061
-            "HS-WEB":     2,  # w 0,061
-        },
-        SOFT_SKILL: {  # ΣF = 19
-            "SS-LSI":     3,  # w 0,158
-            "SS-EAL":     3,  # w 0,158
-            "SS-ANL":     3,  # w 0,158
-            "SS-TCH":     2,  # w 0,105
-            "SS-X-KOM":   3,  # w 0,158
-            "SS-SVC":     1,  # w 0,053
-            "SS-CLL":     2,  # w 0,105
-            "SS-RFA":     2,  # w 0,105
-        },
-    },
-    # EIM · Cloud Computing Engineer
-    12: {
-        HARD_SKILL: {  # ΣF = 50
-            "HS-PRG":     6,  # w 0,120
-            "HS-SEC":     2,  # w 0,040
-            "HS-INF":     5,  # w 0,100
-            "HS-CLD":     6,  # w 0,120
-            "HS-OPS":     6,  # w 0,120
-            "HS-NET":     2,  # w 0,040
-            "HS-SDLC":    2,  # w 0,040
-            "HS-IAC":     2,  # w 0,040
-            "HS-DOC":     4,  # w 0,080
-            "HS-SUP":     4,  # w 0,080
-            "HS-AI":      1,  # w 0,020
-            "HS-ARC":     2,  # w 0,040
-            "HS-BIG":     2,  # w 0,040
-            "HS-DB":      2,  # w 0,040
-            "HS-ETL":     2,  # w 0,040
-            "HS-INT":     2,  # w 0,040
-        },
-        SOFT_SKILL: {  # ΣF = 12
-            "SS-LSI":     2,  # w 0,167
-            "SS-EAL":     2,  # w 0,167
-            "SS-ANL":     1,  # w 0,083
-            "SS-TCH":     2,  # w 0,167
-            "SS-SVC":     2,  # w 0,167
-            "SS-CLL":     1,  # w 0,083
-            "SS-RFA":     1,  # w 0,083
-            "SS-DAD":     1,  # w 0,083
-        },
-    },
-    # ERP · Functional Consultant
-    13: {
-        HARD_SKILL: {  # ΣF = 41
-            "HS-SCM":     2,  # w 0,049
-            "HS-ERP":     6,  # w 0,146
-            "HS-PRC":     6,  # w 0,146
-            "HS-DOC":     6,  # w 0,146
-            "HS-REQ":     6,  # w 0,146
-            "HS-OPS":     2,  # w 0,049
-            "HS-TST":     2,  # w 0,049
-            "HS-SUP":     4,  # w 0,098
-            "HS-ACC":     3,  # w 0,073
-            "HS-PM":      3,  # w 0,073
-            "HS-INF":     1,  # w 0,024
-        },
-        SOFT_SKILL: {  # ΣF = 23
-            "SS-DAD":     3,  # w 0,130
-            "SS-EAL":     3,  # w 0,130
-            "SS-X-KOM":   3,  # w 0,130
-            "SS-ANL":     3,  # w 0,130
-            "SS-RFA":     3,  # w 0,130
-            "SS-SVC":     3,  # w 0,130
-            "SS-CRE":     1,  # w 0,043
-            "SS-CLL":     1,  # w 0,043
-            "SS-MSA":     2,  # w 0,087
-            "SS-LSI":     1,  # w 0,043
-        },
-    },
-    # ERP · Technical Consultant
-    14: {
-        HARD_SKILL: {  # ΣF = 58
-            "HS-ERP":     6,  # w 0,103
-            "HS-PRC":     2,  # w 0,034
-            "HS-DOC":     6,  # w 0,103
-            "HS-REQ":     6,  # w 0,103
-            "HS-OPS":     6,  # w 0,103
-            "HS-TST":     6,  # w 0,103
-            "HS-SUP":     2,  # w 0,034
-            "HS-INT":     6,  # w 0,103
-            "HS-PRG":     6,  # w 0,103
-            "HS-WEB":     5,  # w 0,086
-            "HS-CLD":     4,  # w 0,069
-            "HS-AI":      2,  # w 0,034
-            "HS-DB":      1,  # w 0,017
-        },
-        SOFT_SKILL: {  # ΣF = 24
-            "SS-DAD":     3,  # w 0,125
-            "SS-EAL":     3,  # w 0,125
-            "SS-X-KOM":   3,  # w 0,125
-            "SS-ANL":     3,  # w 0,125
-            "SS-RFA":     3,  # w 0,125
-            "SS-SVC":     2,  # w 0,083
-            "SS-CRE":     2,  # w 0,083
-            "SS-CLL":     3,  # w 0,125
-            "SS-MSA":     2,  # w 0,083
-        },
-    },
-    # ERP · SCM/Logistic Officer
-    15: {
-        HARD_SKILL: {  # ΣF = 15
-            "HS-SCM":     6,  # w 0,400
-            "HS-ERP":     2,  # w 0,133
-            "HS-PRC":     3,  # w 0,200
-            "HS-DAT":     4,  # w 0,267
-        },
-        SOFT_SKILL: {  # ΣF = 19
-            "SS-DAD":     3,  # w 0,158
-            "SS-EAL":     3,  # w 0,158
-            "SS-X-KOM":   3,  # w 0,158
-            "SS-ANL":     2,  # w 0,105
-            "SS-RFA":     2,  # w 0,105
-            "SS-SVC":     1,  # w 0,053
-            "SS-CRE":     2,  # w 0,105
-            "SS-CLL":     1,  # w 0,053
-            "SS-LSI":     1,  # w 0,053
-            "SS-RMO":     1,  # w 0,053
-        },
-    },
-}
 
 
-def _hitung_bobot(frekuensi):
-    bobot = {}
-    for id_job, per_jenis in frekuensi.items():
-        bobot[id_job] = {}
-        for jenis, f in per_jenis.items():
-            total = sum(f.values())
-            bobot[id_job][jenis] = {k: v / total for k, v in f.items()}
-    return bobot
+def hitung_bobot(frekuensi: Mapping[str, int]) -> dict[str, float]:
+    """w_k = F_k / ΣF tanpa pembulatan. `frekuensi` berisi satu jenis (hard ATAU soft)."""
+    if any(f < 0 for f in frekuensi.values()):
+        raise ValueError("Frekuensi tidak boleh negatif")
+    total = sum(frekuensi.values())
+    if total == 0:
+        return {}
+    return {k: f / total for k, f in frekuensi.items() if f > 0}
 
 
-# BOBOT[1][HARD_SKILL]["HS-PRG"] -> 0.2424...
-BOBOT = _hitung_bobot(FREKUENSI)
+def bobot_4_desimal(frekuensi: Mapping[str, int]) -> dict[str, float]:
+    """Bobot dibulatkan 4 desimal dengan total tepat 1,0000 (largest remainder).
+
+    Untuk kolom job_role_kompetensi.bobot DECIMAL(5,4) dan tampilan saja.
+    Perhitungan V tetap memakai `hitung_bobot()`.
+    """
+    total = sum(frekuensi.values())
+    if total == 0:
+        return {}
+    mentah = {k: f / total * 10_000 for k, f in frekuensi.items() if f > 0}
+    bulat = {k: int(v) for k, v in mentah.items()}
+    sisa = 10_000 - sum(bulat.values())
+    for k in sorted(mentah, key=lambda k: (-(mentah[k] - bulat[k]), k))[:sisa]:
+        bulat[k] += 1
+    return {k: v / 10_000 for k, v in bulat.items()}
+
+
+def pisah_jenis(frekuensi: Mapping[str, int]) -> tuple[dict[str, int], dict[str, int]]:
+    hard = {k: v for k, v in frekuensi.items() if jenis_kompetensi(k) == "hard"}
+    soft = {k: v for k, v in frekuensi.items() if jenis_kompetensi(k) == "soft"}
+    return hard, soft
+
+
+# ---------------------------------------------------------------------------
+# 4.3 Skor akademik A_k
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class HasilAkademik:
+    skor: Optional[float]   # None = tidak tersedia
+    mk_dihitung: int        # cakupan, mis. "berdasarkan 2 dari 3 MK"
+    mk_terpetakan: int
+
+
+def hitung_skor_akademik(
+    kode_kompetensi: str,
+    nilai: Iterable[NilaiMK],
+    pemetaan: Iterable[PemetaanMK],
+) -> HasilAkademik:
+    peta = {p.kode_mk: p.f for p in pemetaan if p.kode_kompetensi == kode_kompetensi}
+    pembilang = penyebut = 0.0
+    dihitung = 0
+    for n in nilai:
+        f = peta.get(n.kode_mk)
+        if f is None or not n.dihitung:
+            continue
+        if n.nilai_huruf not in SKALA_NILAI:
+            raise ValueError(f"Nilai huruf tidak dikenal: {n.nilai_huruf} ({n.kode_mk})")
+        if n.sks <= 0:
+            raise ValueError(f"SKS harus > 0 ({n.kode_mk})")
+        pembilang += SKALA_NILAI[n.nilai_huruf] * n.sks * f
+        penyebut += n.sks * f
+        dihitung += 1
+    skor = (pembilang / penyebut) / INDEKS_MAKS if penyebut > 0 else None
+    return HasilAkademik(skor, dihitung, len(peta))
+
+
+# ---------------------------------------------------------------------------
+# 4.4 Skor kegiatan N_k
+# ---------------------------------------------------------------------------
+
+
+def validasi_kegiatan(k: Kegiatan) -> list[str]:
+    """Kembalikan daftar pelanggaran aturan (kosong = valid)."""
+    galat: list[str] = []
+    kat = KATEGORI_KEGIATAN.get(k.kode_kategori)
+    if kat is None:
+        return [f"Kategori tidak dikenal: {k.kode_kategori}"]
+    if not 0 <= k.skor <= kat.skor_maks:
+        galat.append(f"Skor {k.skor} di luar 0–{kat.skor_maks} untuk {kat.kode}")
+    for jenis in ("hard", "soft"):
+        tags = [t for t in k.tags if jenis_kompetensi(t.kode_kompetensi) == jenis]
+        utama = sum(t.peran == "utama" for t in tags)
+        pendukung = sum(t.peran == "pendukung" for t in tags)
+        if tags and utama != 1:
+            galat.append(f"Tag {jenis}: harus tepat 1 utama, didapat {utama}")
+        if pendukung > 2:
+            galat.append(f"Tag {jenis}: maksimal 2 pendukung, didapat {pendukung}")
+        if len({t.kode_kompetensi for t in tags}) != len(tags):
+            galat.append(f"Tag {jenis}: kode kompetensi ganda")
+    if not k.tags:
+        galat.append("Kegiatan belum punya tag")
+    if k.dihitung and not k.relevan:
+        if k.kode_kategori == "MAGANG" and k.skor > SKOR_MAGANG_TIDAK_RELEVAN:
+            galat.append("Magang tidak relevan: skor maksimal 2")
+    return galat
+
+
+def hitung_skor_kegiatan(
+    kode_kompetensi: str,
+    kegiatan: Iterable[Kegiatan],
+    param: Parameter = PARAMETER_DEFAULT,
+) -> float:
+    jenis = jenis_kompetensi(kode_kompetensi)
+    per_kategori: dict[str, float] = {}
+    for k in kegiatan:
+        if not k.dihitung:
+            continue
+        # Kegiatan tidak relevan hanya boleh menyumbang soft skill.
+        if jenis == "hard" and not k.relevan:
+            continue
+        for t in k.tags:
+            if t.kode_kompetensi == kode_kompetensi and t.disetujui:
+                per_kategori[k.kode_kategori] = per_kategori.get(k.kode_kategori, 0.0) + k.skor * param.f_tag(t.peran)
+    total = sum(min(v, KATEGORI_KEGIATAN[c].batas_per_kompetensi) for c, v in per_kategori.items())
+    return min(total / param.pembagi_t, 1.0)
+
+
+# ---------------------------------------------------------------------------
+# 4.5–4.6 Skor gabungan dan status
+# ---------------------------------------------------------------------------
+
+
+def skor_gabungan(a_k: Optional[float], n_k: float, param: Parameter = PARAMETER_DEFAULT) -> float:
+    if a_k is None:
+        return n_k
+    return param.alpha * a_k + (1 - param.alpha) * n_k
+
+
+def status_kompetensi(s_k: float, param: Parameter = PARAMETER_DEFAULT) -> StatusKompetensi:
+    if s_k >= param.ambang_kuat:
+        return "kuat"
+    if s_k >= param.ambang_terpenuhi:
+        return "terpenuhi"
+    return "belum"
+
+
+@dataclass(frozen=True)
+class SkorKompetensi:
+    kode_kompetensi: str
+    skor_akademik: Optional[float]
+    skor_kegiatan: float
+    skor_gabungan: float
+    status: StatusKompetensi
+    mk_dihitung: int = 0
+    mk_terpetakan: int = 0
+
+
+def hitung_skor_kompetensi(
+    kode_kompetensi: str,
+    nilai: Iterable[NilaiMK],
+    pemetaan: Iterable[PemetaanMK],
+    kegiatan: Iterable[Kegiatan],
+    param: Parameter = PARAMETER_DEFAULT,
+) -> SkorKompetensi:
+    a = hitung_skor_akademik(kode_kompetensi, nilai, pemetaan)
+    n = hitung_skor_kegiatan(kode_kompetensi, kegiatan, param)
+    s = skor_gabungan(a.skor, n, param)
+    return SkorKompetensi(kode_kompetensi, a.skor, n, s, status_kompetensi(s, param), a.mk_dihitung, a.mk_terpetakan)
+
+
+# ---------------------------------------------------------------------------
+# 4.6 Kecocokan job role
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Gap:
+    kode_kompetensi: str
+    jenis: Jenis
+    gap: float
+
+
+@dataclass
+class HasilJobRole:
+    kode_job_role: str
+    kode_peminatan: str
+    v_hard: float
+    v_soft: float
+    v: float
+    layak: bool
+    kompetensi_terpenuhi: int
+    jumlah_kompetensi: int
+    gap_prioritas: list[Gap] = field(default_factory=list)
+    peringkat: int = 0
+
+
+def hitung_kecocokan(
+    kode_job_role: str,
+    kode_peminatan: str,
+    frekuensi: Mapping[str, int],
+    skor: Mapping[str, float],
+    param: Parameter = PARAMETER_DEFAULT,
+) -> HasilJobRole:
+    """`frekuensi` = F per kompetensi job role (hard dan soft); `skor` = S_k mahasiswa."""
+    f_hard, f_soft = pisah_jenis(frekuensi)
+    w_hard, w_soft = hitung_bobot(f_hard), hitung_bobot(f_soft)
+    s = lambda k: skor.get(k, 0.0)  # kompetensi tanpa data → S_k = 0
+    v_hard = sum(w * s(k) for k, w in w_hard.items())
+    v_soft = sum(w * s(k) for k, w in w_soft.items())
+    v = param.beta * v_hard + (1 - param.beta) * v_soft
+
+    semua = {**w_hard, **w_soft}
+    terpenuhi = sum(1 for k in semua if s(k) >= param.ambang_terpenuhi)
+
+    gaps: list[Gap] = []
+    for jenis, bobot in (("hard", w_hard), ("soft", w_soft)):
+        kandidat = [Gap(k, jenis, w * (1 - s(k))) for k, w in bobot.items() if s(k) < param.ambang_terpenuhi]
+        kandidat.sort(key=lambda g: (-g.gap, g.kode_kompetensi))
+        gaps.extend(kandidat[: param.gap_maks_per_jenis])
+
+    return HasilJobRole(
+        kode_job_role, kode_peminatan, v_hard, v_soft, v,
+        layak=v >= param.ambang_kelayakan,
+        kompetensi_terpenuhi=terpenuhi,
+        jumlah_kompetensi=len(semua),
+        gap_prioritas=gaps,
+    )
+
+
+def urutkan_hasil(hasil: list[HasilJobRole]) -> list[HasilJobRole]:
+    """Peringkat 1..n berdasarkan V (seri: kode job role)."""
+    urut = sorted(hasil, key=lambda h: (-h.v, h.kode_job_role))
+    for i, h in enumerate(urut, 1):
+        h.peringkat = i
+    return urut
+
+
+# ---------------------------------------------------------------------------
+# 4.7 Skor per peminatan
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SkorPeminatan:
+    kode_peminatan: str
+    skor: float
+    rata_rata_v: float
+    peringkat: int
+
+
+def hitung_skor_peminatan(hasil: Iterable[HasilJobRole]) -> list[SkorPeminatan]:
+    grup: dict[str, list[float]] = {}
+    for h in hasil:
+        grup.setdefault(h.kode_peminatan, []).append(h.v)
+    data = [(p, max(vs), sum(vs) / len(vs)) for p, vs in grup.items()]
+    data.sort(key=lambda x: (-x[1], -x[2], x[0]))
+    return [SkorPeminatan(p, skor, rata, i) for i, (p, skor, rata) in enumerate(data, 1)]
+
+
+# ---------------------------------------------------------------------------
+# Master data dan orkestrasi (4.8)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class MasterData:
+    job_role: dict[str, str]                       # kode_job_role -> kode_peminatan
+    frekuensi: dict[str, dict[str, int]]           # kode_job_role -> {kode_kompetensi: F}
+    pemetaan: list[PemetaanMK]
+    sks: dict[str, Optional[int]]                  # kode_mk -> SKS (dari Kurikulum 2024)
+
+    @classmethod
+    def dari_seed(cls, path: str | Path, sks: Optional[Mapping[str, int]] = None) -> "MasterData":
+        seed = json.loads(Path(path).read_text(encoding="utf-8"))
+        job_role = {j["kode"]: j["peminatan"] for j in seed["job_role"]}
+        frek: dict[str, dict[str, int]] = {k: {} for k in job_role}
+        for r in seed["job_role_kompetensi"]:
+            frek[r["job_role"]][r["kompetensi"]] = int(r["frekuensi"])
+        pemetaan = [PemetaanMK(r["mk"], r["kompetensi"], r["kategori"], float(r["f"])) for r in seed["mk_kompetensi"]]
+        sks_mk: dict[str, Optional[int]] = {m["kode"]: m.get("sks") for m in seed["mata_kuliah"]}
+        if sks:
+            sks_mk.update(sks)
+        return cls(job_role, frek, pemetaan, sks_mk)
+
+    def kompetensi_dipakai(self) -> set[str]:
+        return {k for f in self.frekuensi.values() for k in f}
+
+    def validasi(self) -> list[str]:
+        galat = []
+        for jr, f in self.frekuensi.items():
+            h, s = pisah_jenis(f)
+            if not h or not s:
+                galat.append(f"{jr}: bobot hard atau soft kosong")
+        for p in self.pemetaan:
+            if p.kode_mk not in self.sks:
+                galat.append(f"Pemetaan ke MK tidak dikenal: {p.kode_mk}")
+        return galat
+
+
+@dataclass
+class ProfilTalenta:
+    skor_kompetensi: dict[str, SkorKompetensi]
+    hasil_job_role: list[HasilJobRole]
+    skor_peminatan: list[SkorPeminatan]
+    peringatan: list[str]
+
+
+def hitung_profil(
+    master: MasterData,
+    nilai: Iterable[tuple[str, Optional[str], bool]],
+    kegiatan: Iterable[Kegiatan],
+    param: Parameter = PARAMETER_DEFAULT,
+) -> ProfilTalenta:
+    """Hitung seluruh profil satu pengajuan.
+
+    `nilai` berisi (kode_mk, nilai_huruf, sudah_diambil). SKS diambil dari master.
+    Kegiatan yang tidak lolos `validasi_kegiatan` dilewati dan dicatat di peringatan.
+    """
+    peringatan: list[str] = []
+    daftar_nilai: list[NilaiMK] = []
+    for kode_mk, huruf, diambil in nilai:
+        sks = master.sks.get(kode_mk)
+        if kode_mk not in master.sks:
+            peringatan.append(f"MK {kode_mk} tidak ada di master, dilewati")
+            continue
+        if diambil and huruf is not None and not sks:
+            raise ValueError(f"SKS untuk {kode_mk} belum diisi di master data")
+        daftar_nilai.append(NilaiMK(kode_mk, sks or 0, huruf, diambil))
+
+    kegiatan_valid: list[Kegiatan] = []
+    for k in kegiatan:
+        galat = validasi_kegiatan(k)
+        if galat:
+            peringatan.append(f"Kegiatan {k.id_kegiatan} dilewati: {'; '.join(galat)}")
+        else:
+            kegiatan_valid.append(k)
+
+    skor = {
+        kode: hitung_skor_kompetensi(kode, daftar_nilai, master.pemetaan, kegiatan_valid, param)
+        for kode in sorted(master.kompetensi_dipakai())
+    }
+    s_k = {k: v.skor_gabungan for k, v in skor.items()}
+    hasil = urutkan_hasil([
+        hitung_kecocokan(jr, master.job_role[jr], f, s_k, param) for jr, f in master.frekuensi.items()
+    ])
+    return ProfilTalenta(skor, hasil, hitung_skor_peminatan(hasil), peringatan)
+
+
+if __name__ == "__main__":  # contoh pemakaian: python bobot_potensi.py seed.json
+    import sys
+
+    seed_path = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name("PotenSI_Seed_Master_Data.json")
+    master = MasterData.dari_seed(seed_path, sks={k: 3 for k in MasterData.dari_seed(seed_path).sks})
+    profil = hitung_profil(
+        master,
+        nilai=[("MK-BD", "AB", True), ("MK-DWBI", "B", True), ("MK-DM", "A", True), ("MK-ALPRO", "B", True)],
+        kegiatan=[
+            Kegiatan(1, "MAGANG", 5, "diverifikasi",
+                     (Tag("HS-DAT", "utama"), Tag("HS-VIS", "pendukung"), Tag("SS-ANL", "utama"))),
+        ],
+    )
+    print("Contoh (SKS dimisalkan 3):")
+    for h in profil.hasil_job_role[:3]:
+        print(f"  {h.peringkat}. {h.kode_job_role:10} V={h.v:.3f} layak={h.layak} "
+              f"terpenuhi={h.kompetensi_terpenuhi}/{h.jumlah_kompetensi}")
+    for p in profil.skor_peminatan:
+        print(f"  {p.peringkat}. {p.kode_peminatan:4} skor={p.skor:.3f}")

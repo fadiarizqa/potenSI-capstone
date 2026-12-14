@@ -1,0 +1,222 @@
+erDiagram
+    %% ===== Akses & profil mahasiswa =====
+    user {
+        int id_user PK
+        varchar(100) email UK
+        varchar(255) password_hash
+        enum role "mahasiswa | prodi"
+        boolean is_active
+        datetime created_at
+    }
+    mahasiswa {
+        int id_mahasiswa PK
+        int id_user FK,UK
+        varchar(20) nim UK
+        varchar(100) nama_lengkap
+        smallint angkatan
+        varchar(10) kode_peminatan FK "peminatan yang diambil, boleh NULL"
+    }
+    pengajuan_profil {
+        int id_pengajuan PK
+        int id_user FK "UNIQUE(id_user, nomor_pengajuan)"
+        int nomor_pengajuan
+        enum status "draft | diajukan | diverifikasi | ditolak"
+        datetime diajukan_pada
+        int diverifikasi_oleh FK "user prodi"
+        datetime diverifikasi_pada
+        text catatan_prodi
+    }
+    dokumen {
+        int id_dokumen PK
+        int id_pengajuan FK
+        int id_kegiatan FK "NULL untuk KHS"
+        enum jenis "khs | bukti_kegiatan"
+        varchar(255) nama_file
+        varchar(500) path_file
+        int ukuran_file_kb "maks 5120"
+        varchar(100) mime_type
+        datetime diunggah_pada
+    }
+
+    %% ===== Master data (Master Data v1.3) =====
+    peminatan {
+        varchar(10) kode_peminatan PK "EISD, EDM, SAG, EIM, ERP"
+        varchar(100) nama
+        text deskripsi
+    }
+    job_profile {
+        int id_job_profile PK "1-15"
+        varchar(20) kode_job_profile UK "mis. EISD-SE"
+        varchar(10) kode_peminatan FK
+        varchar(100) nama
+        text deskripsi
+        boolean is_active
+    }
+    mata_kuliah {
+        varchar(20) kode_mk PK "mis. MK-APSI"
+        varchar(20) kode_kurikulum UK "Kurikulum 2024"
+        varchar(150) nama
+        tinyint sks
+        tinyint semester
+        varchar(10) kode_peminatan FK
+    }
+    skala_nilai {
+        varchar(2) huruf PK "A, AB, B, BC, C, D, E"
+        decimal indeks "DECIMAL(3,2); 4.00 ... 0.00"
+    }
+    kompetensi {
+        varchar(20) kode_kompetensi PK "HS-xxx / SS-xxx"
+        varchar(150) nama
+        enum jenis "hard | soft"
+        varchar(50) acuan "WEF / Ekstensi lokal"
+        boolean is_active
+    }
+    pemetaan_kompetensi {
+        varchar(20) kode_mk PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        enum kategori "utama | pendukung | soft"
+        decimal bobot "DECIMAL(3,2); f_m: 1.00 / 0.50 / 0.50"
+    }
+    job_role_kompetensi {
+        int id_job_profile PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        int frekuensi "F"
+        decimal bobot "DECIMAL(5,4); w = F / SUM F, tampilan"
+    }
+    lowongan_referensi {
+        int id_lowongan PK
+        int id_job_profile FK
+        varchar(200) posisi
+        date tanggal_diambil
+        varchar(500) link_sumber
+        enum jenis_sumber "resmi | platform | agregator"
+    }
+    lowongan_kompetensi {
+        int id_lowongan PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        tinyint nilai_sifat "W=2, N=1, T=1"
+    }
+    kategori_kegiatan {
+        varchar(10) kode_kategori PK "MAGANG ... SEMINAR"
+        varchar(50) nama
+        tinyint urutan
+        tinyint skor_maks
+        tinyint batas_per_kompetensi
+        text rubrik
+        boolean is_active
+    }
+    parameter_perhitungan {
+        int id_parameter PK
+        decimal alpha "DECIMAL(3,2); 0.60"
+        decimal beta "DECIMAL(3,2); 0.60"
+        decimal ambang_kelayakan "DECIMAL(3,2); 0.50"
+        decimal ambang_kuat "DECIMAL(3,2); 0.75"
+        decimal ambang_terpenuhi "DECIMAL(3,2); 0.50"
+        tinyint pembagi_t "10"
+        decimal f_tag_pendukung "DECIMAL(3,2); 0.50"
+        boolean is_active "hanya 1 baris aktif"
+        datetime created_at
+    }
+
+    %% ===== Input mahasiswa =====
+    nilai_mata_kuliah {
+        int id_pengajuan PK,FK
+        varchar(20) kode_mk PK,FK
+        varchar(2) nilai_huruf FK "NULL bila belum diambil"
+        boolean sudah_diambil
+    }
+    kegiatan_non_akademik {
+        int id_kegiatan PK
+        int id_pengajuan FK
+        varchar(10) kode_kategori FK
+        varchar(200) nama_kegiatan
+        varchar(150) penyelenggara
+        date tanggal_mulai
+        date tanggal_selesai
+        smallint jumlah_jam "pelatihan"
+        varchar(100) capaian "lomba: juara/finalis/peserta"
+        boolean relevan "minimal 1 tag hard disetujui"
+        tinyint skor "diisi Prodi sesuai rubrik"
+        enum status_verifikasi "menunggu | diverifikasi | ditolak"
+    }
+    tag_kegiatan {
+        int id_kegiatan PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        enum peran "utama | pendukung"
+        boolean disetujui
+    }
+
+    %% ===== Hasil perhitungan =====
+    profil_talenta {
+        int id_profil PK
+        int id_pengajuan FK,UK
+        int id_parameter FK "parameter yang dipakai"
+        datetime dihitung_pada
+    }
+    skor_kompetensi {
+        int id_profil PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        decimal skor_akademik "DECIMAL(5,4); A_k, NULL bila tidak tersedia"
+        decimal skor_kegiatan "DECIMAL(5,4); N_k"
+        decimal skor_gabungan "DECIMAL(5,4); S_k"
+        enum status "kuat | terpenuhi | belum"
+    }
+    hasil_kecocokan {
+        int id_hasil PK
+        int id_profil FK "UNIQUE(id_profil, peringkat)"
+        int id_job_profile FK
+        decimal v_hard "DECIMAL(5,4)"
+        decimal v_soft "DECIMAL(5,4)"
+        decimal v "DECIMAL(5,4)"
+        boolean layak "V >= ambang"
+        tinyint kompetensi_terpenuhi
+        tinyint jumlah_kompetensi
+        tinyint peringkat "1-15"
+    }
+    gap_prioritas {
+        int id_hasil PK,FK
+        varchar(20) kode_kompetensi PK,FK
+        decimal gap "DECIMAL(5,4); w (1 - S)"
+        tinyint urutan "maks 3 hard + 3 soft"
+    }
+    skor_peminatan {
+        int id_profil PK,FK
+        varchar(10) kode_peminatan PK,FK
+        decimal skor "DECIMAL(5,4); max V"
+        decimal rata_rata_v "DECIMAL(5,4); pemecah seri"
+        tinyint peringkat
+    }
+
+    %% ===== Relasi =====
+    user ||--o| mahasiswa : "dimiliki"
+    user ||--o{ pengajuan_profil : "mengajukan"
+    user |o--o{ pengajuan_profil : "memverifikasi"
+    peminatan |o--o{ mahasiswa : "diambil"
+    peminatan ||--|{ job_profile : "memiliki"
+    peminatan ||--|{ mata_kuliah : "wajib"
+    mata_kuliah ||--|{ pemetaan_kompetensi : "dipetakan"
+    kompetensi ||--o{ pemetaan_kompetensi : "diajarkan"
+    job_profile ||--|{ job_role_kompetensi : "membutuhkan"
+    kompetensi ||--o{ job_role_kompetensi : "dibobot"
+    job_profile ||--|{ lowongan_referensi : "diturunkan dari"
+    lowongan_referensi ||--|{ lowongan_kompetensi : "dikode"
+    kompetensi ||--o{ lowongan_kompetensi : "muncul"
+    pengajuan_profil ||--o{ nilai_mata_kuliah : "berisi"
+    mata_kuliah ||--o{ nilai_mata_kuliah : "dinilai"
+    skala_nilai |o--o{ nilai_mata_kuliah : "indeks"
+    pengajuan_profil ||--o{ kegiatan_non_akademik : "berisi"
+    kategori_kegiatan ||--o{ kegiatan_non_akademik : "mengategorikan"
+    kegiatan_non_akademik ||--|{ tag_kegiatan : "diberi tag"
+    kompetensi ||--o{ tag_kegiatan : "ditandai"
+    pengajuan_profil ||--o{ dokumen : "melampirkan"
+    kegiatan_non_akademik |o--|| dokumen : "bukti"
+    pengajuan_profil ||--o| profil_talenta : "menghasilkan"
+    parameter_perhitungan ||--o{ profil_talenta : "dipakai"
+    profil_talenta ||--|{ skor_kompetensi : "berisi"
+    kompetensi ||--o{ skor_kompetensi : "dinilai"
+    profil_talenta ||--|{ hasil_kecocokan : "menghasilkan 15"
+    job_profile ||--o{ hasil_kecocokan : "dicocokkan"
+    hasil_kecocokan ||--o{ gap_prioritas : "memiliki"
+    kompetensi ||--o{ gap_prioritas : "kurang"
+    profil_talenta ||--|{ skor_peminatan : "menghasilkan 5"
+    peminatan ||--o{ skor_peminatan : "dinilai"
