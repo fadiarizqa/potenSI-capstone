@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\JenisDokumen;
 use App\Enums\StatusPengajuan;
+use App\Support\Perhitungan;
 use DomainException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -97,14 +98,48 @@ class PengajuanProfil extends Model
         return $this->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->first();
     }
 
-    public function approve(User $admin): void
+    /**
+     * Verifikasi pengajuan lalu hitung profil talenta. $persetujuan = keputusan Prodi per
+     * kegiatan dan per tag (Master Data v1.3 bagian 9); null = semua disetujui.
+     *
+     * @param  array<int, array{disetujui?:bool, tag?:array<string,bool>}>|null  $persetujuan
+     */
+    public function approve(User $admin, ?array $persetujuan = null): void
     {
         $this->pastikanDiputuskanOleh($admin);
 
-        DB::transaction(function () {
+        DB::transaction(function () use ($persetujuan) {
             $this->update(['status' => StatusPengajuan::Terverifikasi, 'catatan_prodi' => null, 'tanggal_verifikasi' => now()]);
+            $this->terapkanPersetujuanKegiatan($persetujuan);
             ProfilTalenta::calculate($this);
         });
+    }
+
+    private function terapkanPersetujuanKegiatan(?array $persetujuan): void
+    {
+        foreach ($this->kegiatan()->with('kompetensi')->get() as $k) {
+            $keputusan = $persetujuan === null ? null : ($persetujuan[$k->id_kegiatan] ?? ['disetujui' => false]);
+
+            if ($keputusan !== null && empty($keputusan['disetujui'])) {
+                $k->update(['status_verifikasi' => KegiatanNonAkademik::DITOLAK, 'relevan' => false]);
+
+                continue;
+            }
+
+            foreach ($k->kompetensi as $tag) {
+                $disetujui = $keputusan === null || ! empty($keputusan['tag'][$tag->kode_kompetensi]);
+                $k->kompetensi()->updateExistingPivot($tag->kode_kompetensi, ['disetujui' => $disetujui]);
+            }
+            $k->unsetRelation('kompetensi');
+
+            $relevan = Perhitungan::relevan($k->tagUntukPerhitungan());
+            $kolom = ['status_verifikasi' => KegiatanNonAkademik::DIVERIFIKASI, 'relevan' => $relevan];
+            // Magang tanpa hard skill yang disetujui dinilai "tidak relevan" (skor 2).
+            if (! $relevan && $k->kode_kategori === Perhitungan::MAGANG && $k->skor > Perhitungan::SKOR_MAGANG_TIDAK_RELEVAN) {
+                $kolom['skor'] = Perhitungan::SKOR_MAGANG_TIDAK_RELEVAN;
+            }
+            $k->update($kolom);
+        }
     }
 
     public function reject(User $admin, string $catatan): void

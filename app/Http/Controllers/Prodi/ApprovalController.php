@@ -76,7 +76,7 @@ class ApprovalController extends Controller
 
     public function verifikasi(Request $request, PengajuanProfil $pengajuan): RedirectResponse
     {
-        $this->jalankan(fn () => $pengajuan->approve($request->user()));
+        $this->jalankan(fn () => $pengajuan->approve($request->user(), $this->persetujuanKegiatan($request, $pengajuan)));
 
         return redirect()->route('prodi.approval.show', $pengajuan)->with('popup', [
             'judul' => 'Pengajuan berhasil diverifikasi',
@@ -113,6 +113,32 @@ class ApprovalController extends Controller
         abort_unless(Storage::disk('local')->exists($dokumen->path_file), 404);
 
         return Storage::disk('local')->response($dokumen->path_file, $dokumen->nama_file);
+    }
+
+    /**
+     * Checklist di halaman detail: persetujuan[id_kegiatan][disetujui] dan
+     * persetujuan[id_kegiatan][tag][kode]. Checkbox yang tidak dicentang tidak terkirim,
+     * jadi penanda `persetujuan_dikirim` membedakan "tidak dicentang" dari "form lama".
+     */
+    private function persetujuanKegiatan(Request $request, PengajuanProfil $pengajuan): ?array
+    {
+        if (! $request->boolean('persetujuan_dikirim')) {
+            return null;
+        }
+
+        $masukan = (array) $request->input('persetujuan', []);
+        $hasil = [];
+        foreach ($pengajuan->kegiatan()->with('kompetensi:kode_kompetensi')->get() as $k) {
+            $isi = (array) ($masukan[$k->id_kegiatan] ?? []);
+            $hasil[$k->id_kegiatan] = [
+                'disetujui' => filter_var($isi['disetujui'] ?? false, FILTER_VALIDATE_BOOL),
+                'tag' => $k->kompetensi->mapWithKeys(fn ($t) => [
+                    $t->kode_kompetensi => filter_var($isi['tag'][$t->kode_kompetensi] ?? false, FILTER_VALIDATE_BOOL),
+                ])->all(),
+            ];
+        }
+
+        return $hasil;
     }
 
     private function jalankan(callable $aksi, ?PengajuanProfil $cekMenunggu = null): void
