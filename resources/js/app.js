@@ -134,6 +134,36 @@ document.addEventListener('change', (event) => {
     }
 });
 
+document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
+    const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
+    const ipk = wadah.querySelector('[data-ipk]');
+    const sksMinimal = wadah.querySelector('[data-sks-minimal]');
+    const khsWajib = wadah.querySelector('[data-khs-wajib]');
+
+    const hitung = () => {
+        let mutu = 0;
+        let sks = 0;
+        wadah.querySelectorAll('select[data-sks]').forEach((pilih) => {
+            if (!pilih.value || !(pilih.value in skala)) return;
+            const bobot = Number(pilih.dataset.sks) || 0;
+            mutu += skala[pilih.value] * bobot;
+            sks += bobot;
+        });
+        ipk.value = sks > 0 ? (mutu / sks).toFixed(2) : '';
+        if (sksMinimal) {
+            sksMinimal.textContent = sks > 0
+                ? `Minimal ${sks} SKS, yaitu total SKS mata kuliah yang kamu isi nilainya.`
+                : 'Minimal sama dengan total SKS mata kuliah yang kamu isi nilainya.';
+        }
+        khsWajib?.classList.toggle('hidden', sks === 0);
+    };
+
+    wadah.addEventListener('change', (event) => {
+        if (event.target.matches('select[data-sks]')) hitung();
+    });
+    hitung();
+});
+
 document.querySelectorAll('select[data-induk]').forEach((anak) => {
     const induk = document.getElementById(anak.dataset.induk);
     const opsiPerInduk = JSON.parse(anak.dataset.opsiPerInduk);

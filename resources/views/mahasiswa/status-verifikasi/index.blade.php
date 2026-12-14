@@ -71,6 +71,9 @@
                                 @if ($cocok)
                                     <span class="font-medium text-ink">{{ (int) round($cocok->nilai_preferensi * 100) }}%</span>
                                     <span class="ml-1 text-xs text-muted">peringkat #{{ $cocok->peringkat }}</span>
+                                    @if ($teratas = $p->profilTalenta?->hasilKecocokan->first())
+                                        <span class="mt-0.5 block text-xs text-muted">Teratas: {{ $teratas->jobProfile->nama_job_profile }} {{ (int) round($teratas->nilai_preferensi * 100) }}%</span>
+                                    @endif
                                 @else
                                     <span class="text-xs text-muted">{{ $p->status === \App\Enums\StatusPengajuan::Ditolak ? 'Tidak dihitung' : 'Setelah diverifikasi' }}</span>
                                 @endif

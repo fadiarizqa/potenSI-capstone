@@ -6,21 +6,26 @@
     $awal = fn ($mk, $kolom) => ($n = $nilaiAwal->get($mk->kode_mk)) && $n->sudah_diambil ? $n->{$kolom} : null;
 @endphp
 
-<div class="space-y-6">
+<div class="space-y-6" data-form-akademik data-skala-indeks='@json(\App\Support\DataAkademik::skalaIndeks())'>
+    <p class="text-xs text-muted"><x-wajib /> wajib diisi</p>
+
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
-            <label for="ipk" class="field-label">IPK</label>
-            <input id="ipk" name="ipk" type="number" step="0.01" min="0" max="4" value="{{ old('ipk', $ipkAwal ?? null) }}" required
-                placeholder="Contoh: 3.75" inputmode="decimal" class="field-input"
-                @error('ipk') aria-invalid="true" aria-describedby="ipk-error" @enderror>
-            @error('ipk') <p id="ipk-error" class="field-error">{{ $message }}</p> @enderror
+            <label for="ipk" class="field-label">IPK <span class="font-normal text-muted">(dihitung otomatis)</span></label>
+            <input id="ipk" type="text" value="{{ isset($ipkAwal) ? number_format((float) $ipkAwal, 2) : '' }}" readonly
+                placeholder="Terisi setelah indeks dipilih" class="field-input" aria-describedby="ipk-hint" data-ipk>
+            <p id="ipk-hint" class="field-hint">Σ(indeks × SKS) ÷ Σ SKS dari mata kuliah yang kamu isi. A = 4, AB = 3,5, B = 3, BC = 2,5, C = 2, D = 1, E = 0.</p>
         </div>
         <div>
-            <label for="sks_diambil" class="field-label">Jumlah SKS yang telah diambil</label>
+            <label for="sks_diambil" class="field-label">Jumlah SKS yang telah diambil <x-wajib /></label>
             <input id="sks_diambil" name="sks_diambil" type="number" min="0" max="200" value="{{ old('sks_diambil', $sksAwal ?? null) }}" required
                 placeholder="Contoh: 100" inputmode="numeric" class="field-input"
                 @error('sks_diambil') aria-invalid="true" aria-describedby="sks-error" @enderror>
-            @error('sks_diambil') <p id="sks-error" class="field-error">{{ $message }}</p> @enderror
+            @error('sks_diambil')
+                <p id="sks-error" class="field-error">{{ $message }}</p>
+            @else
+                <p class="field-hint" data-sks-minimal>Minimal sama dengan total SKS mata kuliah yang kamu isi nilainya.</p>
+            @enderror
         </div>
     </div>
 
@@ -71,7 +76,7 @@
                                     </td>
                                     <td class="px-2 py-2.5">
                                         @php($indeksTerpilih = old("indeks.{$mk->kode_mk}", $awal($mk, 'indeks')))
-                                        <select name="indeks[{{ $mk->kode_mk }}]" aria-label="Indeks {{ $mk->nama_mk }}"
+                                        <select name="indeks[{{ $mk->kode_mk }}]" aria-label="Indeks {{ $mk->nama_mk }}" data-sks="{{ $mk->sks ?? 0 }}"
                                             class="field-input py-2 pr-8 pl-3 bg-position-[right_0.6rem_center]" @error("indeks.{$mk->kode_mk}") aria-invalid="true" @enderror>
                                             <option value="">Pilih</option>
                                             @foreach (config('potensi.daftar_indeks') as $indeks)
@@ -90,11 +95,17 @@
                 </table>
             </div>
         @endforeach
-        <p class="field-hint">Isi nilai dan indeks sesuai KHS. Kosongkan keduanya untuk mata kuliah yang belum kamu ambil.</p>
+        <p class="field-hint">Isi nilai dan indeks sesuai KHS. Kosongkan keduanya untuk mata kuliah yang belum kamu ambil (mahasiswa baru boleh mengosongkan semuanya).</p>
     </div>
 
     <div>
-        <label for="khs" class="field-label">Unggah KHS @if ($khsLama) <span class="font-normal text-muted">(opsional, kosongkan untuk memakai KHS lama)</span> @endif</label>
+        <label for="khs" class="field-label">Unggah KHS
+            @if ($khsLama)
+                <span class="font-normal text-muted">(opsional, kosongkan untuk memakai KHS lama)</span>
+            @else
+                <span data-khs-wajib @class(['hidden' => $nilaiAwal->where('sudah_diambil', true)->isEmpty() && ! array_filter((array) old('indeks', []))])><x-wajib /></span>
+            @endif
+        </label>
         @if ($khsLama)
             <p class="mb-2 text-xs text-muted">KHS saat ini: <span class="font-medium text-ink">{{ $khsLama->nama_file }}</span> · {{ $khsLama->ukuranLabel() }}</p>
         @endif
@@ -107,13 +118,13 @@
             <x-icon name="upload" size="24" />
             <span data-dropzone-label>Seret dan lepas file di sini atau <span class="text-brand underline">pilih file</span></span>
             <span>{{ \App\Models\Dokumen::labelAturan() }}</span>
-            <input id="khs" name="khs" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($khsLama) required @endunless class="sr-only"
+            <input id="khs" name="khs" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" class="sr-only"
                 @error('khs') aria-invalid="true" aria-describedby="khs-error" @enderror>
         </label>
         @error('khs')
             <p id="khs-error" class="field-error">{{ $message }}</p>
         @else
-            <p class="field-hint">KHS akan digunakan Prodi untuk memverifikasi nilai yang kamu isi.</p>
+            <p class="field-hint">Wajib kalau ada mata kuliah yang kamu isi nilainya. KHS dipakai Prodi untuk memverifikasi nilai tersebut.</p>
         @enderror
     </div>
 </div>

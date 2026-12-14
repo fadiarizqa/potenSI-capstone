@@ -63,7 +63,7 @@ class ResubmitController extends Controller
             'id_job_profile.exists' => 'Job profile tidak sesuai dengan peminatan yang dipilih.',
         ], ['kode_peminatan' => 'peminatan', 'id_job_profile' => 'job profile']);
 
-        $akademik = DataAkademik::validasi($request, $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8, khsWajib: false);
+        $akademik = DataAkademik::validasi($request, $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8, adaKhsLama: $mahasiswa->khsRegistrasi()->exists());
         $kegiatan = $this->validasiKegiatan($request, $pengajuan->kegiatan->pluck('id_kegiatan')->all());
 
         $fileBaru = [];

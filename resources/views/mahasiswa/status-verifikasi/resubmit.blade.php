@@ -39,7 +39,7 @@
                         <div><label for="nim" class="field-label">NIM</label><input id="nim" type="text" value="{{ $mahasiswa->nim }}" readonly class="field-input"></div>
                         <div><label for="nama" class="field-label">Nama lengkap</label><input id="nama" type="text" value="{{ $mahasiswa->nama_lengkap }}" readonly class="field-input"></div>
                         <div>
-                            <label for="kode_peminatan" class="field-label">Peminatan</label>
+                            <label for="kode_peminatan" class="field-label">Peminatan <x-wajib /></label>
                             <select id="kode_peminatan" name="kode_peminatan" class="field-input" @error('kode_peminatan') aria-invalid="true" @enderror>
                                 @foreach ($peminatan as $p)
                                     <option value="{{ $p->kode_peminatan }}" @selected($peminatanTerpilih === $p->kode_peminatan)>{{ $p->kode_peminatan }} · {{ $p->nama_peminatan }}</option>
@@ -48,7 +48,7 @@
                             @error('kode_peminatan') <p class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="id_job_profile" class="field-label">Job profile yang dituju</label>
+                            <label for="id_job_profile" class="field-label">Job profile yang dituju <x-wajib /></label>
                             <select id="id_job_profile" name="id_job_profile" class="field-input"
                                 data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                                 data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"

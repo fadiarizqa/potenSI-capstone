@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\MataKuliah;
 use App\Models\User;
+use App\Support\DataAkademik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -78,7 +80,8 @@ class AuthRegistrasiTest extends TestCase
 
         $m = $user->mahasiswa;
         $this->assertSame('Rina Uji', $m->nama_lengkap);
-        $this->assertSame('3.75', $m->ipk);
+        // IPK dihitung dari indeks × SKS, kiriman 'ipk' diabaikan: ALPRO A (4 SKS) + BASDAT B (3 SKS) = 25/7 = 3,57.
+        $this->assertSame('3.57', $m->ipk);
         $this->assertSame(60, $m->jumlah_sks);
         $this->assertSame(20, $m->nilaiRegistrasi()->count());
         $this->assertSame(2, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
@@ -88,6 +91,78 @@ class AuthRegistrasiTest extends TestCase
 
         auth()->logout();
         $this->post(route('login.store'), ['login' => '1202221111', 'password' => 'rahasia123'])->assertRedirect(route('mahasiswa.dashboard'));
+    }
+
+    private function sesiRegistrasi(int $angkatan = 2022): void
+    {
+        $this->withSession(['registrasi.akun' => [
+            'nim' => '1202223333', 'name' => 'Sari Baru', 'email' => 'sari@potensi.test', 'phone' => '081234567890',
+            'angkatan' => $angkatan, 'kelas' => sprintf('SI-%d-01', 46 + $angkatan - 2022), 'password' => bcrypt('rahasia123'),
+        ]]);
+    }
+
+    /** Catatan review no. 2: mahasiswa baru belum punya nilai dan KHS, jadi boleh mendaftar tanpa keduanya. */
+    public function test_mahasiswa_baru_boleh_daftar_tanpa_nilai_dan_khs(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi(2026);
+
+        $this->post(route('register.akademik.store'), ['sks_diambil' => 0])
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.dashboard'));
+
+        $m = User::where('username', '1202223333')->firstOrFail()->mahasiswa;
+        $this->assertNull($m->ipk);
+        $this->assertNull($m->khsRegistrasi);
+        $this->assertSame(0, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
+    }
+
+    public function test_khs_wajib_kalau_ada_nilai_yang_diisi(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi();
+
+        $this->post(route('register.akademik.store'), [
+            'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85], 'indeks' => ['BBK1AAB4' => 'A'],
+        ])->assertSessionHasErrors('khs');
+
+        $this->assertDatabaseMissing('users', ['username' => '1202223333']);
+    }
+
+    /** Catatan review no. 6: SKS diverifikasi terhadap SKS per MK, IPK dihitung dari indeks. */
+    public function test_jumlah_sks_minimal_total_sks_mata_kuliah_yang_diisi(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi();
+
+        $this->post(route('register.akademik.store'), [
+            'sks_diambil' => 6,
+            'nilai' => ['BBK1AAB4' => 85, 'BBK1LAB3' => 70],
+            'indeks' => ['BBK1AAB4' => 'A', 'BBK1LAB3' => 'B'],
+            'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
+        ])->assertSessionHasErrors(['sks_diambil' => 'Jumlah SKS minimal 7, yaitu total SKS mata kuliah yang kamu isi nilainya.']);
+
+        $this->assertDatabaseMissing('users', ['username' => '1202223333']);
+    }
+
+    public function test_ipk_dihitung_dari_indeks_dan_sks(): void
+    {
+        $mk = MataKuliah::all()->keyBy('kode_mk');
+        $nilai = collect([
+            'BBK1AAB4' => ['indeks' => 'AB'],  // 4 SKS × 3,5 = 14
+            'BBK1LAB3' => ['indeks' => 'BC'],  // 3 SKS × 2,5 = 7,5
+            'BBK1JAB3' => ['indeks' => 'E'],   // 3 SKS × 0 = 0
+        ]);
+
+        $this->assertSame(round(21.5 / 10, 2), DataAkademik::hitungIpk($nilai, $mk));
+        $this->assertNull(DataAkademik::hitungIpk(collect(), $mk));
+        $this->assertSame(['A' => 4.0, 'AB' => 3.5, 'B' => 3.0, 'BC' => 2.5, 'C' => 2.0, 'D' => 1.0, 'E' => 0.0], DataAkademik::skalaIndeks());
+    }
+
+    /** Catatan review no. 3: kolom wajib diberi tanda bintang. */
+    public function test_kolom_wajib_bertanda_bintang(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSeeInOrder(['NIM/Username', '(wajib diisi)', 'Password', '(wajib diisi)']);
+        $this->get(route('register'))->assertOk()->assertSeeInOrder(['NIM', '(wajib diisi)', 'Angkatan', '(wajib diisi)', 'Kelas', '(wajib diisi)']);
     }
 
     public function test_nilai_tanpa_indeks_ditolak(): void

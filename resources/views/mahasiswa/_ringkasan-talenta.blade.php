@@ -40,7 +40,8 @@
                         <span @class(['size-3.5 rounded-full', 'bg-brand' => $i < $k['terpenuhi'], 'bg-[#eef0f5]' => $i >= $k['terpenuhi']])></span>
                     @endfor
                 </div>
-                <p class="mt-7 text-sm text-muted">pada job profile tujuan</p>
+                <p class="mt-5 text-sm text-muted">dari {{ $k['total'] }} kompetensi job profile tujuan (S ≥ 0,5)</p>
+                <p class="mt-1 text-xs text-muted">Kuat {{ $k['status']['KUAT'] }} · Terpenuhi {{ $k['status']['TERPENUHI'] }} · Belum {{ $k['status']['BELUM'] }}</p>
             @else
                 <p class="mt-2 text-[68px] leading-none font-medium tracking-[-0.05em] text-[#c9cdd6]">–</p>
                 <p class="mt-auto text-sm text-muted">Dihitung setelah pengajuan diverifikasi</p>
@@ -97,19 +98,25 @@
         @foreach ([['Hard Skill', $hardSkill, 'hard'], ['Soft Skill (WEF)', $softSkill, 'soft']] as [$judul, $skill, $jenis])
             @php($namaJobRadar = $profil ? \Illuminate\Support\Str::after($pilihanJobRadar[$skill['idJob']] ?? '', ' · ') : null)
             <section class="flex min-h-[420px] flex-col gap-4 rounded-3xl bg-white p-5 shadow-soft">
-                <div class="flex items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h2 class="shrink-0 text-lg font-medium text-ink">{{ $judul }}</h2>
                     @if ($profil)
-                        <x-filter-select :name="\App\Support\DashboardMahasiswa::PARAM_RADAR[$jenis]" :value="$skill['idJob']" :penuh="true"
-                            :options="$pilihanJobRadar" :label="'Job role pembanding radar '.$judul" class="w-full max-w-[240px]"
-                            title="{{ $pilihanJobRadar[$skill['idJob']] ?? '' }}" />
+                        <div class="flex min-w-0 flex-1 flex-wrap justify-end gap-2">
+                            @if ($jumlahPengajuanTerverifikasi > 1)
+                                <x-filter-select :name="\App\Support\DashboardMahasiswa::PARAM_RADAR_PENGAJUAN[$jenis]" :value="$skill['nomor']" :penuh="true"
+                                    :options="$pilihanPengajuanRadar" :label="'Pengajuan sumber skor radar '.$judul" class="w-full max-w-[200px]" />
+                            @endif
+                            <x-filter-select :name="\App\Support\DashboardMahasiswa::PARAM_RADAR[$jenis]" :value="$skill['idJob']" :penuh="true"
+                                :options="$pilihanJobRadar" :label="'Job role pembanding radar '.$judul" class="w-full max-w-[240px]"
+                                title="{{ $pilihanJobRadar[$skill['idJob']] ?? '' }}" />
+                        </div>
                     @endif
                 </div>
                 @if ($profil)
                     <p class="-mt-2 text-xs text-muted">
-                        {{ $skill['jumlahTerbukti'] }} kompetensi {{ $namaJobRadar }} sudah punya skor
-                        @if ($skill['idJob'] === $profil->id_job_profile) · job profile tujuan @endif
-                        @if ($jumlahPengajuanTerverifikasi > 1) · skor terbaik dari {{ $jumlahPengajuanTerverifikasi }} pengajuan @endif
+                        Skor dari Pengajuan #{{ $skill['nomor'] }}{{ $skill['terakhir'] ? ' (verifikasi terakhir)' : '' }}
+                        · {{ $skill['jumlahTerbukti'] }} kompetensi {{ $namaJobRadar }} sudah punya skor
+                        @if ($skill['terakhir'] && $skill['idJob'] === $profil->id_job_profile) · job profile tujuan @endif
                     </p>
                 @endif
 
@@ -135,7 +142,7 @@
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 class="text-lg font-medium text-ink">Kecocokan job role</h2>
                 @if ($peringkatTerbaik)
-                    <span class="text-xs text-muted">terbaik dari semua pengajuan terverifikasi</span>
+                    <span class="text-xs text-muted">dari Pengajuan #{{ $profil->nomor_pengajuan }} · verifikasi terakhir</span>
                 @endif
             </div>
             @if ($peringkatTerbaik)
@@ -149,11 +156,12 @@
                                 <div class="flex justify-between gap-4 text-sm text-ink">
                                     <span class="flex min-w-0 items-baseline gap-2">
                                         <span @class(['truncate', 'font-medium' => $teratas])>{{ $baris['nama'] }}</span>
-                                        <span class="shrink-0 text-xs text-muted">Pengajuan #{{ $baris['nomor'] }}</span>
-                                        @unless ($baris['dipilih'])
+                                        @if ($baris['dipilih'])
+                                            <span class="shrink-0 text-xs text-muted">job dituju</span>
+                                        @else
                                             <span class="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand"
                                                 title="Bukan job pilihan{{ $untukProdi ? ' mahasiswa' : 'mu' }} di Pengajuan #{{ $baris['nomor'] }}, tapi kecocokannya tinggi.">Rekomendasi</span>
-                                        @endunless
+                                        @endif
                                     </span>
                                     <span class="font-medium">{{ $persen }}%</span>
                                 </div>
@@ -164,39 +172,35 @@
                         </li>
                     @endforeach
                 </ol>
+                @php($linkRiwayat = $untukProdi ? route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => 'riwayat']) : route('mahasiswa.status-verifikasi.index'))
+                <a href="{{ $linkRiwayat }}" class="mt-auto pt-5 text-sm font-medium text-brand hover:underline">Lihat hasil kecocokan setiap pengajuan →</a>
             @else
                 <div class="{{ $kosong }} mt-5">Peringkat kecocokan job role tampil setelah pengajuan diverifikasi Prodi.</div>
             @endif
         </section>
 
         <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
-            <h2 class="text-lg font-medium text-ink">Gap kompetensi{{ $acuan ? ' · '.$acuan->jobProfile->nama_job_profile : '' }}</h2>
+            <h2 class="text-lg font-medium text-ink">Gap prioritas{{ $acuan ? ' · '.$acuan->jobProfile->nama_job_profile : '' }}</h2>
             @if ($kecocokan)
-                <ul class="mt-6 space-y-6">
-                    @foreach ($kecocokan['gap'] as $baris)
-                        @php($selisih = min(0, $baris['kamu'] - $baris['target']))
-                        <li class="grid grid-cols-[1fr_auto_88px] items-center gap-4 text-sm text-ink">
-                            <span>{{ $baris['skill'] }}</span>
-                            <span class="flex gap-2" role="img" aria-label="Kamu {{ $baris['kamu'] }}, target {{ $baris['target'] }}">
-                                @for ($i = 1; $i <= 5; $i++)
-                                    <span @class([
-                                        'size-3 rounded-full',
-                                        'bg-navy' => $i <= $baris['kamu'],
-                                        'border-[1.5px] border-navy' => $i > $baris['kamu'] && $i === $baris['target'],
-                                        'bg-[#eef0f5]' => $i > $baris['kamu'] && $i !== $baris['target'],
-                                    ])></span>
-                                @endfor
-                            </span>
-                            <span class="justify-self-end">
-                                @if ($selisih < 0)
-                                    <span class="rounded-full bg-[#fdecec] px-2.5 py-1 text-xs font-medium text-[#c62828]">Gap {{ $selisih }}</span>
-                                @else
-                                    <span class="rounded-full bg-[#e6f4ec] px-2.5 py-1 text-xs font-medium text-[#1e7f4f]">Terpenuhi</span>
-                                @endif
-                            </span>
-                        </li>
-                    @endforeach
-                </ul>
+                <p class="mt-1 text-xs text-muted">Kompetensi yang belum terpenuhi dengan bobot terbesar (maks. 3 hard skill dan 3 soft skill).</p>
+                @if ($kecocokan['gap'])
+                    <ul class="mt-5 space-y-5">
+                        @foreach ($kecocokan['gap'] as $baris)
+                            <li class="grid grid-cols-[1fr_120px_auto] items-center gap-4 text-sm text-ink">
+                                <span class="min-w-0">
+                                    <span class="block truncate">{{ $baris['skill'] }}</span>
+                                    <span class="text-xs text-muted">{{ $baris['jenis'] }}</span>
+                                </span>
+                                <span class="h-1.5 rounded-[3px] bg-surface" role="img" aria-label="Skor {{ $baris['persen'] }}%, target minimal 50%">
+                                    <span class="block h-full rounded-[3px] bg-navy" style="width: {{ $baris['persen'] }}%"></span>
+                                </span>
+                                <span class="justify-self-end rounded-full bg-[#fdecec] px-2.5 py-1 text-xs font-medium text-[#c62828]">{{ $baris['persen'] }}%</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <div class="{{ $kosong }} mt-5">Semua kompetensi job profile ini sudah terpenuhi.</div>
+                @endif
             @else
                 <div class="{{ $kosong }} mt-5">Gap kompetensi tampil setelah pengajuan diverifikasi Prodi.</div>
             @endif

@@ -1,7 +1,7 @@
 <x-layouts.app title="Data Mahasiswa">
     @php
         $chip = 'inline-flex gap-1 rounded-lg bg-surface px-2.5 py-[5px] text-xs';
-        $tabs = ['ringkasan' => 'Ringkasan', 'akademik' => 'Data akademik', 'non-akademik' => 'Data non-akademik'];
+        $tabs = ['ringkasan' => 'Ringkasan', 'akademik' => 'Data akademik', 'non-akademik' => 'Data non-akademik', 'riwayat' => 'Riwayat pengajuan'];
         $tgl = fn ($d) => $d?->locale('id')->translatedFormat('j M Y');
         $belumMengajukan = $terakhir === null;
     @endphp
@@ -93,6 +93,8 @@
                     @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $acuan->kegiatan, 'dokumenRoute' => 'prodi.dokumen', 'bagian' => 'daftar'])
                 </section>
                 @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $acuan->kegiatan, 'dokumenRoute' => 'prodi.dokumen', 'bagian' => 'modal'])
+            @elseif ($tab === 'riwayat')
+                @include('pengajuan._riwayat', ['riwayat' => $riwayatPengajuan, 'linkDetail' => fn ($p) => route('prodi.approval.show', $p)])
             @endif
         @endif
     </div>

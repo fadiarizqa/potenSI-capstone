@@ -2,7 +2,7 @@
     @if (isset($ipk) || isset($sks))
         <dl class="grid gap-4 sm:grid-cols-2">
             <div class="rounded-xl bg-surface px-4 py-3">
-                <dt class="text-xs text-muted">IPK</dt>
+                <dt class="text-xs text-muted">IPK <span class="text-[11px]">(dari indeks × SKS mata kuliah yang diisi)</span></dt>
                 <dd class="mt-1 text-base font-semibold text-ink">{{ $ipk !== null ? number_format((float) $ipk, 2, ',', '.') : '–' }}</dd>
             </div>
             <div class="rounded-xl bg-surface px-4 py-3">
@@ -41,7 +41,7 @@
                         <tr class="h-[57px] divide-x divide-[#f5f5f5]">
                             <td @class(['px-3 py-2.5', 'text-[#9a9ca3]' => ! $diambil])>
                                 <p class="font-medium {{ $diambil ? 'text-ink' : '' }}">{{ $mk->nama_mk }}</p>
-                                <p class="mt-0.5 text-xs {{ $diambil ? 'text-muted' : '' }}">({{ $mk->kode_mk }})</p>
+                                <p class="mt-0.5 text-xs {{ $diambil ? 'text-muted' : '' }}">({{ $mk->kode_mk }}) · {{ $mk->sks ?? '–' }} SKS</p>
                             </td>
                             @if ($diambil)
                                 <td class="text-center font-medium text-ink">{{ $n->nilai_angka ?? '–' }}</td>

@@ -7,9 +7,7 @@ use App\Http\Controllers\Concerns\ValidasiKegiatan;
 use App\Http\Controllers\Controller;
 use App\Models\Mahasiswa;
 use App\Models\Peminatan;
-use App\Models\PengajuanProfil;
 use App\Support\DataAkademik;
-use App\Support\Semester;
 use App\Support\SkorKegiatan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,10 +141,12 @@ class ProfilKarierController extends Controller
 
         $request->session()->forget(self::SESSION_KEY);
 
-        return redirect()->route('mahasiswa.dashboard')->with('popup', [
+        return redirect()->route('mahasiswa.profil-karier.profil')->with('popup', [
             'judul' => 'Pengajuan berhasil dikirim',
             'pesan' => "Pengajuan #{$pengajuan->nomor_pengajuan} sedang menunggu verifikasi Prodi. Kamu akan melihat hasilnya di Status Verifikasi.",
-            'tombol' => 'Kembali ke dashboard',
+            'tombol' => 'Tutup',
+            'tombolKedua' => 'Lihat status',
+            'linkKedua' => route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan),
         ]);
     }
 

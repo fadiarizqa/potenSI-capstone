@@ -45,8 +45,8 @@ class RegisterAcademicController extends Controller
 
         $this->pastikanAkunMasihValid($akun);
 
-        $data = DataAkademik::validasi($request, Semester::berjalan((int) $akun['angkatan']), khsWajib: true);
-        $khs = Dokumen::upload($data['khs'], 'khs-registrasi');
+        $data = DataAkademik::validasi($request, Semester::berjalan((int) $akun['angkatan']));
+        $khs = $data['khs'] ? Dokumen::upload($data['khs'], 'khs-registrasi') : null;
 
         try {
             $user = DB::transaction(function () use ($akun, $data, $khs) {
@@ -70,7 +70,9 @@ class RegisterAcademicController extends Controller
                 return $user;
             });
         } catch (Throwable $e) {
-            Storage::disk('local')->delete($khs['path_file']);
+            if ($khs) {
+                Storage::disk('local')->delete($khs['path_file']);
+            }
 
             throw $e;
         }

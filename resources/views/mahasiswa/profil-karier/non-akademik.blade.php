@@ -1,7 +1,7 @@
 <x-layouts.app title="Profil Karier Mahasiswa">
     @php
         $daftarLama = old('kegiatan');
-        $blok = is_array($daftarLama) && $daftarLama !== [] ? $daftarLama : ['k1' => []];
+        $blok = is_array($daftarLama) ? $daftarLama : [];
         $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung');
     @endphp
 
@@ -10,7 +10,8 @@
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Input data non-akademik</h2>
-            <p class="mt-1 text-sm text-muted">Tambahkan kegiatan seperti magang, lomba, sertifikasi, atau pelatihan. Data akan diverifikasi Prodi sebelum dihitung ke profil talenta.</p>
+            <p class="mt-1 text-sm text-muted">Tambahkan kegiatan seperti magang, lomba, sertifikasi, atau pelatihan. Data akan diverifikasi Prodi sebelum dihitung ke profil talenta.
+                Bagian ini <strong class="font-medium text-ink">tidak wajib</strong>: kalau belum punya kegiatan (misalnya mahasiswa baru), langsung klik Submit.</p>
         </div>
 
         @include('mahasiswa.profil-karier._menunggu')
@@ -56,7 +57,10 @@
             @csrf
             <fieldset class="space-y-4" @disabled($menunggu)>
 
-            <h3 class="text-base font-medium text-ink">Kegiatan yang ditambahkan</h3>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 class="text-base font-medium text-ink">Kegiatan yang ditambahkan <span class="text-sm font-normal text-muted">(opsional)</span></h3>
+                <p class="text-xs text-muted"><x-wajib /> wajib diisi untuk setiap kegiatan yang ditambahkan</p>
+            </div>
 
             <div data-daftar-kegiatan class="space-y-4">
                 @foreach ($blok as $key => $data)
@@ -66,11 +70,12 @@
 
             <p data-kegiatan-kosong class="hidden rounded-xl border border-dashed border-[#e1e3e6] p-4 text-center text-sm text-muted">
                 Belum ada kegiatan. Kamu tetap bisa submit tanpa kegiatan, atau tambahkan lewat tombol di bawah.
+                Profil talenta tetap dihitung dari nilai mata kuliah.
             </p>
 
             <button type="button" data-tambah-kegiatan
                 class="flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-dashed border-brand bg-[#f2f4ff] text-sm font-medium text-brand transition hover:bg-brand/10">
-                +&nbsp;&nbsp;Tambah kegiatan lain
+                +&nbsp;&nbsp;Tambah kegiatan
             </button>
 
             <div class="flex justify-end pt-2">
