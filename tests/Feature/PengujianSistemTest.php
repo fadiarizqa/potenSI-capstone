@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\ViewErrorBag;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
@@ -75,7 +76,7 @@ class PengujianSistemTest extends TestCase
     private function pesanError(string $kunci, string $bag = 'default'): string
     {
         $errors = session('errors');
-        if ($errors instanceof \Illuminate\Support\ViewErrorBag) {
+        if ($errors instanceof ViewErrorBag) {
             return (string) $errors->getBag($bag)->first($kunci);
         }
 
@@ -438,7 +439,7 @@ class PengujianSistemTest extends TestCase
         $this->actingAs($m->user)->get(route('mahasiswa.dashboard'))->assertOk()
             ->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Software Engineer', ((int) round($se->nilai_preferensi * 100)).'%'])
             ->assertSee('Hard Skill')->assertSee('Soft Skill (WEF)')->assertSee('aria-label="Radar:', false)
-            ->assertSee('Kecocokan job role')->assertSee('Gap kompetensi · Software Engineer')
+            ->assertSee('Kecocokan job role')->assertSee('Gap prioritas · Software Engineer')
             ->assertDontSee('Radar skill muncul setelah pengajuanmu diverifikasi Prodi.');
     }
 

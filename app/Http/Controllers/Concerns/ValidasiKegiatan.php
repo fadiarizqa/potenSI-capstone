@@ -115,6 +115,9 @@ trait ValidasiKegiatan
             'penyelenggara' => $k['penyelenggara'],
             'tanggal_mulai' => $k['tanggal_mulai'],
             'tanggal_selesai' => $k['tanggal_selesai'] ?? null,
+            // Diisi atau diubah mahasiswa = menunggu keputusan Prodi lagi.
+            'status_verifikasi' => KegiatanNonAkademik::MENUNGGU,
+            'relevan' => null,
         ];
 
         if (! empty($k['id'])) {

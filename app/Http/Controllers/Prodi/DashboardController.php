@@ -66,11 +66,11 @@ class DashboardController extends Controller
     private function layak(): array
     {
         $dari = self::profilAktif()->count();
+        // Kolom layak dihitung saat perhitungan (V ≥ ambang parameter yang dipakai profil itu).
         $jumlah = self::profilAktif()
-            ->join('parameter_perhitungan', 'parameter_perhitungan.id_parameter', '=', 'profil_talenta.id_parameter')
             ->whereExists(fn ($q) => $q->from('hasil_kecocokan')
                 ->whereColumn('hasil_kecocokan.id_profil', 'profil_talenta.id_profil')
-                ->whereColumn('hasil_kecocokan.nilai_preferensi', '>=', 'parameter_perhitungan.ambang_kelayakan'))
+                ->where('hasil_kecocokan.layak', true))
             ->count();
 
         return ['jumlah' => $jumlah, 'dari' => $dari, 'persen' => $dari ? round($jumlah / $dari * 100, 1) : 0];

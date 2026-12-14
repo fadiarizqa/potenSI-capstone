@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Perhitungan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -14,11 +15,24 @@ class ParameterPerhitungan extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['beta', 'ambang_kelayakan', 'is_active', 'keterangan'];
+    protected $fillable = [
+        'alpha', 'beta', 'ambang_kelayakan', 'ambang_kuat', 'ambang_terpenuhi', 'pembagi_t', 'f_tag_pendukung',
+        'is_active', 'keterangan',
+    ];
 
     protected function casts(): array
     {
-        return ['beta' => 'float', 'ambang_kelayakan' => 'float', 'is_active' => 'boolean'];
+        return [
+            'alpha' => 'float', 'beta' => 'float', 'ambang_kelayakan' => 'float', 'ambang_kuat' => 'float',
+            'ambang_terpenuhi' => 'float', 'pembagi_t' => 'integer', 'f_tag_pendukung' => 'float',
+            'is_active' => 'boolean', 'created_at' => 'datetime',
+        ];
+    }
+
+    /** f_tag per peran tag: utama selalu 1,0 (Master Data v1.3 bagian 4.4). */
+    public function fTag(): array
+    {
+        return [Perhitungan::UTAMA => 1.0, Perhitungan::PENDUKUNG => $this->f_tag_pendukung];
     }
 
     public static function aktif(): self
