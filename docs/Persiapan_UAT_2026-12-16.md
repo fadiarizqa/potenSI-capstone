@@ -1,10 +1,10 @@
-# Perubahan dari Catatan UAT (16 Des 2026)
+# Perbaikan Persiapan UAT (16 Des 2026)
 
-Dokumen ini mencatat perubahan sistem PotenSI dari 9 catatan UAT. Isinya menjadi acuan untuk
+Dokumen ini mencatat 9 perbaikan sistem PotenSI yang dikerjakan untuk mempersiapkan UAT. Isinya menjadi acuan untuk
 memperbarui ERD, class diagram, use case, activity diagram, dan bab pengujian di laporan.
-Semua perubahan ada di branch `perbaikan-uat`.
+Semua perubahan sudah digabung ke branch `Fadia`.
 
-| No. | Catatan UAT | Hasil |
+| No. | Catatan | Hasil |
 |---|---|---|
 | 1 | Data akademik cukup indeks (KHS tidak memuat nilai angka) | Input nilai angka dihapus; hanya indeks huruf |
 | 2 | Prodi memvalidasi data akademik dulu; kalau belum disetujui, tidak bisa tes kecocokan | Verifikasi data akademik terpisah, dengan status sendiri |
@@ -233,5 +233,5 @@ serta penyesuaian di `PengujianSistemTest.php`, `AlurPengajuanTest.php`, dan `Au
 ## 8. Catatan deploy
 
 - Push ke `Fadia` menjalankan `php artisan migrate --force` otomatis, sehingga kedua migration terpasang dan data lama diisi statusnya (lihat bagian 1).
-- Setelah deploy, mahasiswa UAT yang **belum** punya pengajuan terverifikasi akan berstatus *menunggu verifikasi akademik*. Prodi perlu menyetujui data akademik mereka di menu **Akademik** sebelum mereka bisa mengajukan.
+- Setelah deploy, mahasiswa yang **belum** punya pengajuan terverifikasi akan berstatus *menunggu verifikasi akademik*. Prodi perlu menyetujui data akademik mereka di menu **Akademik** sebelum mereka bisa mengajukan.
 - **Temuan (belum diubah):** `config/app.php` memakai timezone `UTC`, jadi tanggal yang tampil 7 jam di belakang WIB. Sapaan dashboard sudah memakai WIB. Mengganti timezone aplikasi ke `Asia/Jakarta` akan menggeser tampilan data yang sudah tersimpan, jadi perlu diputuskan tersendiri.

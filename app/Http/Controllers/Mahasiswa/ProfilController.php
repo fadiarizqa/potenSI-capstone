@@ -15,7 +15,7 @@ use Illuminate\View\View;
 use Throwable;
 
 /**
- * Halaman Profil Saya (catatan UAT no. 3): identitas mahasiswa dan data akademik.
+ * Halaman Profil Saya (catatan persiapan UAT no. 3): identitas mahasiswa dan data akademik.
  * Data akademik diperbarui di sini secara berkala, lalu diverifikasi Prodi.
  */
 class ProfilController extends Controller
@@ -74,7 +74,7 @@ class ProfilController extends Controller
         ]);
     }
 
-    /** Catatan UAT no. 8: ganti foto profil. Foto lama dihapus setelah foto baru tersimpan. */
+    /** Catatan persiapan UAT no. 8: ganti foto profil. Foto lama dihapus setelah foto baru tersimpan. */
     public function simpanFoto(Request $request): RedirectResponse
     {
         $request->validate([

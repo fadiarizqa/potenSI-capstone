@@ -67,7 +67,7 @@
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
                     <div class="mt-4">
-                        {{-- Catatan UAT no. 3: resubmit hanya menampilkan data akademik; perubahan lewat halaman Profil. --}}
+                        {{-- Catatan persiapan UAT no. 3: resubmit hanya menampilkan data akademik; perubahan lewat halaman Profil. --}}
                         <div class="mb-4 space-y-3">
                             @include('mahasiswa._status-akademik')
                             <p class="rounded-xl bg-surface px-4 py-3 text-sm text-muted">

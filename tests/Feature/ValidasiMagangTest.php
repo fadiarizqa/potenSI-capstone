@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Catatan UAT no. 4: tingkat magang (>= 3 bulan / < 3 bulan) harus cocok dengan tanggal mulai-selesai. */
+/** Catatan persiapan UAT no. 4: tingkat magang (>= 3 bulan / < 3 bulan) harus cocok dengan tanggal mulai-selesai. */
 class ValidasiMagangTest extends TestCase
 {
     use RefreshDatabase;

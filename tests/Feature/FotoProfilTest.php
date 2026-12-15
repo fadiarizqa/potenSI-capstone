@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Catatan UAT no. 8: mahasiswa bisa mengganti dan menghapus foto profilnya. */
+/** Catatan persiapan UAT no. 8: mahasiswa bisa mengganti dan menghapus foto profilnya. */
 class FotoProfilTest extends TestCase
 {
     use RefreshDatabase;

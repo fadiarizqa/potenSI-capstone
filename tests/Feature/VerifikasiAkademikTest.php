@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Catatan UAT no. 2 & 3: data akademik diverifikasi Prodi dan diperbarui lewat halaman Profil. */
+/** Catatan persiapan UAT no. 2 & 3: data akademik diverifikasi Prodi dan diperbarui lewat halaman Profil. */
 class VerifikasiAkademikTest extends TestCase
 {
     use RefreshDatabase;

@@ -151,7 +151,7 @@ class ProfilKarierController extends Controller
         ]);
     }
 
-    /** Catatan UAT no. 2: tes kecocokan job profile hanya memakai data akademik yang sudah disetujui Prodi. */
+    /** Catatan persiapan UAT no. 2: tes kecocokan job profile hanya memakai data akademik yang sudah disetujui Prodi. */
     public static function tolakJikaAkademikBelumDisetujui(Mahasiswa $mahasiswa): void
     {
         if ($mahasiswa->akademikTerverifikasi()) {

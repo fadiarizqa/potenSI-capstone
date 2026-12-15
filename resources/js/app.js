@@ -134,7 +134,7 @@ document.addEventListener('change', (event) => {
     }
 });
 
-// Catatan UAT no. 9: angka besar di dashboard menghitung naik dari 0 (format id-ID: 1.234 atau 12,5%).
+// Catatan persiapan UAT no. 9: angka besar di dashboard menghitung naik dari 0 (format id-ID: 1.234 atau 12,5%).
 const hitungNaik = (el) => {
     const teks = el.textContent.trim();
     const cocok = teks.match(/^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?(.*)$/);

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Catatan UAT no. 2 & 3: data akademik (indeks, SKS, KHS) diverifikasi Prodi terpisah dari
+ * Catatan persiapan UAT no. 2 & 3: data akademik (indeks, SKS, KHS) diverifikasi Prodi terpisah dari
  * pengajuan profil karier. Mahasiswa baru bisa mengajukan setelah data akademiknya disetujui.
  * Status memakai nilai yang sama dengan pengajuan_profil.status.
  */

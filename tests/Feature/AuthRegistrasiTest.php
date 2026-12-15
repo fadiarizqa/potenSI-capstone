@@ -166,7 +166,7 @@ class AuthRegistrasiTest extends TestCase
         $this->get(route('register'))->assertOk()->assertSeeInOrder(['NIM', '(wajib diisi)', 'Angkatan', '(wajib diisi)', 'Kelas', '(wajib diisi)']);
     }
 
-    /** Catatan UAT no. 1: nilai angka tidak diminta lagi, jadi yang dicek adalah indeks yang tidak valid. */
+    /** Catatan persiapan UAT no. 1: nilai angka tidak diminta lagi, jadi yang dicek adalah indeks yang tidak valid. */
     public function test_indeks_tidak_valid_ditolak(): void
     {
         Storage::fake('local');

@@ -60,7 +60,7 @@ class ResubmitController extends Controller
             'id_job_profile.exists' => 'Job profile tidak sesuai dengan peminatan yang dipilih.',
         ], ['kode_peminatan' => 'peminatan', 'id_job_profile' => 'job profile']);
 
-        // Catatan UAT no. 3: resubmit hanya mengambil data akademik terbaru yang sudah disetujui.
+        // Catatan persiapan UAT no. 3: resubmit hanya mengambil data akademik terbaru yang sudah disetujui.
         // Perubahan indeks dilakukan di halaman Profil dan harus disetujui Prodi dulu.
         ProfilKarierController::tolakJikaAkademikBelumDisetujui($mahasiswa);
         $kegiatan = $this->validasiKegiatan($request, $pengajuan->kegiatan->pluck('id_kegiatan')->all());

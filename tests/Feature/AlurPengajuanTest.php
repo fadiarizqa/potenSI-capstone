@@ -253,7 +253,7 @@ class AlurPengajuanTest extends TestCase
             'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(['skor' => 4, 'tanggal_selesai' => '2026-02-15']), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
         ];
 
-        // Catatan UAT no. 3: nilai diperbaiki lewat Profil, disetujui Prodi, baru resubmit (resubmit hanya mengambil data akademik).
+        // Catatan persiapan UAT no. 3: nilai diperbaiki lewat Profil, disetujui Prodi, baru resubmit (resubmit hanya mengambil data akademik).
         $this->post(route('mahasiswa.profil.akademik.simpan'), ['ipk' => '3.90', 'sks_diambil' => 130, 'indeks' => ['BBK1JAB3' => 'A']])
             ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil'));
         $this->assertTrue($this->mahasiswa->refresh()->akademikMenunggu());
@@ -272,7 +272,7 @@ class AlurPengajuanTest extends TestCase
         // IPK tidak diketik: dihitung dari indeks × SKS (hanya PBO = A → 4,00); kiriman 'ipk' diabaikan.
         $this->assertSame('4.00', $this->mahasiswa->refresh()->ipk);
         $this->assertSame(1, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
-        // Catatan UAT no. 1: hanya indeks yang disimpan; nilai angka tidak diminta lagi.
+        // Catatan persiapan UAT no. 1: hanya indeks yang disimpan; nilai angka tidak diminta lagi.
         $this->assertSame('A', $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('indeks'));
         $this->assertNull($p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('nilai_angka'));
         $this->assertSame(4, $p->kegiatan()->firstOrFail()->skor);

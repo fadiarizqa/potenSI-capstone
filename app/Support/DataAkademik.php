@@ -19,7 +19,7 @@ class DataAkademik
     /**
      * $adaKhsLama: KHS yang sudah tersimpan boleh dipakai lagi (resubmit), jadi unggahan baru tidak wajib.
      * KHS wajib hanya kalau ada mata kuliah yang diisi indeksnya; mahasiswa baru belum punya KHS.
-     * Catatan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
+     * Catatan persiapan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
      */
     public static function validasi(Request $request, int $semester, bool $adaKhsLama = false): array
     {

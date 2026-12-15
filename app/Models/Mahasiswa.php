@@ -87,7 +87,7 @@ class Mahasiswa extends Model
     }
 
     /*
-     * Verifikasi data akademik (catatan UAT no. 2 & 3). Data akademik = indeks MK, SKS, dan KHS
+     * Verifikasi data akademik (catatan persiapan UAT no. 2 & 3). Data akademik = indeks MK, SKS, dan KHS
      * di nilai_registrasi / dokumen_registrasi. Pengajuan profil karier baru boleh dibuat atau
      * diajukan ulang kalau data akademik terbarunya sudah disetujui Prodi.
      */

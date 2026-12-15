@@ -1,5 +1,5 @@
 {{--
-    Pengingat status data akademik (catatan UAT no. 2 & 3). Dipakai di dashboard, Profil Karier, dan resubmit
+    Pengingat status data akademik (catatan persiapan UAT no. 2 & 3). Dipakai di dashboard, Profil Karier, dan resubmit
     supaya mahasiswa tahu data akademik diperbarui lewat halaman Profil.
     $tautan (opsional, default true): tampilkan tombol ke halaman Profil.
 --}}
