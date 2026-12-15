@@ -17,7 +17,7 @@
                 @php($panjang = $keliling * $segmen['value'] / $total)
                 <circle cx="{{ $size / 2 }}" cy="{{ $size / 2 }}" r="{{ $r }}" fill="none" stroke="{{ $segmen['color'] }}"
                     stroke-width="{{ $stroke }}" stroke-linecap="{{ $cap }}"
-                    stroke-dasharray="{{ max(0.01, $panjang - $jarak) }} {{ $keliling }}" stroke-dashoffset="{{ -($offset + $jarak / 2) }}" />
+                    stroke-dasharray="{{ max(0.01, $panjang - $jarak) }} {{ $keliling }}" class="grafik-isi" style="--keliling: {{ $keliling }}" stroke-dashoffset="{{ -($offset + $jarak / 2) }}" />
                 @php($offset += $panjang)
             @endforeach
         </g>

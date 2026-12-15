@@ -21,7 +21,7 @@
             <div class="absolute top-[68px] right-[26px] grid size-36 place-items-center">
                 <x-chart.ring :value="$kecocokan['persen'] ?? 0" track="rgba(255,255,255,0.12)" color="#ffffff" class="absolute inset-0" />
                 <div class="relative text-center">
-                    <p class="text-[36px] leading-none font-medium tracking-[-0.04em]">{{ isset($kecocokan['persen']) ? $kecocokan['persen'].'%' : '–' }}</p>
+                    <p class="text-[36px] leading-none font-medium tracking-[-0.04em]" data-hitung>{{ isset($kecocokan['persen']) ? $kecocokan['persen'].'%' : '–' }}</p>
                     <p class="mt-1.5 text-xs text-white/60">{{ $kecocokan ? ($kecocokan['layak'] ? 'kecocokan · layak' : 'kecocokan') : 'belum dihitung' }}</p>
                 </div>
             </div>
@@ -79,7 +79,7 @@
                 <div class="relative grid size-36 shrink-0 place-items-center">
                     <x-chart.donut class="absolute inset-0" :segments="collect($statusAjuan)->map(fn ($v, $k) => ['value' => $v, 'color' => $warnaStatus[$k]])->values()->all()" />
                     <div class="relative text-center">
-                        <p class="text-[32px] leading-none font-medium tracking-[-0.03em] text-ink">{{ $totalAjuan }}</p>
+                        <p class="text-[32px] leading-none font-medium tracking-[-0.03em] text-ink" data-hitung>{{ $totalAjuan }}</p>
                         <p class="mt-1.5 text-xs text-muted">total kegiatan</p>
                     </div>
                 </div>
@@ -166,7 +166,7 @@
                                     <span class="font-medium">{{ $persen }}%</span>
                                 </div>
                                 <div class="mt-1.5 h-1.5 rounded-[3px] bg-surface">
-                                    <div @class(['h-full rounded-[3px]', 'bg-brand' => $teratas, 'bg-[#9a9ca3]' => ! $teratas]) style="width: {{ $persen }}%"></div>
+                                    <div @class(['h-full rounded-[3px] bilah-tumbuh', 'bg-brand' => $teratas, 'bg-[#9a9ca3]' => ! $teratas]) style="width: {{ $persen }}%"></div>
                                 </div>
                             </div>
                         </li>
@@ -192,7 +192,7 @@
                                     <span class="text-xs text-muted">{{ $baris['jenis'] }}</span>
                                 </span>
                                 <span class="h-1.5 rounded-[3px] bg-surface" role="img" aria-label="Skor {{ $baris['persen'] }}%, target minimal 50%">
-                                    <span class="block h-full rounded-[3px] bg-navy" style="width: {{ $baris['persen'] }}%"></span>
+                                    <span class="block h-full rounded-[3px] bg-navy bilah-tumbuh" style="width: {{ $baris['persen'] }}%"></span>
                                 </span>
                                 <span class="justify-self-end rounded-full bg-[#fdecec] px-2.5 py-1 text-xs font-medium text-[#c62828]">{{ $baris['persen'] }}%</span>
                             </li>

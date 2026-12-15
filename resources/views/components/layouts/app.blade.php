@@ -96,7 +96,7 @@
                 <div role="status" class="rounded-2xl border border-green-200 bg-green-50 px-5 py-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
 
-            <main>{{ $slot }}</main>
+            <main class="halaman-masuk">{{ $slot }}</main>
 
             @if (session('popup'))
                 <x-popup-sukses :judul="session('popup')['judul']" :pesan="session('popup')['pesan'] ?? null"

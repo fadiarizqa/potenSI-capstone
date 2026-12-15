@@ -8,18 +8,35 @@
     @endphp
 
     <div class="space-y-6">
+        <x-sapaan :nama="auth()->user()->name">
+            @if ($menungguAkademik || $menungguPengajuan)
+                <div class="flex flex-wrap gap-2 text-sm">
+                    @if ($menungguAkademik)
+                        <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
+                            <span class="size-2 rounded-full bg-[#e0a325]"></span>{{ $menungguAkademik }} data akademik menunggu
+                        </a>
+                    @endif
+                    @if ($menungguPengajuan)
+                        <a href="{{ route('prodi.approval.index', ['status' => \App\Enums\StatusPengajuan::Menunggu->value]) }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
+                            <span class="size-2 rounded-full bg-brand"></span>{{ $menungguPengajuan }} pengajuan menunggu
+                        </a>
+                    @endif
+                </div>
+            @endif
+        </x-sapaan>
+
         <div class="grid gap-6 xl:grid-cols-[247px_247px_1fr]">
             <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-6 text-white">
                 <p class="text-sm text-white/80">Mahasiswa aktif</p>
-                <p class="text-[52px] leading-none font-medium tracking-[-0.05em]">{{ $angka($mahasiswaAktif) }}</p>
+                <p class="text-[52px] leading-none font-medium tracking-[-0.05em]" data-hitung>{{ $angka($mahasiswaAktif) }}</p>
                 <p class="text-sm text-white/80">semua angkatan ({{ min($angkatanTersedia) }}–{{ max($angkatanTersedia) }})</p>
             </section>
 
             <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft">
                 <p class="text-sm text-muted">Layak ≥ 1 job role</p>
-                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink">{{ $angka($layak['jumlah']) }}</p>
+                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink" data-hitung>{{ $angka($layak['jumlah']) }}</p>
                 <div>
-                    <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand" style="width: {{ $layak['persen'] }}%"></div></div>
+                    <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand bilah-tumbuh" style="width: {{ $layak['persen'] }}%"></div></div>
                     <p class="mt-3 text-sm text-muted">dari {{ $angka($layak['dari']) }} profil talenta aktif</p>
                 </div>
             </section>
@@ -185,7 +202,7 @@
                         <li class="grid grid-cols-[minmax(160px,220px)_1fr_auto] items-center gap-4 text-sm">
                             <span class="flex items-center gap-2 truncate text-ink">{{ $b['nama'] }} <span class="rounded bg-surface px-1.5 py-0.5 text-[10px] text-muted">{{ $b['kode'] }}</span></span>
                             <span class="h-5 overflow-hidden rounded bg-ink/[0.04]">
-                                <span class="block h-full rounded" style="width: {{ $b['jumlah'] / $maksJob * 100 }}%; background: {{ $warna[$b['kode']] }}"></span>
+                                <span class="block h-full rounded bilah-tumbuh" style="width: {{ $b['jumlah'] / $maksJob * 100 }}%; background: {{ $warna[$b['kode']] }}"></span>
                             </span>
                             <span class="w-20 text-right"><span class="font-medium text-ink">{{ $b['jumlah'] }}</span> <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span></span>
                         </li>

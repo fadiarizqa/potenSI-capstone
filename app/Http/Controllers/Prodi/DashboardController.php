@@ -30,6 +30,8 @@ class DashboardController extends Controller
             'peminatan' => $peminatan,
             'warna' => config('potensi.warna_peminatan'),
             'mahasiswaAktif' => Mahasiswa::count(),
+            'menungguAkademik' => Mahasiswa::where('status_akademik', StatusPengajuan::Menunggu)->count(),
+            'menungguPengajuan' => PengajuanProfil::where('status', StatusPengajuan::Menunggu)->count(),
             'layak' => $this->layak(),
             'status' => $this->statusPengisian($angkatan('status_angkatan')),
             'sebaran' => $this->sebaranPeminatan($angkatan('sebaran_angkatan'), $peminatan),

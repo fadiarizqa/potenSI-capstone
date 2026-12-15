@@ -43,7 +43,7 @@
 
             <ul class="space-y-3">
                 @forelse ($mahasiswa as $m)
-                    <li class="rounded-2xl border border-[#eee] p-4 transition hover:border-brand/30 hover:shadow-soft">
+                    <li class="kartu-interaktif rounded-2xl border border-[#eee] p-4">
                         <div class="flex items-start gap-3">
                             <x-avatar :url="$m->fotoUrl()" :inisial="$m->initials()" :nama="$m->nama_lengkap" class="size-9 text-xs" />
                             <div class="min-w-0 flex-1">

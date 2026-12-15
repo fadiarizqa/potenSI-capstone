@@ -1,6 +1,8 @@
 <x-layouts.app title="Dashboard Mahasiswa">
 
     <div class="space-y-6">
+        <x-sapaan :nama="$mahasiswa->nama_lengkap" />
+
         @include('mahasiswa._status-akademik')
 
         @unless ($profil)

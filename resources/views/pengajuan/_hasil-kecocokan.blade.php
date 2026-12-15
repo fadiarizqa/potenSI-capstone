@@ -55,7 +55,7 @@
                         @if ($h->isEligible())
                             <span class="shrink-0 rounded-full bg-[#e6f4ec] px-2 py-0.5 text-xs font-medium text-[#1e7f4f]">layak</span>
                         @endif
-                        <span class="w-24 shrink-0"><span class="block h-1.5 rounded-[3px] bg-surface"><span class="block h-full rounded-[3px] bg-brand" style="width: {{ $persen }}%"></span></span></span>
+                        <span class="w-24 shrink-0"><span class="block h-1.5 rounded-[3px] bg-surface"><span class="block h-full rounded-[3px] bg-brand bilah-tumbuh" style="width: {{ $persen }}%"></span></span></span>
                         <span class="w-10 shrink-0 text-right font-medium">{{ $persen }}%</span>
                     </li>
                 @endforeach

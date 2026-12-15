@@ -89,19 +89,24 @@
     }
 
     .btn-secondary {
-        @apply inline-flex w-full items-center justify-center rounded-xl border border-brand bg-white p-4 text-sm font-medium text-brand transition hover:bg-brand/5 focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:text-[#9a9ca3] disabled:hover:bg-white;
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl border border-brand bg-white p-4 text-sm font-medium text-brand transition hover:bg-brand/5 focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:text-[#9a9ca3] disabled:hover:bg-white;
     }
 
     .btn-danger {
-        @apply inline-flex w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
     }
 
     .card {
         @apply rounded-3xl bg-white p-6 shadow-soft;
     }
 
+    /* Item daftar yang bisa dibuka: sedikit terangkat saat disorot. */
+    .kartu-interaktif {
+        @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card;
+    }
+
     .btn-primary {
-        @apply inline-flex w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#c9cdd6] disabled:hover:bg-[#c9cdd6];
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#c9cdd6] disabled:hover:bg-[#c9cdd6];
     }
 }
 
@@ -147,9 +152,66 @@ dialog[data-menutup]::backdrop {
     }
 }
 
+/*
+ * Catatan UAT no. 9: gerak halus supaya halaman terasa hidup.
+ * Isi halaman muncul berurutan, grafik digambar, dan bilah tumbuh dari kiri.
+ */
+.halaman-masuk > :not(div),
+.halaman-masuk > div > * {
+    animation: naik-masuk 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.halaman-masuk > div > :nth-child(2) { animation-delay: 60ms; }
+.halaman-masuk > div > :nth-child(3) { animation-delay: 120ms; }
+.halaman-masuk > div > :nth-child(4) { animation-delay: 180ms; }
+.halaman-masuk > div > :nth-child(5) { animation-delay: 240ms; }
+.halaman-masuk > div > :nth-child(n + 6) { animation-delay: 300ms; }
+
+@keyframes naik-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+.grafik-isi {
+    animation: gambar-grafik 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s both;
+}
+
+@keyframes gambar-grafik {
+    from {
+        stroke-dasharray: 0 var(--keliling);
+    }
+}
+
+.bilah-tumbuh {
+    transform-origin: left center;
+    animation: bilah-tumbuh 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s both;
+}
+
+@keyframes lambai {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    15%, 45% { transform: rotate(14deg); }
+    30% { transform: rotate(-8deg); }
+}
+
+@keyframes bilah-tumbuh {
+    from {
+        transform: scaleX(0);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     dialog,
-    dialog::backdrop {
+    dialog::backdrop,
+    .halaman-masuk > *,
+    .halaman-masuk > div > *,
+    .grafik-isi,
+    .bilah-tumbuh {
         animation: none !important;
+    }
+
+    .kartu-interaktif:hover {
+        transform: none;
     }
 }
