@@ -82,7 +82,8 @@ class AuthRegistrasiTest extends TestCase
         $this->assertSame('Rina Uji', $m->nama_lengkap);
         // IPK dihitung dari indeks × SKS, kiriman 'ipk' diabaikan: ALPRO A (4 SKS) + BASDAT B (3 SKS) = 25/7 = 3,57.
         $this->assertSame('3.57', $m->ipk);
-        $this->assertSame(60, $m->jumlah_sks);
+        // Catatan persiapan UAT lanjutan no. 2: SKS juga dihitung, kiriman 'sks_diambil' diabaikan: 4 + 3 = 7.
+        $this->assertSame(7, $m->jumlah_sks);
         $this->assertSame(20, $m->nilaiRegistrasi()->count());
         $this->assertSame(2, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
         $this->assertSame('A', $m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('indeks'));
@@ -129,20 +130,25 @@ class AuthRegistrasiTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => '1202223333']);
     }
 
-    /** Catatan review no. 6: SKS diverifikasi terhadap SKS per MK, IPK dihitung dari indeks. */
-    public function test_jumlah_sks_minimal_total_sks_mata_kuliah_yang_diisi(): void
+    /**
+     * Catatan persiapan UAT lanjutan no. 2 (menggantikan catatan review no. 6): jumlah SKS tidak diisi
+     * manual lagi, tetapi dihitung dari SKS mata kuliah yang diisi indeksnya, jadi selalu sesuai.
+     */
+    public function test_jumlah_sks_dihitung_dari_mata_kuliah_yang_diisi(): void
     {
         Storage::fake('local');
         $this->sesiRegistrasi();
 
         $this->post(route('register.akademik.store'), [
             'sks_diambil' => 6,
-            'nilai' => ['BBK1AAB4' => 85, 'BBK1LAB3' => 70],
             'indeks' => ['BBK1AAB4' => 'A', 'BBK1LAB3' => 'B'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
-        ])->assertSessionHasErrors(['sks_diambil' => 'Jumlah SKS minimal 7, yaitu total SKS mata kuliah yang kamu isi indeksnya.']);
+        ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.dashboard'));
 
-        $this->assertDatabaseMissing('users', ['username' => '1202223333']);
+        $m = User::where('username', '1202223333')->firstOrFail()->mahasiswa;
+        $sks = MataKuliah::whereIn('kode_mk', ['BBK1AAB4', 'BBK1LAB3'])->sum('sks');
+        $this->assertSame(7, (int) $sks);
+        $this->assertSame(7, $m->jumlah_sks);
     }
 
     public function test_ipk_dihitung_dari_indeks_dan_sks(): void

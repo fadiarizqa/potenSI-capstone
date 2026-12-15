@@ -20,11 +20,12 @@ class DataAkademik
      * $adaKhsLama: KHS yang sudah tersimpan boleh dipakai lagi (resubmit), jadi unggahan baru tidak wajib.
      * KHS wajib hanya kalau ada mata kuliah yang diisi indeksnya; mahasiswa baru belum punya KHS.
      * Catatan persiapan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
+     * Catatan persiapan UAT lanjutan no. 2: jumlah SKS tidak diisi manual, tetapi dihitung dari SKS
+     * mata kuliah yang diisi indeksnya (sama seperti IPK). Nilai sks_diambil dari form diabaikan.
      */
     public static function validasi(Request $request, int $semester, bool $adaKhsLama = false): array
     {
         $data = $request->validate([
-            'sks_diambil' => ['required', 'integer', 'between:0,200'],
             'indeks' => ['nullable', 'array'],
             'indeks.*' => ['nullable', Rule::in(config('potensi.daftar_indeks'))],
             'khs' => ['nullable', ...Dokumen::aturanFile()],
@@ -34,7 +35,6 @@ class DataAkademik
             'khs.uploaded' => 'File KHS gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
             'indeks.*.in' => 'Indeks tidak valid.',
         ], [
-            'sks_diambil' => 'jumlah SKS',
             'khs' => 'KHS',
         ]);
 
@@ -43,10 +43,6 @@ class DataAkademik
         $nilai = self::indeksTerisi($data, $bisaDiambil);
 
         $errors = [];
-        $sksMinimal = $nilai->keys()->sum(fn (string $kode) => (int) $mataKuliah[$kode]->sks);
-        if ((int) $data['sks_diambil'] < $sksMinimal) {
-            $errors['sks_diambil'] = "Jumlah SKS minimal {$sksMinimal}, yaitu total SKS mata kuliah yang kamu isi indeksnya.";
-        }
         if ($nilai->isNotEmpty() && ! $request->hasFile('khs') && ! $adaKhsLama) {
             $errors['khs'] = 'Unggah KHS ('.Dokumen::labelAturan().') sebagai bukti indeks mata kuliah yang kamu isi.';
         }
@@ -56,7 +52,7 @@ class DataAkademik
 
         return [
             'ipk' => self::hitungIpk($nilai, $mataKuliah),
-            'sks_diambil' => (int) $data['sks_diambil'],
+            'sks_diambil' => self::hitungSks($nilai, $mataKuliah),
             'nilai' => $nilai,
             'khs' => $request->file('khs'),
         ];
@@ -79,6 +75,12 @@ class DataAkademik
         }
 
         return $sks > 0 ? round($mutu / $sks, 2) : null;
+    }
+
+    /** Jumlah SKS = Σ SKS mata kuliah yang diisi indeksnya. */
+    public static function hitungSks(Collection $nilai, Collection $mataKuliah): int
+    {
+        return (int) $nilai->keys()->sum(fn (string $kode) => (int) ($mataKuliah[$kode]->sks ?? 0));
     }
 
     /** Indeks resmi Telkom University (A = 4 … E = 0), diturunkan dari konversi 0–1 di file bobot. */
@@ -110,11 +112,16 @@ class DataAkademik
         return $lama ? [$lama] : [];
     }
 
+    /**
+     * Catatan persiapan UAT lanjutan no. 8: semua MK yang sudah diambil disalin, bukan hanya MK
+     * peminatan yang dipilih. Sesuai rumus A_k (PotenSI_Master_Data.md 4.3): setiap MK yang
+     * dipetakan ke kompetensi k dan sudah diambil ikut dihitung, apa pun peminatannya.
+     * Pengajuan lama tetap memakai salinan lamanya.
+     */
     public static function salinKePengajuan(Mahasiswa $mahasiswa, PengajuanProfil $pengajuan, array &$fileBaru): void
     {
-        $mkPeminatan = MataKuliah::where('kode_peminatan', $pengajuan->kode_peminatan)->pluck('kode_mk');
         $semuaNilai = $mahasiswa->nilaiRegistrasi()->get();
-        $nilai = $semuaNilai->whereIn('kode_mk', $mkPeminatan)->values();
+        $nilai = $semuaNilai;
         $khs = $mahasiswa->khsRegistrasi;
 
         if ($semuaNilai->isEmpty() || (! $khs && $semuaNilai->contains('sudah_diambil', true))) {

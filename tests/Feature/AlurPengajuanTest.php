@@ -67,8 +67,15 @@ class AlurPengajuanTest extends TestCase
 
         $this->assertSame(1, $p->nomor_pengajuan);
         $this->assertSame(StatusPengajuan::Menunggu, $p->status);
-        $this->assertEqualsCanonicalizing(['BBK2AAB3', 'BBK1JAB3', 'BBK2DAB3', 'BBK3EAB3'], $p->nilaiMataKuliah()->pluck('kode_mk')->all());
+        // Catatan persiapan UAT lanjutan no. 8: semua MK (bukan hanya MK EISD) disalin ke pengajuan,
+        // dengan indeks dan status sudah_diambil yang sama persis dengan data akademik yang disetujui.
         $this->assertSame(20, $this->mahasiswa->nilaiRegistrasi()->count());
+        $this->assertSame(
+            $this->mahasiswa->nilaiRegistrasi()->orderBy('kode_mk')->get(['kode_mk', 'indeks', 'sudah_diambil'])->toArray(),
+            $p->nilaiMataKuliah()->orderBy('kode_mk')->get(['kode_mk', 'indeks', 'sudah_diambil'])->toArray(),
+        );
+        $this->assertEqualsCanonicalizing(['BBK2AAB3', 'BBK1JAB3', 'BBK2DAB3', 'BBK3EAB3'],
+            array_intersect(['BBK2AAB3', 'BBK1JAB3', 'BBK2DAB3', 'BBK3EAB3'], $p->nilaiMataKuliah()->pluck('kode_mk')->all()));
         $this->assertSame(1, $p->getDocuments(JenisDokumen::Khs)->count());
         $this->assertSame(1, $p->getDocuments(JenisDokumen::BuktiKegiatan)->count());
 
@@ -131,7 +138,7 @@ class AlurPengajuanTest extends TestCase
         $this->assertSame('png', $this->mahasiswa->pengajuan()->firstOrFail()->kegiatan()->firstOrFail()->dokumen->tipe_file);
     }
 
-    public function test_resubmit_memuat_draft_semua_mk_dan_ganti_peminatan_menyalin_mk_baru(): void
+    public function test_resubmit_memuat_draft_semua_mk_dan_ganti_peminatan_tetap_menyalin_semua_mk(): void
     {
         $p = $this->submit();
         $this->actingAs($this->admin())->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => 'Ganti peminatan.']);
@@ -148,8 +155,14 @@ class AlurPengajuanTest extends TestCase
             'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
         ])->assertSessionHasNoErrors();
 
-        $this->assertEqualsCanonicalizing($mkEdm, $p->refresh()->nilaiMataKuliah()->pluck('kode_mk')->all());
-        $this->assertSame(4, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
+        // Ganti peminatan tidak mengubah MK yang dihitung: semua MK yang sudah diambil tetap disalin.
+        $this->assertSame('EDM', $p->refresh()->kode_peminatan);
+        $this->assertSame(20, $p->nilaiMataKuliah()->count());
+        $this->assertSame(
+            $this->mahasiswa->nilaiRegistrasi()->where('sudah_diambil', true)->orderBy('kode_mk')->pluck('indeks', 'kode_mk')->all(),
+            $p->nilaiMataKuliah()->where('sudah_diambil', true)->orderBy('kode_mk')->pluck('indeks', 'kode_mk')->all(),
+        );
+        $this->assertNotEmpty(array_intersect($mkEdm, $p->nilaiMataKuliah()->where('sudah_diambil', true)->pluck('kode_mk')->all()));
     }
 
     /** Catatan review no. 5 dan 7: dashboard mengacu ke verifikasi terakhir, bukan akumulasi semua pengajuan. */

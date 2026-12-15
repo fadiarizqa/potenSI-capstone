@@ -5,8 +5,8 @@
     $menu = $user->isAdminProdi()
         ? [
             ['label' => 'Dashboard', 'route' => 'prodi.dashboard', 'icon' => 'element-3'],
-            ['label' => 'Akademik', 'route' => 'prodi.verifikasi-akademik.index', 'aktif' => 'prodi.verifikasi-akademik.*', 'icon' => 'akademik'],
-            ['label' => 'Approval', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher'],
+            ['label' => 'Approval Akademik', 'route' => 'prodi.verifikasi-akademik.index', 'aktif' => 'prodi.verifikasi-akademik.*', 'icon' => 'akademik', 'pendek' => 'Akademik'],
+            ['label' => 'Approval Kecocokan', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher', 'pendek' => 'Kecocokan'],
             ['label' => 'Data mahasiswa', 'route' => 'prodi.data-mahasiswa.index', 'aktif' => 'prodi.data-mahasiswa.*', 'icon' => 'chart', 'pendek' => 'Mahasiswa'],
         ]
         : [

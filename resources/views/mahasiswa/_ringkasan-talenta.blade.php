@@ -6,8 +6,8 @@
     $acuan = $profil ?? $pengajuanTerakhir;
     $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e1e3e6] p-6 text-center text-sm text-muted';
 @endphp
-    <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_247px] 2xl:grid-cols-[404px_247px_1fr]">
-        <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white">
+    <div class="grid gap-6 md:grid-cols-2 min-[84rem]:grid-cols-[minmax(0,1.3fr)_minmax(200px,0.6fr)_minmax(0,1fr)]">
+        <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white md:col-span-2 min-[84rem]:col-span-1">
             <img src="{{ asset('images/hero-glow.svg') }}" alt="" width="420" height="420" class="pointer-events-none absolute top-[-200px] left-[120px] max-w-none">
 
             <div class="relative flex h-full flex-col">
@@ -49,7 +49,7 @@
         </section>
 
         @if ($untukProdi)
-        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft md:col-span-2 2xl:col-span-1">
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
             <h2 class="text-lg font-medium text-ink">Kesesuaian pilihan</h2>
             <div class="mt-4 space-y-3">
                 <div class="rounded-xl bg-surface px-3.5 py-3">
@@ -73,17 +73,17 @@
             </div>
         </section>
         @else
-        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft md:col-span-2 2xl:col-span-1">
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
             <h2 class="text-lg font-medium text-ink">Status data ajuan profil karier</h2>
-            <div class="mt-9 flex items-center gap-7 pl-2">
+            <div class="mt-9 flex items-center justify-center gap-5">
                 <div class="relative grid size-36 shrink-0 place-items-center">
-                    <x-chart.donut class="absolute inset-0" :segments="collect($statusAjuan)->map(fn ($v, $k) => ['value' => $v, 'color' => $warnaStatus[$k]])->values()->all()" />
+                    <x-chart.donut class="absolute inset-0" :segments="collect($statusAjuan)->map(fn ($v, $k) => ['value' => $v, 'color' => $warnaStatus[$k], 'tip' => $labelStatus[$k].chr(10).$v.' kegiatan · '.($totalAjuan ? round($v / $totalAjuan * 100) : 0).'%'])->values()->all()" />
                     <div class="relative text-center">
                         <p class="text-[32px] leading-none font-medium tracking-[-0.03em] text-ink" data-hitung>{{ $totalAjuan }}</p>
                         <p class="mt-1.5 text-xs text-muted">total kegiatan</p>
                     </div>
                 </div>
-                <dl class="grid grid-cols-[auto_auto] items-center gap-x-6 gap-y-4 text-sm text-ink">
+                <dl class="grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-4 text-sm text-ink">
                     @foreach ($statusAjuan as $status => $jumlah)
                         <dt class="flex items-center gap-2"><span class="size-2 rounded-full" style="background: {{ $warnaStatus[$status] }}"></span>{{ $labelStatus[$status] }}</dt>
                         <dd class="text-right font-medium">{{ $jumlah }}</dd>
@@ -122,7 +122,8 @@
 
                 @if ($profil && $skill['label'])
                     <div class="flex justify-center">
-                        <x-chart.radar :labels="$skill['label']" :profil="$skill['profil']" :target="$skill['target']" />
+                        <x-chart.radar :labels="$skill['label']" :profil="$skill['profil']" :target="$skill['target']"
+                            :label-profil="$untukProdi ? 'Skor mahasiswa' : 'Skor kamu'" />
                     </div>
                     <div class="flex items-center gap-4 text-xs text-muted">
                         <span class="flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-sm bg-navy"></span>{{ $untukProdi ? 'Profil mahasiswa' : 'Profil kamu' }}</span>

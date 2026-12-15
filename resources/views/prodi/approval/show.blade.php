@@ -1,9 +1,9 @@
-<x-layouts.app title="Approval">
+<x-layouts.app title="Approval Kecocokan">
     @php($menunggu = $pengajuan->masihMenunggu())
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke daftar approval</a>
+            <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Approval Kecocokan</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
                 <x-status-badge :status="$pengajuan->status" />

@@ -235,3 +235,48 @@ serta penyesuaian di `PengujianSistemTest.php`, `AlurPengajuanTest.php`, dan `Au
 - Push ke `Fadia` menjalankan `php artisan migrate --force` otomatis, sehingga kedua migration terpasang dan data lama diisi statusnya (lihat bagian 1).
 - Setelah deploy, mahasiswa yang **belum** punya pengajuan terverifikasi akan berstatus *menunggu verifikasi akademik*. Prodi perlu menyetujui data akademik mereka di menu **Akademik** sebelum mereka bisa mengajukan.
 - **Temuan (belum diubah):** `config/app.php` memakai timezone `UTC`, jadi tanggal yang tampil 7 jam di belakang WIB. Sapaan dashboard sudah memakai WIB. Mengganti timezone aplikasi ke `Asia/Jakarta` akan menggeser tampilan data yang sudah tersimpan, jadi perlu diputuskan tersendiri.
+
+---
+
+## 9. Perbaikan lanjutan (gelombang kedua)
+
+| No. | Catatan | Hasil |
+|---|---|---|
+| L1 | Dashboard berantakan di layar laptop | Kartu ringkasan menata ulang di 1024–1536 px. Dashboard mahasiswa: 3 kolom mulai 1344 px, di bawahnya hero penuh lalu 2 kartu. Dashboard Prodi: dua kartu angka ditumpuk di samping kartu status. Breakpoint memakai rem karena varian `min-[…px]` di Tailwind v4 kalah urutan dari `md:` |
+| L2 | SKS harus otomatis dari indeks MK | Jumlah SKS = Σ SKS MK yang diisi indeksnya, dihitung seperti IPK. Kolom SKS di form jadi baca-saja |
+| L3 | KHS lama hilang saat edit data akademik | KHS yang sudah dikirim tampil sebagai kartu file dan **tetap dipakai**. Kotak unggah baru muncul hanya setelah "Ganti file" (bisa dibatalkan) |
+| L4 | Nama menu approval ambigu | Menu Prodi menjadi **Approval Akademik** dan **Approval Kecocokan** (navigasi bawah: "Akademik" / "Kecocokan") |
+| L5 | Grafik status akademik; Prodi tidak boleh melihat data akademik yang belum disetujui | Kartu "Status data mahasiswa" berisi dua bilah, yaitu data akademik dan pengajuan kecocokan. Di detail Data Mahasiswa, IPK/SKS terbaru disembunyikan dan diganti pemberitahuan + tautan ke Approval Akademik selama belum disetujui |
+| L6 | Bilah status bisa di-hover | Tooltip berisi nama status, warna, jumlah, dan persentase (juga pada segmen donut) |
+| L7 | Pagination | Sudah ada sebelumnya: Approval Akademik, Approval Kecocokan, dan Data Mahasiswa menampilkan 10 data per halaman |
+| L8 | Perhitungan hanya MK wajib peminatan terpilih; label "Belum diambil" ambigu | **Semua MK yang sudah diambil** disalin ke pengajuan dan ikut dihitung (lihat 9.2). Pengajuan lama menandai MK yang tidak tersalin sebagai "Tidak dihitung di pengajuan ini" |
+| L9 | Radar bisa di-hover | Titik dan label tiap sumbu menampilkan skor mahasiswa dan kebutuhan job profile (bobot relatif) |
+
+### 9.1 Dampak ke ERD dan class diagram
+
+- `mahasiswa.jumlah_sks` sekarang **turunan**, yaitu Σ `mata_kuliah.sks` untuk MK dengan `nilai_registrasi.sudah_diambil = 1`. Tidak ada kolom baru.
+- `nilai_mata_kuliah` per pengajuan berisi **semua 20 MK** (dulu hanya MK peminatan terpilih).
+- `DataAkademik`: method baru `hitungSks(nilai, mataKuliah) int`. `validasi()` tidak lagi menerima `sks_diambil`. `salinKePengajuan()` menyalin semua MK.
+
+### 9.2 Aturan bisnis yang berubah
+
+| Kode | Aturan |
+|---|---|
+| BR-AKD-7 | Jumlah SKS dihitung sistem dari MK yang diisi indeksnya; mahasiswa tidak mengisinya. *(Menggantikan aturan review no. 6: "SKS minimal = total SKS MK yang diisi".)* |
+| BR-AKD-8 | Saat memperbarui data akademik, KHS lama tetap dipakai kecuali mahasiswa memilih "Ganti file". |
+| BR-AKD-9 | Data Mahasiswa (Prodi) hanya menampilkan IPK/SKS terbaru kalau data akademik sudah disetujui. |
+| BR-HIT-1 | Skor akademik A_k memakai **semua MK yang sudah diambil** dan dipetakan ke kompetensi k, apa pun peminatannya. Ini sesuai rumus di `PotenSI_Master_Data.md` 4.3. Rumus dan bobot tidak berubah; yang berubah hanya MK yang disalin ke pengajuan. Pengajuan yang dibuat sebelum perubahan ini tidak dihitung ulang. |
+
+### 9.3 Dampak ke pengujian
+
+Total tes otomatis: **103 lolos**.
+
+| Tes | Sebelumnya | Sekarang |
+|---|---|---|
+| `AuthRegistrasiTest::test_jumlah_sks_minimal_total_sks_mata_kuliah_yang_diisi` | SKS 6 untuk MK 7 SKS → ditolak | Diganti `test_jumlah_sks_dihitung_dari_mata_kuliah_yang_diisi`: kiriman SKS diabaikan, tersimpan 7 |
+| `AuthRegistrasiTest::test_registrasi_dua_langkah…` | `jumlah_sks` = 60 (isian) | `jumlah_sks` = 7 (4 + 3 SKS MK yang diisi) |
+| `AlurPengajuanTest::test_submit_menyimpan_pengajuan…` | Pengajuan EISD berisi 4 MK EISD | Berisi 20 MK, identik dengan data akademik yang disetujui |
+| `AlurPengajuanTest::test_resubmit…ganti_peminatan…` | Ganti ke EDM → 4 MK EDM | Ganti ke EDM → tetap 20 MK (tes diganti nama: `…tetap_menyalin_semua_mk`) |
+| `VerifikasiAkademikTest` | — | Ditambah: KHS lama tetap tersimpan setelah update tanpa unggahan; grafik status akademik; data belum disetujui disembunyikan |
+
+Usulan kasus uji black-box baru: **AKD-06** (SKS otomatis), **AKD-07** (KHS lama tetap dipakai / diganti), **AKD-08** (Data Mahasiswa menyembunyikan data akademik yang menunggu), **DSH-05** (tooltip bilah status dan radar), **HIT-02** (MK peminatan lain ikut dihitung).

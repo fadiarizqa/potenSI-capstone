@@ -32,6 +32,7 @@ document.querySelectorAll('[data-dropzone]').forEach((zone) => {
         const file = input.files[0];
         if (!file) {
             label.innerHTML = original;
+            label.classList.remove('font-medium', 'text-gray-900');
             return;
         }
         label.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
@@ -157,6 +158,63 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.querySelectorAll('[data-hitung]').forEach(hitungNaik);
 }
 
+// Tooltip grafik: sorot, fokus, atau ketuk elemen ber-data-tip. Baris pertama jadi judul (tebal).
+const tooltip = document.createElement('div');
+tooltip.className = 'tooltip-grafik';
+tooltip.setAttribute('role', 'tooltip');
+document.body.append(tooltip);
+let sumberTip = null;
+
+const tampilkanTip = (el) => {
+    sumberTip = el;
+    tooltip.replaceChildren();
+    if (el.dataset.tipWarna) {
+        const titik = document.createElement('span');
+        titik.className = 'titik-warna';
+        titik.style.background = el.dataset.tipWarna;
+        tooltip.append(titik);
+    }
+    tooltip.append(el.dataset.tip);
+    const kotak = el.getBoundingClientRect();
+    const lebar = 120;
+    tooltip.style.left = `${Math.min(Math.max(kotak.left + kotak.width / 2, lebar), window.innerWidth - lebar)}px`;
+    tooltip.style.top = `${kotak.top}px`;
+    tooltip.dataset.tampil = '';
+};
+const sembunyikanTip = () => {
+    sumberTip = null;
+    delete tooltip.dataset.tampil;
+};
+
+document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (el) tampilkanTip(el);
+    else if (sumberTip && e.pointerType === 'mouse') sembunyikanTip();
+});
+document.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'mouse' && sumberTip && !sumberTip.contains(e.relatedTarget)) sembunyikanTip();
+});
+document.addEventListener('focusin', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    el ? tampilkanTip(el) : sembunyikanTip();
+});
+document.addEventListener('focusout', sembunyikanTip);
+window.addEventListener('scroll', sembunyikanTip, { passive: true });
+
+// KHS lama tetap dipakai; kotak unggah baru hanya muncul setelah "Ganti file".
+document.querySelector('[data-ganti-khs]')?.addEventListener('click', () => {
+    document.querySelector('[data-khs-lama]').classList.add('hidden');
+    document.querySelector('[data-khs-baru]').classList.remove('hidden');
+    document.getElementById('khs').click();
+});
+document.querySelector('[data-batal-ganti-khs]')?.addEventListener('click', () => {
+    const input = document.getElementById('khs');
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('[data-khs-baru]').classList.add('hidden');
+    document.querySelector('[data-khs-lama]').classList.remove('hidden');
+});
+
 // Foto profil: langsung kirim begitu file dipilih.
 document.addEventListener('change', (event) => {
     if (event.target.matches('input[type="file"][data-kirim-saat-dipilih]') && event.target.files.length) {
@@ -167,7 +225,7 @@ document.addEventListener('change', (event) => {
 document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
     const ipk = wadah.querySelector('[data-ipk]');
-    const sksMinimal = wadah.querySelector('[data-sks-minimal]');
+    const sksTotal = wadah.querySelector('[data-sks-total]');
     const khsWajib = wadah.querySelector('[data-khs-wajib]');
 
     const hitung = () => {
@@ -180,11 +238,7 @@ document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
             sks += bobot;
         });
         ipk.value = sks > 0 ? (mutu / sks).toFixed(2) : '';
-        if (sksMinimal) {
-            sksMinimal.textContent = sks > 0
-                ? `Minimal ${sks} SKS, yaitu total SKS mata kuliah yang kamu isi indeksnya.`
-                : 'Minimal sama dengan total SKS mata kuliah yang kamu isi indeksnya.';
-        }
+        if (sksTotal) sksTotal.value = sks > 0 ? `${sks} SKS` : '';
         khsWajib?.classList.toggle('hidden', sks === 0);
     };
 

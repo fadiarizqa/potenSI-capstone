@@ -6,7 +6,7 @@
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Data akademik</h2>
-            <p class="mt-1 text-sm text-muted">Indeks dan KHS diambil otomatis dari data akademik yang sudah disetujui Prodi. Periksa kembali sebelum lanjut.</p>
+            <p class="mt-1 text-sm text-muted">Indeks dan KHS diambil otomatis dari data akademik yang sudah disetujui Prodi. Semua mata kuliah yang sudah kamu ambil ikut dihitung, termasuk dari peminatan lain yang mendukung kompetensi job profile. Periksa kembali sebelum lanjut.</p>
         </div>
 
         @include('mahasiswa._status-akademik')

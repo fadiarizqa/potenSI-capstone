@@ -1,4 +1,4 @@
-<x-layouts.app title="Verifikasi Akademik">
+<x-layouts.app title="Approval Akademik">
     @php
         $tab = [
             ['label' => 'Menunggu Verifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu->value],
@@ -12,7 +12,7 @@
     <div class="space-y-6">
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Verifikasi data akademik</h2>
-            <p class="mt-1 text-sm text-muted">Cocokkan indeks mata kuliah dan jumlah SKS dengan KHS mahasiswa. Mahasiswa baru bisa mengajukan profil karier setelah data akademiknya disetujui.</p>
+            <p class="mt-1 text-sm text-muted">Cocokkan indeks mata kuliah dengan KHS mahasiswa (IPK dan jumlah SKS dihitung otomatis dari indeks). Mahasiswa baru bisa mengajukan tes kecocokan job profile (<a href="{{ route('prodi.approval.index') }}" class="text-brand hover:underline">Approval Kecocokan</a>) setelah data akademiknya disetujui.</p>
         </div>
 
         <section class="card space-y-4">

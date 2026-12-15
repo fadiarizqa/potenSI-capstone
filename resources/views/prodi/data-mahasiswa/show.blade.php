@@ -41,6 +41,25 @@
             </p>
         </section>
 
+        {{-- Catatan persiapan UAT lanjutan no. 5: data akademik yang belum disetujui tidak ditampilkan di sini. --}}
+        @unless ($mahasiswa->akademikTerverifikasi())
+            @php($ditolakAkademik = $mahasiswa->status_akademik === \App\Enums\StatusPengajuan::Ditolak)
+            <div @class([
+                'flex flex-wrap items-center gap-3 rounded-2xl border px-5 py-4 text-sm',
+                'border-[#f2d9a6] bg-[#fdf6e7] text-[#7a5300]' => ! $ditolakAkademik,
+                'border-[#f3c9c5] bg-[#fdecea] text-[#8e1f1f]' => $ditolakAkademik,
+            ])>
+                <p class="min-w-0 flex-1">
+                    <span class="font-semibold">{{ $ditolakAkademik ? 'Data akademik terbaru ditolak.' : 'Data akademik terbaru menunggu verifikasi.' }}</span>
+                    IPK, SKS, dan indeks terbaru belum ditampilkan sampai disetujui di Approval Akademik.
+                    @unless ($belumMengajukan)
+                        Profil talenta di bawah tetap memakai data akademik pengajuan yang sudah diverifikasi.
+                    @endunless
+                </p>
+                <a href="{{ route('prodi.verifikasi-akademik.show', $mahasiswa) }}" class="shrink-0 rounded-full border border-current px-3.5 py-1.5 text-xs font-medium hover:bg-white/60">Buka Approval Akademik</a>
+            </div>
+        @endunless
+
         @if ($menungguVerifikasi)
             <dialog id="modal-perlu-verifikasi" data-modal data-buka-otomatis aria-labelledby="modal-perlu-verifikasi-judul"
                 class="m-auto w-[480px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
@@ -84,7 +103,9 @@
                     @include('mahasiswa._data-akademik', [
                         'tabAktif' => $acuan->kode_peminatan, 'nilai' => $acuan->nilaiMataKuliah->keyBy('kode_mk'),
                         'khs' => $khs, 'khsUrl' => $khs ? route('prodi.dokumen', $khs) : null,
-                        'ipk' => $mahasiswa->ipk, 'sks' => $mahasiswa->jumlah_sks,
+                        // IPK & SKS tersimpan selalu data terbaru; tampilkan hanya kalau sudah disetujui Prodi.
+                        'ipk' => $mahasiswa->akademikTerverifikasi() ? $mahasiswa->ipk : null,
+                        'sks' => $mahasiswa->akademikTerverifikasi() ? $mahasiswa->jumlah_sks : null,
                     ])
                 </section>
             @elseif ($tab === 'non-akademik')

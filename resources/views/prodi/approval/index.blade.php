@@ -1,4 +1,4 @@
-<x-layouts.app title="Approval">
+<x-layouts.app title="Approval Kecocokan">
     @php
         $tab = [
             ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
@@ -16,8 +16,8 @@
 
     <div class="space-y-6">
         <div>
-            <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Approval pengajuan</h2>
-            <p class="mt-1 text-sm text-muted">Tinjau pengajuan profil talenta mahasiswa, lalu verifikasi atau tolak dengan catatan.</p>
+            <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Approval kecocokan job profile</h2>
+            <p class="mt-1 text-sm text-muted">Tinjau pengajuan profil karier (kegiatan dan skill) untuk tes kecocokan job profile, lalu verifikasi atau tolak dengan catatan. Data akademik diverifikasi terpisah di <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="text-brand hover:underline">Approval Akademik</a>.</p>
         </div>
 
         <section class="card space-y-4">

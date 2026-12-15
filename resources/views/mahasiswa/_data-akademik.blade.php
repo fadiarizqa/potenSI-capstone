@@ -6,7 +6,7 @@
                 <dd class="mt-1 text-base font-semibold text-ink">{{ $ipk !== null ? number_format((float) $ipk, 2, ',', '.') : '–' }}</dd>
             </div>
             <div class="rounded-xl bg-surface px-4 py-3">
-                <dt class="text-xs text-muted">Jumlah SKS yang telah diambil</dt>
+                <dt class="text-xs text-muted">Jumlah SKS (dari mata kuliah yang diisi)</dt>
                 <dd class="mt-1 text-base font-semibold text-ink">{{ $sks ?? '–' }}</dd>
             </div>
         </dl>
@@ -44,8 +44,11 @@
                             </td>
                             @if ($diambil)
                                 <td class="text-center font-medium text-ink">{{ $n->indeks ?? '–' }}</td>
-                            @else
+                            @elseif ($n)
                                 <td class="text-center text-muted">Belum diambil</td>
+                            @else
+                                {{-- Pengajuan lama hanya menyalin MK peminatan yang dipilih; MK lain tidak ikut dihitung. --}}
+                                <td class="text-center text-xs text-muted" title="Pengajuan ini dibuat sebelum semua mata kuliah ikut dihitung">Tidak dihitung di pengajuan ini</td>
                             @endif
                         </tr>
                     @endforeach

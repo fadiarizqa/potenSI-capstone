@@ -91,11 +91,24 @@ class DashboardController extends Controller
         ];
         $baris[] = ['label' => 'Belum mengisi', 'jumlah' => max(0, $total - array_sum(array_column($baris, 'jumlah'))), 'warna' => '#e3e5e8', 'status' => null];
 
-        foreach ($baris as &$b) {
-            $b['persen'] = $total ? round($b['jumlah'] / $total * 100, 1) : 0;
-        }
+        // Catatan persiapan UAT lanjutan no. 5: status data akademik (verifikasi terpisah dari pengajuan).
+        $akademik = Mahasiswa::when($angkatan, fn ($q) => $q->where('angkatan', $angkatan))
+            ->selectRaw('status_akademik, count(*) as total')->groupBy('status_akademik')->pluck('total', 'status_akademik');
+        $barisAkademik = [
+            ['label' => 'Disetujui', 'jumlah' => (int) ($akademik[StatusPengajuan::Terverifikasi->value] ?? 0), 'warna' => '#1e7f4f', 'status' => StatusPengajuan::Terverifikasi->value],
+            ['label' => 'Menunggu verifikasi', 'jumlah' => (int) ($akademik[StatusPengajuan::Menunggu->value] ?? 0), 'warna' => '#aa7408', 'status' => StatusPengajuan::Menunggu->value],
+            ['label' => 'Ditolak', 'jumlah' => (int) ($akademik[StatusPengajuan::Ditolak->value] ?? 0), 'warna' => '#c62828', 'status' => StatusPengajuan::Ditolak->value],
+        ];
 
-        return compact('angkatan', 'total', 'baris');
+        foreach ([&$baris, &$barisAkademik] as &$kelompok) {
+            foreach ($kelompok as &$b) {
+                $b['persen'] = $total ? round($b['jumlah'] / $total * 100, 1) : 0;
+            }
+            unset($b);
+        }
+        unset($kelompok);
+
+        return compact('angkatan', 'total', 'baris', 'barisAkademik');
     }
 
     private function sebaranPeminatan(?int $angkatan, Collection $peminatan): array

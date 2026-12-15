@@ -17,15 +17,10 @@
             <p id="ipk-hint" class="field-hint">Σ(indeks × SKS) ÷ Σ SKS dari mata kuliah yang kamu isi. A = 4, AB = 3,5, B = 3, BC = 2,5, C = 2, D = 1, E = 0.</p>
         </div>
         <div>
-            <label for="sks_diambil" class="field-label">Jumlah SKS yang telah diambil <x-wajib /></label>
-            <input id="sks_diambil" name="sks_diambil" type="number" min="0" max="200" value="{{ old('sks_diambil', $sksAwal ?? null) }}" required
-                placeholder="Contoh: 100" inputmode="numeric" class="field-input"
-                @error('sks_diambil') aria-invalid="true" aria-describedby="sks-error" @enderror>
-            @error('sks_diambil')
-                <p id="sks-error" class="field-error">{{ $message }}</p>
-            @else
-                <p class="field-hint" data-sks-minimal>Minimal sama dengan total SKS mata kuliah yang kamu isi indeksnya.</p>
-            @enderror
+            <label for="sks_diambil" class="field-label">Jumlah SKS <span class="font-normal text-muted">(dihitung otomatis)</span></label>
+            <input id="sks_diambil" type="text" value="{{ ($sksAwal ?? 0) > 0 ? $sksAwal.' SKS' : '' }}" readonly
+                placeholder="Terisi setelah indeks dipilih" class="field-input" aria-describedby="sks-hint" data-sks-total>
+            <p id="sks-hint" class="field-hint">Total SKS mata kuliah yang kamu isi indeksnya. Bertambah otomatis setiap kamu memilih indeks.</p>
         </div>
     </div>
 
@@ -92,15 +87,31 @@
     </div>
 
     <div>
-        <label for="khs" class="field-label">Unggah KHS
-            @if ($khsLama)
-                <span class="font-normal text-muted">(opsional, kosongkan untuk memakai KHS lama)</span>
-            @else
+        <label for="khs" class="field-label">{{ $khsLama ? 'KHS' : 'Unggah KHS' }}
+            @unless ($khsLama)
                 <span data-khs-wajib @class(['hidden' => $nilaiAwal->where('sudah_diambil', true)->isEmpty() && ! array_filter((array) old('indeks', []))])><x-wajib /></span>
-            @endif
+            @endunless
         </label>
         @if ($khsLama)
-            <p class="mb-2 text-xs text-muted">KHS saat ini: <span class="font-medium text-ink">{{ $khsLama->nama_file }}</span> · {{ $khsLama->ukuranLabel() }}</p>
+            {{-- KHS yang sudah dikirim tetap dipakai, kecuali mahasiswa memilih "Ganti file". --}}
+            <div data-khs-lama @class(['flex items-center gap-3 rounded-xl border border-[#eee] p-3', 'hidden' => $errors->has('khs')])>
+                <x-icon name="file-pdf" size="40" />
+                <div class="min-w-0 flex-1 text-xs">
+                    <p class="truncate font-semibold text-ink">{{ $khsLama->nama_file }}</p>
+                    <p class="mt-1 text-muted">Diunggah {{ $khsLama->tanggal_unggah?->locale('id')->translatedFormat('j M Y') }} · {{ $khsLama->ukuranLabel() }} · tetap dipakai</p>
+                </div>
+                <a href="{{ route('mahasiswa.khs') }}" target="_blank" rel="noopener" aria-label="Lihat KHS saat ini" class="rounded-full p-1 hover:bg-brand/5">
+                    <x-icon name="eye-blue" size="24" />
+                </a>
+                <button type="button" data-ganti-khs class="shrink-0 rounded-full border border-brand px-3.5 py-1.5 text-xs font-medium text-brand transition hover:bg-brand/5">Ganti file</button>
+            </div>
+        @endif
+        <div data-khs-baru @class(['hidden' => $khsLama && ! $errors->has('khs')])>
+        @if ($khsLama)
+            <div class="mb-2 flex items-center justify-between text-xs text-muted">
+                <span>KHS baru akan menggantikan <span class="font-medium text-ink">{{ $khsLama->nama_file }}</span>.</span>
+                <button type="button" data-batal-ganti-khs class="font-medium text-brand hover:underline">Batal, pakai KHS lama</button>
+            </div>
         @endif
         <label data-dropzone
             @class([
@@ -114,10 +125,11 @@
             <input id="khs" name="khs" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" class="sr-only"
                 @error('khs') aria-invalid="true" aria-describedby="khs-error" @enderror>
         </label>
+        </div>
         @error('khs')
             <p id="khs-error" class="field-error">{{ $message }}</p>
         @else
-            <p class="field-hint">Wajib kalau ada mata kuliah yang kamu isi indeksnya. KHS dipakai Prodi untuk memverifikasi indeks tersebut.</p>
+            <p class="field-hint">{{ $khsLama ? 'Ganti file hanya kalau ada KHS terbaru (misalnya setelah semester baru).' : 'Wajib kalau ada mata kuliah yang kamu isi indeksnya.' }} KHS dipakai Prodi untuk memverifikasi indeks tersebut.</p>
         @enderror
     </div>
 </div>

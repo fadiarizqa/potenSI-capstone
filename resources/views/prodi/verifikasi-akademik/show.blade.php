@@ -1,10 +1,10 @@
-<x-layouts.app title="Verifikasi Akademik">
+<x-layouts.app title="Approval Akademik">
     @php($menunggu = $mahasiswa->akademikMenunggu())
     @php($kartuModal = 'm-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]')
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="text-sm text-brand hover:underline">← Kembali ke daftar</a>
+            <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Approval Akademik</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Data akademik</h2>
                 <x-status-badge :status="$mahasiswa->status_akademik" />
@@ -55,7 +55,7 @@
                     <div class="flex-1 space-y-12">
                         <div class="space-y-2">
                             <h3 id="modal-setujui-judul" class="text-xl leading-[1.4] font-semibold text-[#1f1f1f]">Setujui data akademik?</h3>
-                            <p class="text-sm leading-[1.2] text-muted">Indeks, SKS, dan KHS sudah sesuai. Mahasiswa bisa langsung mengajukan profil karier.</p>
+                            <p class="text-sm leading-[1.2] text-muted">Indeks mata kuliah sudah sesuai dengan KHS. Mahasiswa bisa langsung mengajukan profil karier.</p>
                         </div>
                         <div class="flex justify-end gap-4">
                             <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
