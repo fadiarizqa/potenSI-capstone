@@ -29,8 +29,7 @@
                 <caption class="sr-only">Nilai mata kuliah wajib {{ $p->nama_peminatan }}</caption>
                 <thead class="bg-surface text-muted">
                     <tr class="divide-x divide-[#f5f5f5]">
-                        <th scope="col" class="w-1/2 p-2.5 font-medium">Mata Kuliah</th>
-                        <th scope="col" class="p-2.5 font-medium">Nilai</th>
+                        <th scope="col" class="w-2/3 p-2.5 font-medium">Mata Kuliah</th>
                         <th scope="col" class="p-2.5 font-medium">Indeks</th>
                     </tr>
                 </thead>
@@ -44,10 +43,8 @@
                                 <p class="mt-0.5 text-xs {{ $diambil ? 'text-muted' : '' }}">({{ $mk->kode_mk }}) · {{ $mk->sks ?? '–' }} SKS</p>
                             </td>
                             @if ($diambil)
-                                <td class="text-center font-medium text-ink">{{ $n->nilai_angka ?? '–' }}</td>
                                 <td class="text-center font-medium text-ink">{{ $n->indeks ?? '–' }}</td>
                             @else
-                                <td class="text-center text-muted">Belum diambil</td>
                                 <td class="text-center text-muted">Belum diambil</td>
                             @endif
                         </tr>

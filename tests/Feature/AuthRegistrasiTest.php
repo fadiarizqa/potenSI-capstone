@@ -85,7 +85,8 @@ class AuthRegistrasiTest extends TestCase
         $this->assertSame(60, $m->jumlah_sks);
         $this->assertSame(20, $m->nilaiRegistrasi()->count());
         $this->assertSame(2, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
-        $this->assertSame(85, $m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('nilai_angka'));
+        $this->assertSame('A', $m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('indeks'));
+        $this->assertNull($m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('nilai_angka'));
         $this->assertNotNull($m->khsRegistrasi);
         Storage::disk('local')->assertExists($m->khsRegistrasi->path_file);
 
@@ -139,7 +140,7 @@ class AuthRegistrasiTest extends TestCase
             'nilai' => ['BBK1AAB4' => 85, 'BBK1LAB3' => 70],
             'indeks' => ['BBK1AAB4' => 'A', 'BBK1LAB3' => 'B'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
-        ])->assertSessionHasErrors(['sks_diambil' => 'Jumlah SKS minimal 7, yaitu total SKS mata kuliah yang kamu isi nilainya.']);
+        ])->assertSessionHasErrors(['sks_diambil' => 'Jumlah SKS minimal 7, yaitu total SKS mata kuliah yang kamu isi indeksnya.']);
 
         $this->assertDatabaseMissing('users', ['username' => '1202223333']);
     }
@@ -165,7 +166,8 @@ class AuthRegistrasiTest extends TestCase
         $this->get(route('register'))->assertOk()->assertSeeInOrder(['NIM', '(wajib diisi)', 'Angkatan', '(wajib diisi)', 'Kelas', '(wajib diisi)']);
     }
 
-    public function test_nilai_tanpa_indeks_ditolak(): void
+    /** Catatan UAT no. 1: nilai angka tidak diminta lagi, jadi yang dicek adalah indeks yang tidak valid. */
+    public function test_indeks_tidak_valid_ditolak(): void
     {
         Storage::fake('local');
         $this->withSession(['registrasi.akun' => [
@@ -174,9 +176,9 @@ class AuthRegistrasiTest extends TestCase
         ]]);
 
         $this->post(route('register.akademik.store'), [
-            'ipk' => '3.00', 'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85],
+            'ipk' => '3.00', 'sks_diambil' => 100, 'indeks' => ['BBK1AAB4' => 'X'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
-        ])->assertSessionHasErrors('indeks.BBK1AAB4');
+        ])->assertSessionHasErrors(['indeks.BBK1AAB4' => 'Indeks tidak valid.']);
 
         $this->assertDatabaseMissing('users', ['username' => '1202222222']);
     }

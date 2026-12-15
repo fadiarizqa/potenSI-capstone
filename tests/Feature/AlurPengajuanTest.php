@@ -263,7 +263,9 @@ class AlurPengajuanTest extends TestCase
         // IPK tidak diketik: dihitung dari indeks × SKS (hanya PBO = A → 4,00); kiriman 'ipk' diabaikan.
         $this->assertSame('4.00', $this->mahasiswa->refresh()->ipk);
         $this->assertSame(1, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
-        $this->assertSame(90, $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('nilai_angka'));
+        // Catatan UAT no. 1: hanya indeks yang disimpan; nilai angka tidak diminta lagi.
+        $this->assertSame('A', $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('indeks'));
+        $this->assertNull($p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('nilai_angka'));
         $this->assertSame(4, $p->kegiatan()->firstOrFail()->skor);
         $this->assertNotNull($p->kegiatan()->firstOrFail()->dokumen);
 

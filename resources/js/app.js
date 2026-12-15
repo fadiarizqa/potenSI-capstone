@@ -152,8 +152,8 @@ document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
         ipk.value = sks > 0 ? (mutu / sks).toFixed(2) : '';
         if (sksMinimal) {
             sksMinimal.textContent = sks > 0
-                ? `Minimal ${sks} SKS, yaitu total SKS mata kuliah yang kamu isi nilainya.`
-                : 'Minimal sama dengan total SKS mata kuliah yang kamu isi nilainya.';
+                ? `Minimal ${sks} SKS, yaitu total SKS mata kuliah yang kamu isi indeksnya.`
+                : 'Minimal sama dengan total SKS mata kuliah yang kamu isi indeksnya.';
         }
         khsWajib?.classList.toggle('hidden', sks === 0);
     };

@@ -18,14 +18,13 @@ class DataAkademik
 {
     /**
      * $adaKhsLama: KHS yang sudah tersimpan boleh dipakai lagi (resubmit), jadi unggahan baru tidak wajib.
-     * KHS wajib hanya kalau ada mata kuliah yang diisi nilainya; mahasiswa baru belum punya KHS.
+     * KHS wajib hanya kalau ada mata kuliah yang diisi indeksnya; mahasiswa baru belum punya KHS.
+     * Catatan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
      */
     public static function validasi(Request $request, int $semester, bool $adaKhsLama = false): array
     {
         $data = $request->validate([
             'sks_diambil' => ['required', 'integer', 'between:0,200'],
-            'nilai' => ['nullable', 'array'],
-            'nilai.*' => ['nullable', 'integer', 'between:0,100'],
             'indeks' => ['nullable', 'array'],
             'indeks.*' => ['nullable', Rule::in(config('potensi.daftar_indeks'))],
             'khs' => ['nullable', ...Dokumen::aturanFile()],
@@ -33,8 +32,6 @@ class DataAkademik
             'khs.max' => 'Ukuran KHS maksimal '.Dokumen::batasLabel().'.',
             'khs.mimes' => 'KHS harus berupa file '.strtoupper(implode('/', Dokumen::tipeDiizinkan())).'.',
             'khs.uploaded' => 'File KHS gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
-            'nilai.*.between' => 'Nilai harus di antara 0–100.',
-            'nilai.*.integer' => 'Nilai harus berupa angka bulat.',
             'indeks.*.in' => 'Indeks tidak valid.',
         ], [
             'sks_diambil' => 'jumlah SKS',
@@ -43,15 +40,15 @@ class DataAkademik
 
         $mataKuliah = MataKuliah::all()->keyBy('kode_mk');
         $bisaDiambil = $mataKuliah->filter(fn (MataKuliah $mk) => $mk->sudahBisaDiambil($semester))->keys()->all();
-        $nilai = self::pasanganNilaiIndeks($data, $bisaDiambil);
+        $nilai = self::indeksTerisi($data, $bisaDiambil);
 
         $errors = [];
         $sksMinimal = $nilai->keys()->sum(fn (string $kode) => (int) $mataKuliah[$kode]->sks);
         if ((int) $data['sks_diambil'] < $sksMinimal) {
-            $errors['sks_diambil'] = "Jumlah SKS minimal {$sksMinimal}, yaitu total SKS mata kuliah yang kamu isi nilainya.";
+            $errors['sks_diambil'] = "Jumlah SKS minimal {$sksMinimal}, yaitu total SKS mata kuliah yang kamu isi indeksnya.";
         }
         if ($nilai->isNotEmpty() && ! $request->hasFile('khs') && ! $adaKhsLama) {
-            $errors['khs'] = 'Unggah KHS ('.Dokumen::labelAturan().') sebagai bukti nilai mata kuliah yang kamu isi.';
+            $errors['khs'] = 'Unggah KHS ('.Dokumen::labelAturan().') sebagai bukti indeks mata kuliah yang kamu isi.';
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);
@@ -154,31 +151,17 @@ class DataAkademik
         ]);
     }
 
-    private static function pasanganNilaiIndeks(array $data, array $bisaDiambil): Collection
+    /** Mata kuliah yang diisi indeksnya. Kolom nilai_angka tetap ada di tabel, tapi diisi null. */
+    private static function indeksTerisi(array $data, array $bisaDiambil): Collection
     {
-        $kosong = fn ($value) => $value === null || $value === '';
-        $errors = [];
         $hasil = collect();
 
         foreach ($bisaDiambil as $kode) {
-            $nilai = $data['nilai'][$kode] ?? null;
             $indeks = $data['indeks'][$kode] ?? null;
 
-            if ($kosong($nilai) && $kosong($indeks)) {
-                continue;
+            if ($indeks !== null && $indeks !== '') {
+                $hasil[$kode] = ['nilai_angka' => null, 'indeks' => $indeks];
             }
-
-            if ($kosong($nilai)) {
-                $errors["nilai.{$kode}"] = 'Isi nilai untuk indeks yang dipilih.';
-            } elseif ($kosong($indeks)) {
-                $errors["indeks.{$kode}"] = 'Pilih indeks untuk nilai ini.';
-            } else {
-                $hasil[$kode] = ['nilai_angka' => (int) $nilai, 'indeks' => $indeks];
-            }
-        }
-
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
         }
 
         return $hasil;

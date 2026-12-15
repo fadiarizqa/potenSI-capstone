@@ -167,16 +167,17 @@ class PengujianSistemTest extends TestCase
         $this->assertDatabaseMissing('mahasiswa', ['email' => 'rina@potensi.test']);
     }
 
-    public function test_reg_03_nilai_tanpa_indeks(): void
+    /** Skenario REG-03 diganti (catatan UAT no. 1): input nilai angka dihapus, jadi yang diuji indeks tidak valid. */
+    public function test_reg_03_indeks_tidak_valid(): void
     {
         $this->post(route('register.store'), $this->akunBaru())->assertSessionHasNoErrors();
 
         $this->post(route('register.akademik.store'), [
-            'ipk' => '3.00', 'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85],
+            'ipk' => '3.00', 'sks_diambil' => 100, 'indeks' => ['BBK1AAB4' => 'X'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
         ])->assertSessionHasErrors('indeks.BBK1AAB4');
 
-        $this->assertSame('Pilih indeks untuk nilai ini.', $this->pesanError('indeks.BBK1AAB4'));
+        $this->assertSame('Indeks tidak valid.', $this->pesanError('indeks.BBK1AAB4'));
         $this->assertDatabaseMissing('users', ['username' => '1202241111']);
     }
 
