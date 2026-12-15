@@ -238,6 +238,56 @@ if (formKegiatan) {
         pilihan.disabled = opsi.length === 0;
     };
 
+    // Petunjuk durasi magang: cocokkan tanggal mulai-selesai dengan tingkat yang dipilih (aturan sama dengan server).
+    const cekDurasi = (blok) => {
+        const info = blok.querySelector('[data-durasi-magang]');
+        if (!info) return;
+        const aturan = JSON.parse(info.dataset.aturan);
+        const nilai = (f) => blok.querySelector(`[data-field="${f}"]`)?.value;
+        const [mulai, selesai] = [nilai('tanggal_mulai'), nilai('tanggal_selesai')];
+
+        if (nilai('kategori') !== aturan.kategori || !mulai) {
+            info.classList.add('hidden');
+            return;
+        }
+
+        info.classList.remove('hidden');
+        info.classList.remove('text-red-600');
+        if (!selesai) {
+            info.textContent = 'Isi tanggal selesai supaya durasi magang bisa dicek.';
+            return;
+        }
+
+        const a = new Date(`${mulai}T00:00:00`);
+        const b = new Date(`${selesai}T00:00:00`);
+        if (b < a) {
+            info.classList.add('hidden');
+            return;
+        }
+
+        const batas = new Date(a);
+        const hari = batas.getDate();
+        batas.setDate(1);
+        batas.setMonth(batas.getMonth() + aturan.bulan_minimal);
+        batas.setDate(Math.min(hari, new Date(batas.getFullYear(), batas.getMonth() + 1, 0).getDate()));
+        const terpenuhi = b >= batas;
+
+        let bulan = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+        if (b.getDate() < a.getDate()) bulan -= 1;
+        const titik = new Date(a);
+        titik.setMonth(titik.getMonth() + bulan);
+        const sisaHari = Math.round((b - titik) / 86400000);
+        const label = [bulan ? `${bulan} bulan` : '', sisaHari ? `${sisaHari} hari` : ''].filter(Boolean).join(' ') || '0 hari';
+
+        const skor = Number(nilai('skor'));
+        const salah =
+            (skor === aturan.skor_minimal_terpenuhi && !terpenuhi) || (skor === aturan.skor_belum_terpenuhi && terpenuhi);
+        info.textContent = salah
+            ? `Durasi magang ${label}: tidak sesuai dengan tingkat yang dipilih. Pilih "${terpenuhi ? '>=' : '<'} ${aturan.bulan_minimal} bulan".`
+            : `Durasi magang ${label} (${terpenuhi ? '>=' : '<'} ${aturan.bulan_minimal} bulan).`;
+        info.classList.toggle('text-red-600', salah);
+    };
+
     const adaError = blokSemua().some((b) => b.hasAttribute('data-ada-error'));
     const semuaTertutup = formKegiatan.hasAttribute('data-semua-tertutup');
     blokSemua().forEach((blok, i, semua) =>
@@ -245,6 +295,7 @@ if (formKegiatan) {
     );
     nomori();
     hitungSkor();
+    blokSemua().forEach(cekDurasi);
     daftar.querySelectorAll('[data-pendukung]').forEach(siapkanPendukung);
 
     formKegiatan.querySelector('[data-tambah-kegiatan]').addEventListener('click', () => {
@@ -286,6 +337,9 @@ if (formKegiatan) {
             hitungSkor();
         }
         if (event.target.matches('[data-field="skor"]')) hitungSkor();
+        if (event.target.matches('[data-field="kategori"], [data-field="skor"], [data-field^="tanggal_"]')) {
+            cekDurasi(event.target.closest('[data-kegiatan]'));
+        }
     });
 }
 

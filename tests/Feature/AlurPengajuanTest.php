@@ -252,7 +252,7 @@ class AlurPengajuanTest extends TestCase
             'kode_peminatan' => 'EISD', 'id_job_profile' => 1,
             'ipk' => '3.90', 'sks_diambil' => 130,
             'nilai' => ['BBK1JAB3' => 90], 'indeks' => ['BBK1JAB3' => 'A'],
-            'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(['skor' => 4]), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
+            'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(['skor' => 4, 'tanggal_selesai' => '2026-02-15']), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
         ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
 
         $p->refresh();

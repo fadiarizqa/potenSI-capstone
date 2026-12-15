@@ -16,6 +16,15 @@ return [
 
     'daftar_indeks' => ['A', 'AB', 'B', 'BC', 'C', 'D', 'E'],
 
+    // Rubrik MAGANG: skor 5 = ">= 3 bulan dan relevan", skor 4 = "< 3 bulan dan relevan".
+    // Dipakai untuk mencocokkan pilihan tingkat/capaian dengan tanggal mulai-selesai.
+    'durasi_magang' => [
+        'kategori' => 'MAGANG',
+        'bulan_minimal' => 3,
+        'skor_minimal_terpenuhi' => 5,
+        'skor_belum_terpenuhi' => 4,
+    ],
+
     'warna_peminatan' => [
         'EISD' => '#012dfe',
         'ERP' => '#1b2a4e',

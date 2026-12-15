@@ -84,10 +84,11 @@
             </div>
             <div>
                 <label for="k-{{ $key }}-selesai" class="field-label">Tanggal selesai <span class="font-normal text-muted">(kosongkan jika 1 hari)</span></label>
-                <input id="k-{{ $key }}-selesai" name="{{ $n }}[tanggal_selesai]" type="date" value="{{ $v('tanggal_selesai') }}"
+                <input id="k-{{ $key }}-selesai" name="{{ $n }}[tanggal_selesai]" data-field="tanggal_selesai" type="date" value="{{ $v('tanggal_selesai') }}"
                     class="field-input" @error($e('tanggal_selesai')) aria-invalid="true" @enderror>
                 @error($e('tanggal_selesai')) <p class="field-error">{{ $message }}</p> @enderror
             </div>
+            <p data-durasi-magang data-aturan='@json(config('potensi.durasi_magang'))' aria-live="polite" class="field-hint -mt-1 hidden sm:col-span-2"></p>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
