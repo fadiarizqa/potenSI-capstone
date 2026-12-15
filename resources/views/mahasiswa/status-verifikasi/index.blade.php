@@ -10,7 +10,7 @@
 
     <section class="card space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
-            <nav aria-label="Filter status" class="flex gap-1 rounded-xl bg-surface p-1">
+            <nav aria-label="Filter status" class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface p-1">
                 @foreach ($tab as $t)
                     @php($aktif = $statusAktif === $t['status'])
                     <a href="{{ route('mahasiswa.status-verifikasi.index', array_filter(['status' => $t['status']?->value, 'q' => $cari])) }}"

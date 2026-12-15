@@ -14,7 +14,7 @@
 
     <h3 class="text-base font-medium text-ink">Nilai mata kuliah wajib</h3>
 
-    <div role="tablist" aria-label="Peminatan" class="flex h-10 gap-1 rounded-xl border border-[#eee] p-1">
+    <div role="tablist" aria-label="Peminatan" class="flex h-10 max-w-full gap-1 overflow-x-auto rounded-xl border border-[#eee] p-1">
         @foreach ($peminatan as $p)
             <button type="button" role="tab" id="tab-{{ $p->kode_peminatan }}" aria-controls="panel-{{ $p->kode_peminatan }}"
                 aria-selected="{{ $p->kode_peminatan === $tabAktif ? 'true' : 'false' }}" title="{{ $p->nama_peminatan }}"

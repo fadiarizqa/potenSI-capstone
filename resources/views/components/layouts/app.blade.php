@@ -27,7 +27,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
-    <div class="flex min-h-screen gap-6 p-4 lg:p-6">
+    <div class="flex min-h-screen gap-6 p-4 pb-28 lg:p-6">
         <aside class="sticky top-6 hidden h-[calc(100vh-3rem)] w-[248px] shrink-0 flex-col justify-between overflow-y-auto rounded-3xl bg-white px-[13px] py-[14px] shadow-card lg:flex">
             <div class="flex flex-col gap-[76px]">
                 <div class="flex items-center gap-3 p-3">
@@ -64,17 +64,22 @@
         </aside>
 
         <div class="min-w-0 flex-1 space-y-6">
-            <header class="flex h-16 items-center justify-between rounded-3xl bg-white p-3">
-                <h1 class="px-2 text-xl leading-[1.3] font-medium text-[#18181b]">{{ $title }}</h1>
-                <div class="flex items-center gap-2.5">
-                    <div class="text-right">
+            <header class="flex min-h-16 items-center justify-between gap-3 rounded-3xl bg-white p-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-[8px] bg-brand lg:hidden"><x-icon name="logogram" size="16" /></span>
+                    <h1 class="truncate px-1 text-base leading-[1.3] font-medium text-[#18181b] sm:px-2 sm:text-xl">{{ $title }}</h1>
+                </div>
+                <div class="flex shrink-0 items-center gap-2.5">
+                    <div class="hidden text-right sm:block">
                         <p class="text-sm font-medium text-ink">{{ $user->name }}</p>
                         <p class="mt-0.5 text-xs text-muted">{{ $user->identifier() }}</p>
                     </div>
-                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">{{ $user->initials() }}</span>
+                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white" title="{{ $user->name }}">{{ $user->initials() }}</span>
                     <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                         @csrf
-                        <button type="submit" class="pl-2 text-sm text-muted underline">Logout</button>
+                        <button type="submit" aria-label="Logout" title="Logout" class="grid size-10 place-items-center rounded-full text-subtle transition hover:bg-gray-50">
+                            <x-icon name="logout" />
+                        </button>
                     </form>
                 </div>
             </header>
@@ -92,5 +97,25 @@
             @endif
         </div>
     </div>
+
+    {{-- Navigasi bawah untuk layar kecil: sidebar hanya tampil mulai lebar lg. --}}
+    <nav aria-label="Menu utama" class="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white/95 p-1.5 shadow-[0_8px_30px_-6px_rgba(15,18,26,0.18)] ring-1 ring-line backdrop-blur-sm lg:hidden">
+        <ul class="flex items-stretch justify-around gap-1">
+            @foreach ($menu as $item)
+                @php($active = request()->routeIs($item['aktif'] ?? $item['route']))
+                <li class="min-w-0 flex-1">
+                    <a href="{{ route($item['route']) }}" @if ($active) aria-current="page" @endif
+                        @class([
+                            'flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-tight font-medium transition',
+                            'bg-brand text-white' => $active,
+                            'text-muted hover:bg-gray-50' => ! $active,
+                        ])>
+                        <x-icon :name="$item['icon'].($active ? '-active' : '')" />
+                        <span class="max-w-full truncate">{{ $item['label'] }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </nav>
 </body>
 </html>
