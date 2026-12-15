@@ -134,6 +134,13 @@ document.addEventListener('change', (event) => {
     }
 });
 
+// Foto profil: langsung kirim begitu file dipilih.
+document.addEventListener('change', (event) => {
+    if (event.target.matches('input[type="file"][data-kirim-saat-dipilih]') && event.target.files.length) {
+        event.target.form.requestSubmit();
+    }
+});
+
 document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
     const ipk = wadah.querySelector('[data-ipk]');

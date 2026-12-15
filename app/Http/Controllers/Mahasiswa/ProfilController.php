@@ -74,6 +74,43 @@ class ProfilController extends Controller
         ]);
     }
 
+    /** Catatan UAT no. 8: ganti foto profil. Foto lama dihapus setelah foto baru tersimpan. */
+    public function simpanFoto(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=64,min_height=64'],
+        ], [
+            'foto.required' => 'Pilih foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'foto.dimensions' => 'Foto minimal berukuran 64 × 64 piksel.',
+            'foto.uploaded' => 'Foto gagal diunggah (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
+        ]);
+
+        $mahasiswa = $this->mahasiswa($request);
+        $lama = $mahasiswa->foto_profil;
+        $mahasiswa->update(['foto_profil' => $request->file('foto')->store('foto-profil', 'local')]);
+
+        if ($lama) {
+            Storage::disk('local')->delete($lama);
+        }
+
+        return redirect()->route('mahasiswa.profil')->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function hapusFoto(Request $request): RedirectResponse
+    {
+        $mahasiswa = $this->mahasiswa($request);
+
+        if ($mahasiswa->foto_profil) {
+            Storage::disk('local')->delete($mahasiswa->foto_profil);
+            $mahasiswa->update(['foto_profil' => null]);
+        }
+
+        return redirect()->route('mahasiswa.profil')->with('status', 'Foto profil dihapus.');
+    }
+
     private function semester(?int $angkatan): int
     {
         return $angkatan ? Semester::berjalan($angkatan) : 8;

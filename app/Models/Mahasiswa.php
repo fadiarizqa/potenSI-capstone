@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
-#[Fillable(['id_user', 'nim', 'nama_lengkap', 'email', 'no_telepon', 'angkatan', 'kelas', 'ipk', 'jumlah_sks',
+#[Fillable(['id_user', 'nim', 'nama_lengkap', 'email', 'no_telepon', 'angkatan', 'kelas', 'foto_profil', 'ipk', 'jumlah_sks',
     'status_akademik', 'catatan_akademik', 'tanggal_pengajuan_akademik', 'tanggal_verifikasi_akademik'])]
 class Mahasiswa extends Model
 {
@@ -161,6 +161,12 @@ class Mahasiswa extends Model
         if (! $this->akademikMenunggu()) {
             throw new DomainException("Data akademik ini sudah {$this->status_akademik->label()}, jadi tidak bisa diubah lagi.");
         }
+    }
+
+    /** URL foto profil (lewat route karena file disimpan di disk privat), atau null kalau belum ada. */
+    public function fotoUrl(): ?string
+    {
+        return $this->foto_profil ? route('foto-profil', ['mahasiswa' => $this->id_user, 'v' => crc32($this->foto_profil)]) : null;
     }
 
     public function nomorPengajuanBerikutnya(): int

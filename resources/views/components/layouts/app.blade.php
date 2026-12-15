@@ -76,7 +76,13 @@
                         <p class="text-sm font-medium text-ink">{{ $user->name }}</p>
                         <p class="mt-0.5 text-xs text-muted">{{ $user->identifier() }}</p>
                     </div>
-                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white" title="{{ $user->name }}">{{ $user->initials() }}</span>
+                    @if ($user->mahasiswa)
+                        <a href="{{ route('mahasiswa.profil') }}" title="Profil Saya" class="rounded-full transition hover:ring-2 hover:ring-brand/30">
+                            <x-avatar :url="$user->mahasiswa->fotoUrl()" :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                        </a>
+                    @else
+                        <x-avatar :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                    @endif
                     <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                         @csrf
                         <button type="submit" aria-label="Logout" title="Logout" class="grid size-10 place-items-center rounded-full text-subtle transition hover:bg-gray-50">
