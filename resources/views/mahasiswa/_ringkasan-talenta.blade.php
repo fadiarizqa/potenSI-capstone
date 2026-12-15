@@ -6,7 +6,7 @@
     $acuan = $profil ?? $pengajuanTerakhir;
     $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e1e3e6] p-6 text-center text-sm text-muted';
 @endphp
-    <div class="grid gap-6 xl:grid-cols-[404px_247px_1fr]">
+    <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_247px] 2xl:grid-cols-[404px_247px_1fr]">
         <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white">
             <img src="{{ asset('images/hero-glow.svg') }}" alt="" width="420" height="420" class="pointer-events-none absolute top-[-200px] left-[120px] max-w-none">
 
@@ -49,7 +49,7 @@
         </section>
 
         @if ($untukProdi)
-        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft md:col-span-2 2xl:col-span-1">
             <h2 class="text-lg font-medium text-ink">Kesesuaian pilihan</h2>
             <div class="mt-4 space-y-3">
                 <div class="rounded-xl bg-surface px-3.5 py-3">
@@ -73,7 +73,7 @@
             </div>
         </section>
         @else
-        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft">
+        <section class="h-[280px] rounded-3xl bg-white p-6 shadow-soft md:col-span-2 2xl:col-span-1">
             <h2 class="text-lg font-medium text-ink">Status data ajuan profil karier</h2>
             <div class="mt-9 flex items-center gap-7 pl-2">
                 <div class="relative grid size-36 shrink-0 place-items-center">
