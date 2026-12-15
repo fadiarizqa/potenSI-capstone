@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\StatusPengajuan;
+use App\Support\Semester;
+use DomainException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
-#[Fillable(['id_user', 'nim', 'nama_lengkap', 'email', 'no_telepon', 'angkatan', 'kelas', 'ipk', 'jumlah_sks'])]
+#[Fillable(['id_user', 'nim', 'nama_lengkap', 'email', 'no_telepon', 'angkatan', 'kelas', 'ipk', 'jumlah_sks',
+    'status_akademik', 'catatan_akademik', 'tanggal_pengajuan_akademik', 'tanggal_verifikasi_akademik'])]
 class Mahasiswa extends Model
 {
     protected $table = 'mahasiswa';
@@ -27,6 +30,9 @@ class Mahasiswa extends Model
             'angkatan' => 'integer',
             'ipk' => 'decimal:2',
             'jumlah_sks' => 'integer',
+            'status_akademik' => StatusPengajuan::class,
+            'tanggal_pengajuan_akademik' => 'datetime',
+            'tanggal_verifikasi_akademik' => 'datetime',
         ];
     }
 
@@ -78,6 +84,83 @@ class Mahasiswa extends Model
     public function pengajuanAktif(): ?PengajuanProfil
     {
         return $this->pengajuan()->where('status', StatusPengajuan::Terverifikasi)->first();
+    }
+
+    /*
+     * Verifikasi data akademik (catatan UAT no. 2 & 3). Data akademik = indeks MK, SKS, dan KHS
+     * di nilai_registrasi / dokumen_registrasi. Pengajuan profil karier baru boleh dibuat atau
+     * diajukan ulang kalau data akademik terbarunya sudah disetujui Prodi.
+     */
+
+    public function akademikTerverifikasi(): bool
+    {
+        return $this->status_akademik === StatusPengajuan::Terverifikasi;
+    }
+
+    public function akademikMenunggu(): bool
+    {
+        return $this->status_akademik === StatusPengajuan::Menunggu;
+    }
+
+    /** Dipanggil setiap kali mahasiswa mengisi atau memperbarui data akademik. */
+    public function ajukanAkademik(): void
+    {
+        $this->update([
+            'status_akademik' => StatusPengajuan::Menunggu,
+            'catatan_akademik' => null,
+            'tanggal_pengajuan_akademik' => now(),
+            'tanggal_verifikasi_akademik' => null,
+        ]);
+    }
+
+    public function setujuiAkademik(User $admin): void
+    {
+        $this->pastikanBisaDiverifikasi($admin);
+
+        $this->update([
+            'status_akademik' => StatusPengajuan::Terverifikasi,
+            'catatan_akademik' => null,
+            'tanggal_verifikasi_akademik' => now(),
+        ]);
+    }
+
+    public function tolakAkademik(User $admin, string $catatan): void
+    {
+        $this->pastikanBisaDiverifikasi($admin);
+
+        if (trim($catatan) === '') {
+            throw new DomainException('Catatan prodi wajib diisi saat menolak data akademik.');
+        }
+
+        $this->update([
+            'status_akademik' => StatusPengajuan::Ditolak,
+            'catatan_akademik' => $catatan,
+            'tanggal_verifikasi_akademik' => now(),
+        ]);
+    }
+
+    /**
+     * Pengingat berkala: data akademik terakhir disetujui pada semester yang lebih awal
+     * dari semester berjalan, jadi kemungkinan ada indeks baru yang belum dimasukkan.
+     */
+    public function perluPerbaruiAkademik(): bool
+    {
+        if (! $this->akademikTerverifikasi() || ! $this->angkatan || ! $this->tanggal_verifikasi_akademik) {
+            return false;
+        }
+
+        return Semester::berjalan($this->angkatan, $this->tanggal_verifikasi_akademik) < Semester::berjalan($this->angkatan);
+    }
+
+    private function pastikanBisaDiverifikasi(User $admin): void
+    {
+        if (! $admin->isAdminProdi()) {
+            throw new DomainException('Hanya admin prodi yang bisa memverifikasi data akademik.');
+        }
+
+        if (! $this->akademikMenunggu()) {
+            throw new DomainException("Data akademik ini sudah {$this->status_akademik->label()}, jadi tidak bisa diubah lagi.");
+        }
     }
 
     public function nomorPengajuanBerikutnya(): int

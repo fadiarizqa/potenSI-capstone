@@ -97,6 +97,7 @@ class ProfilKarierController extends Controller
         return view('mahasiswa.profil-karier.non-akademik', [
             ...$form,
             'skor' => SkorKegiatan::ringkasanPerKategori($form['kategori'], old('kegiatan', [])),
+            'mahasiswa' => $this->mahasiswa($request),
             'menunggu' => $this->mahasiswa($request)->pengajuanPenghalang(),
         ]);
     }
@@ -150,6 +151,27 @@ class ProfilKarierController extends Controller
         ]);
     }
 
+    /** Catatan UAT no. 2: tes kecocokan job profile hanya memakai data akademik yang sudah disetujui Prodi. */
+    public static function tolakJikaAkademikBelumDisetujui(Mahasiswa $mahasiswa): void
+    {
+        if ($mahasiswa->akademikTerverifikasi()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'pengajuan' => self::pesanAkademik($mahasiswa),
+        ]);
+    }
+
+    public static function pesanAkademik(Mahasiswa $mahasiswa): ?string
+    {
+        return match (true) {
+            $mahasiswa->akademikTerverifikasi() => null,
+            $mahasiswa->akademikMenunggu() => 'Data akademikmu masih menunggu verifikasi Prodi. Kamu bisa mengajukan profil karier setelah data akademik disetujui.',
+            default => 'Data akademikmu ditolak Prodi. Perbaiki di halaman Profil, lalu tunggu persetujuan Prodi sebelum mengajukan.',
+        };
+    }
+
     public static function aturanProfil(Request $request): array
     {
         return [
@@ -167,6 +189,8 @@ class ProfilKarierController extends Controller
 
     private function tolakJikaTidakBolehSubmit(Mahasiswa $mahasiswa): void
     {
+        self::tolakJikaAkademikBelumDisetujui($mahasiswa);
+
         if ($mahasiswa->canSubmit()) {
             return;
         }

@@ -1,4 +1,6 @@
-@if ($menunggu || $errors->has('pengajuan'))
+@include('mahasiswa._status-akademik')
+
+@if ($menunggu || ($errors->has('pengajuan') && $mahasiswa->akademikTerverifikasi()))
     <div role="alert" class="flex items-start gap-2.5 rounded-xl bg-[#fdf6e7] px-4 py-3 text-sm text-ink">
         <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#aa7408] text-xs font-semibold text-white">!</span>
         <p>

@@ -5,13 +5,15 @@
     $menu = $user->isAdminProdi()
         ? [
             ['label' => 'Dashboard', 'route' => 'prodi.dashboard', 'icon' => 'element-3'],
+            ['label' => 'Akademik', 'route' => 'prodi.verifikasi-akademik.index', 'aktif' => 'prodi.verifikasi-akademik.*', 'icon' => 'akademik'],
             ['label' => 'Approval', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher'],
-            ['label' => 'Data mahasiswa', 'route' => 'prodi.data-mahasiswa.index', 'aktif' => 'prodi.data-mahasiswa.*', 'icon' => 'chart'],
+            ['label' => 'Data mahasiswa', 'route' => 'prodi.data-mahasiswa.index', 'aktif' => 'prodi.data-mahasiswa.*', 'icon' => 'chart', 'pendek' => 'Mahasiswa'],
         ]
         : [
             ['label' => 'Dashboard', 'route' => 'mahasiswa.dashboard', 'icon' => 'element-3'],
             ['label' => 'Profil Karier', 'route' => 'mahasiswa.profil-karier.profil', 'aktif' => 'mahasiswa.profil-karier.*', 'icon' => 'teacher'],
-            ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart'],
+            ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart', 'pendek' => 'Status'],
+            ['label' => 'Profil Saya', 'route' => 'mahasiswa.profil', 'aktif' => ['mahasiswa.profil', 'mahasiswa.profil.*'], 'icon' => 'user', 'pendek' => 'Profil'],
         ];
 @endphp
 <!DOCTYPE html>
@@ -111,7 +113,7 @@
                             'text-muted hover:bg-gray-50' => ! $active,
                         ])>
                         <x-icon :name="$item['icon'].($active ? '-active' : '')" />
-                        <span class="max-w-full truncate">{{ $item['label'] }}</span>
+                        <span class="max-w-full truncate">{{ $item['pendek'] ?? $item['label'] }}</span>
                     </a>
                 </li>
             @endforeach

@@ -248,12 +248,21 @@ class AlurPengajuanTest extends TestCase
 
         $kegiatanLama = $p->kegiatan()->firstOrFail();
         $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertOk()->assertSee('Nilai PBO tidak sesuai KHS');
-        $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), [
+        $resubmit = [
             'kode_peminatan' => 'EISD', 'id_job_profile' => 1,
-            'ipk' => '3.90', 'sks_diambil' => 130,
-            'nilai' => ['BBK1JAB3' => 90], 'indeks' => ['BBK1JAB3' => 'A'],
             'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(['skor' => 4, 'tanggal_selesai' => '2026-02-15']), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
-        ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
+        ];
+
+        // Catatan UAT no. 3: nilai diperbaiki lewat Profil, disetujui Prodi, baru resubmit (resubmit hanya mengambil data akademik).
+        $this->post(route('mahasiswa.profil.akademik.simpan'), ['ipk' => '3.90', 'sks_diambil' => 130, 'indeks' => ['BBK1JAB3' => 'A']])
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil'));
+        $this->assertTrue($this->mahasiswa->refresh()->akademikMenunggu());
+        $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), $resubmit)->assertSessionHasErrors('pengajuan');
+
+        $this->actingAs($admin)->post(route('prodi.verifikasi-akademik.setujui', $this->mahasiswa))->assertSessionHasNoErrors();
+
+        $this->actingAs($this->mahasiswa->user)->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), $resubmit)
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
 
         $p->refresh();
         $this->assertSame(1, $p->nomor_pengajuan);

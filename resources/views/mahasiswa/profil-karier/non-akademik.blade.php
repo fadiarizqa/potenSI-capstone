@@ -55,7 +55,7 @@
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan data-rubrik='@json($rubrikPerKategori)'>
             @csrf
-            <fieldset class="space-y-4" @disabled($menunggu)>
+            <fieldset class="space-y-4" @disabled($menunggu || ! $mahasiswa->akademikTerverifikasi())>
 
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 class="text-base font-medium text-ink">Kegiatan yang ditambahkan <span class="text-sm font-normal text-muted">(opsional)</span></h3>

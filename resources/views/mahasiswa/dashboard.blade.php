@@ -1,6 +1,8 @@
 <x-layouts.app title="Dashboard Mahasiswa">
 
     <div class="space-y-6">
+        @include('mahasiswa._status-akademik')
+
         @unless ($profil)
             <div role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/[0.07] px-5 py-4 text-sm text-ink">
                 <p>

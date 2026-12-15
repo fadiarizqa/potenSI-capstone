@@ -66,6 +66,7 @@ class RegisterAcademicController extends Controller
                 ]);
 
                 DataAkademik::simpanDraft($mahasiswa, $data['ipk'], $data['sks_diambil'], $data['nilai'], $khs);
+                $mahasiswa->ajukanAkademik();
 
                 return $user;
             });
@@ -85,7 +86,7 @@ class RegisterAcademicController extends Controller
         return redirect()->route('mahasiswa.dashboard')
             ->with('popup', [
                 'judul' => 'Registrasi berhasil',
-                'pesan' => 'Akun PotenSI kamu sudah dibuat. Isi Profil Karier supaya data akademik dan kegiatanmu bisa diverifikasi Prodi.',
+                'pesan' => 'Akun PotenSI kamu sudah dibuat. Data akademikmu sedang diverifikasi Prodi; setelah disetujui, isi Profil Karier untuk tes kecocokan job profile.',
                 'tombol' => 'Mulai jelajahi dashboard',
             ]);
     }

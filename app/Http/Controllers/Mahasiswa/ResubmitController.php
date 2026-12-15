@@ -5,12 +5,10 @@ namespace App\Http\Controllers\Mahasiswa;
 use App\Enums\StatusPengajuan;
 use App\Http\Controllers\Concerns\ValidasiKegiatan;
 use App\Http\Controllers\Controller;
-use App\Models\Dokumen;
 use App\Models\KegiatanNonAkademik;
 use App\Models\Peminatan;
 use App\Models\PengajuanProfil;
 use App\Support\DataAkademik;
-use App\Support\Semester;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,10 +37,9 @@ class ResubmitController extends Controller
             'mahasiswa' => $mahasiswa,
             'peminatan' => $peminatan,
             'jobPerPeminatan' => ProfilKarierController::jobPerPeminatan($peminatan),
-            'semester' => $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8,
-            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk')->toBase()
-                ->merge($pengajuan->nilaiMataKuliah->keyBy('kode_mk')->toBase()),
-            'khs' => $pengajuan->khs(),
+            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
+            'khs' => $mahasiswa->khsRegistrasi,
+            'pesanAkademik' => ProfilKarierController::pesanAkademik($mahasiswa),
             'blok' => old('kegiatan', $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => ["e{$k->id_kegiatan}" => $this->isianKegiatan($k)])->all()),
             'buktiLama' => $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => [
                 $k->id_kegiatan => $k->dokumen ? ['nama' => $k->dokumen->nama_file, 'ukuran' => $k->dokumen->ukuranLabel()] : null,
@@ -63,21 +60,17 @@ class ResubmitController extends Controller
             'id_job_profile.exists' => 'Job profile tidak sesuai dengan peminatan yang dipilih.',
         ], ['kode_peminatan' => 'peminatan', 'id_job_profile' => 'job profile']);
 
-        $akademik = DataAkademik::validasi($request, $mahasiswa->angkatan ? Semester::berjalan($mahasiswa->angkatan) : 8, adaKhsLama: $mahasiswa->khsRegistrasi()->exists());
+        // Catatan UAT no. 3: resubmit hanya mengambil data akademik terbaru yang sudah disetujui.
+        // Perubahan indeks dilakukan di halaman Profil dan harus disetujui Prodi dulu.
+        ProfilKarierController::tolakJikaAkademikBelumDisetujui($mahasiswa);
         $kegiatan = $this->validasiKegiatan($request, $pengajuan->kegiatan->pluck('id_kegiatan')->all());
 
         $fileBaru = [];
         $fileLama = [];
 
         try {
-            DB::transaction(function () use ($pengajuan, $mahasiswa, $profil, $akademik, $kegiatan, &$fileBaru, &$fileLama) {
+            DB::transaction(function () use ($pengajuan, $mahasiswa, $profil, $kegiatan, &$fileBaru, &$fileLama) {
                 $pengajuan->update($profil);
-
-                $khs = $akademik['khs'] ? Dokumen::upload($akademik['khs'], 'khs-registrasi') : null;
-                if ($khs) {
-                    $fileBaru[] = $khs['path_file'];
-                }
-                $fileLama = [...$fileLama, ...DataAkademik::simpanDraft($mahasiswa, $akademik['ipk'], $akademik['sks_diambil'], $akademik['nilai'], $khs)];
 
                 $khsLama = $pengajuan->khs()?->path_file;
                 DataAkademik::salinKePengajuan($mahasiswa, $pengajuan, $fileBaru);

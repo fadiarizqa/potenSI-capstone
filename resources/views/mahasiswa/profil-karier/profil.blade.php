@@ -11,7 +11,7 @@
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.profil.store') }}" class="card" novalidate>
             @csrf
-            <fieldset class="space-y-5" @disabled($menunggu)>
+            <fieldset class="space-y-5" @disabled($menunggu || ! $mahasiswa->akademikTerverifikasi())>
 
             <div>
                 <label for="nim" class="field-label">NIM</label>

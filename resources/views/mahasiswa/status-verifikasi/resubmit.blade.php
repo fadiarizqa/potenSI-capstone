@@ -21,7 +21,7 @@
 
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                Ada data yang perlu diperbaiki (ditandai merah). File <strong>baru</strong> (KHS / bukti) perlu dipilih ulang; file lama tetap tersimpan.
+                Ada data yang perlu diperbaiki (ditandai merah). File bukti <strong>baru</strong> perlu dipilih ulang; file lama tetap tersimpan.
                 @error('pengajuan') <p class="mt-1">{{ $message }}</p> @enderror
             </div>
         @endif
@@ -67,9 +67,18 @@
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
                     <div class="mt-4">
-                        @include('mahasiswa._form-akademik', [
-                            'tabAktif' => $peminatanTerpilih, 'nilaiAwal' => $nilai, 'khsLama' => $khs,
-                            'ipkAwal' => $mahasiswa->ipk, 'sksAwal' => $mahasiswa->jumlah_sks,
+                        {{-- Catatan UAT no. 3: resubmit hanya menampilkan data akademik; perubahan lewat halaman Profil. --}}
+                        <div class="mb-4 space-y-3">
+                            @include('mahasiswa._status-akademik')
+                            <p class="rounded-xl bg-surface px-4 py-3 text-sm text-muted">
+                                Data akademik tidak diubah di sini. Kalau indeks atau KHS perlu diperbaiki,
+                                <a href="{{ route('mahasiswa.profil.akademik') }}" class="font-medium text-brand underline">perbarui di Profil</a>,
+                                tunggu persetujuan Prodi, lalu kembali ke sini untuk resubmit.
+                            </p>
+                        </div>
+                        @include('mahasiswa._data-akademik', [
+                            'tabAktif' => $peminatanTerpilih, 'judulKhs' => 'KHS terbaru', 'khsUrl' => route('mahasiswa.khs'),
+                            'ipk' => $mahasiswa->ipk, 'sks' => $mahasiswa->jumlah_sks,
                         ])
                     </div>
                 </details>
@@ -96,7 +105,7 @@
             <div class="flex justify-end">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
                     <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="btn-secondary">Batal</a>
-                    <button type="submit" class="btn-primary p-4">Resubmit</button>
+                    <button type="submit" class="btn-primary p-4" @disabled(! $mahasiswa->akademikTerverifikasi())>Resubmit</button>
                 </div>
             </div>
 
