@@ -20,6 +20,29 @@
     --shadow-soft: 0 1px 2px 0 rgba(15, 18, 26, 0.04);
 }
 
+/* Tailwind v4 tidak lagi memberi cursor pointer pada tombol: kembalikan untuk semua elemen yang bisa diklik. */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab'],
+    select:not(:disabled),
+    summary,
+    label:has(> input[type='file']),
+    label:has(> input[type='checkbox']),
+    label:has(> input[type='radio']),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    input[type='date']:not(:disabled):not([readonly]),
+    input[type='file']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+}
+
 @layer components {
     .field-label {
         @apply mb-2 block text-sm font-medium text-gray-900;
