@@ -15,7 +15,7 @@
 @endphp
 
 <dialog id="modal-kegiatan-{{ $k->id_kegiatan }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id_kegiatan }}-judul"
-    class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[rgba(15,18,20,0.45)]">
+    class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
     <div class="flex items-start gap-3 px-6 pt-6 pb-5">
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">

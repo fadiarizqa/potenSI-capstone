@@ -43,7 +43,7 @@
 
         @if ($menungguVerifikasi)
             <dialog id="modal-perlu-verifikasi" data-modal data-buka-otomatis aria-labelledby="modal-perlu-verifikasi-judul"
-                class="m-auto w-[480px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
+                class="m-auto w-[480px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <h3 id="modal-perlu-verifikasi-judul" class="text-xl font-semibold text-[#1f1f1f]">Ada pengajuan yang perlu diverifikasi</h3>
                 <p class="mt-2 text-sm text-muted">Pengajuan #{{ $menungguVerifikasi->nomor_pengajuan }} milik {{ $mahasiswa->nama_lengkap }} masih menunggu verifikasi Prodi.</p>
                 <div class="mt-8 flex justify-end gap-4">

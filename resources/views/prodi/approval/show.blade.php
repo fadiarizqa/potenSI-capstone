@@ -41,7 +41,7 @@
             </div>
 
             <dialog id="modal-verifikasi" data-modal aria-labelledby="modal-verifikasi-judul"
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <form id="form-verifikasi" method="POST" action="{{ route('prodi.approval.verifikasi', $pengajuan) }}" class="flex gap-6">
                     @csrf
                     <input type="hidden" name="persetujuan_dikirim" value="1">
@@ -65,7 +65,7 @@
             </dialog>
 
             <dialog id="modal-tolak" data-modal aria-labelledby="modal-tolak-judul" @if ($errors->tolak->any()) data-buka-otomatis @endif
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <form method="POST" action="{{ route('prodi.approval.tolak', $pengajuan) }}" class="flex gap-6" novalidate>
                     @csrf
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fdecec] text-[30px] leading-none font-semibold text-[#c62828]" aria-hidden="true">!</span>
