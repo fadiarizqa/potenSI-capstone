@@ -394,11 +394,14 @@ class PengujianSistemTest extends TestCase
 
         $this->actingAs($m->user)->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertOk();
         $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), [
+            // Catatan UAT no. 3: resubmit hanya mengubah profil & kegiatan; data akademik diambil dari Profil.
             'kode_peminatan' => 'EISD', 'id_job_profile' => 2,
-            'ipk' => '3.80', 'sks_diambil' => 125,
-            'nilai' => ['BBK1JAB3' => 88], 'indeks' => ['BBK1JAB3' => 'A'],
+            'sks_diambil' => 125, 'indeks' => ['BBK1JAB3' => 'E'],
             'kegiatan' => ['e'.$kegiatan->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatan->id_kegiatan, 'bukti' => null])],
         ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
+
+        $this->assertSame(120, $m->refresh()->jumlah_sks);
+        $this->assertSame('A', $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('indeks'));
 
         $p->refresh();
         $this->assertSame(1, $p->nomor_pengajuan);
