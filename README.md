@@ -78,7 +78,7 @@ C:\xampp\mysql\bin\mysql -u root -P 3306 -e "CREATE DATABASE potensi CHARACTER S
 /Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE potensi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE potensi_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
-4. Buat tabel (sesuai `database/schema_potensi.sql`) + isi master data (`database/master_data_potensi.sql`) + akun contoh:
+4. Buat tabel + isi master data (dasar `database/master_data_potensi.sql`, lalu Master Data v1.3 dari `database/master_data_v1.3.json`) + akun contoh:
 
 ```bash
 php artisan migrate:fresh --seed
@@ -118,7 +118,9 @@ Perintah lain yang berguna:
 | `php artisan test` | Menjalankan semua test (memakai database `potensi_test`) |
 | `php artisan migrate` | Menerapkan migrasi baru (data tetap) |
 | `php artisan migrate:fresh --seed` | Reset database + isi ulang data awal (**semua data terhapus**) |
-| `php artisan db:seed --class=MasterDataSeeder` | Isi ulang master data (hanya kalau belum ada pengajuan; selain itu pakai `migrate:fresh --seed`) |
+| `php artisan db:seed --class=MasterDataSeeder` | Isi ulang master data dasar (hanya kalau belum ada pengajuan; selain itu pakai `migrate:fresh --seed`) |
+| `php artisan db:seed --class=MasterDataV13Seeder` | Perbarui master data ke v1.3 (aman untuk database yang sudah berisi pengajuan; aman diulang) |
+| `php artisan potensi:hitung-ulang` | Hitung ulang semua profil talenta terverifikasi dengan parameter aktif |
 | `vendor/bin/pint` | Merapikan format kode PHP |
 | `npm run build` | Build CSS/JS kalau tidak memakai `composer run dev` |
 
@@ -150,14 +152,16 @@ Mahasiswa login memakai **NIM** (disimpan sebagai `users.username`). Akun mahasi
 ## 6. Struktur penting
 
 ```
-database/schema_potensi.sql        # Acuan utama database (19 tabel); migration mengikuti file ini
-database/master_data_potensi.sql   # Master data (dipakai MasterDataSeeder)
-docs/diagrams/                     # erd.mmd, class-diagram.mmd
-docs/bobot_potensi.py              # Sumber bobot; padanan PHP-nya config/bobot_potensi.php
+docs/PotenSI_Master_Data.md        # Master Data v1.3: kompetensi, bobot, rumus, parameter (acuan utama)
+docs/PotenSI_Seed_Master_Data.json # Seed v1.3 (salinan: database/master_data_v1.3.json → MasterDataV13Seeder)
+docs/bobot_potensi.py              # Implementasi acuan rumus (Python); GoldenTest mengikuti angka dari sini
+docs/diagrams/                     # ERD v4 dan class diagram (PotenSI_ERD.mmd, PotenSI_ClassDiagram.mmd)
+database/schema_potensi.sql        # Schema dasar 29 Nov 2026; tambahan v1.3 ada di migration 2026_12_15_*
+database/master_data_potensi.sql   # Master data dasar (dipakai MasterDataSeeder)
 app/
 ├── Enums/                         # Role, StatusPengajuan, JenisDokumen, JenisKompetensi (nilai = ERD)
 ├── Models/                        # Sesuai class diagram (Mahasiswa, PengajuanProfil, ProfilTalenta, ...)
-├── Support/Perhitungan.php        # RUMUS: N_k, S_MK, S_k, V_hard, V_soft, V, gap, peringkat
+├── Support/Perhitungan.php        # RUMUS v1.3: A_k, N_k, S_k + status, V, layak, gap prioritas, skor peminatan
 ├── Support/DataAkademik.php       # Nilai MK + KHS: registrasi -> disalin ke tiap pengajuan
 ├── Support/DashboardMahasiswa.php # Ringkasan profil talenta (hanya membaca hasil hitung)
 └── Http/Controllers/              # Auth, Mahasiswa, Prodi
@@ -174,8 +178,13 @@ File yang diunggah (KHS & bukti kegiatan) disimpan di `storage/app/private/` dan
 ## 7. Yang masih perlu dikerjakan
 
 - **Pengujian otomatis** sudah mencakup 30 test case dokumen pengujian sistem: `tests/Feature/PengujianSistemTest.php` (black-box, nama tes = ID test case) dan `tests/Feature/GoldenTest.php` (HIT-01 Mahasiswa A). Jalankan `php artisan test --filter=PengujianSistemTest` untuk skenario black-box saja.
-- **`pemetaan_kompetensi`** (MK -> kompetensi + bobot) sudah terisi: 119 baris untuk 20 MK. Database yang dibuat sebelum 29 Nov 2026 (malam) perlu diperbarui sekali dengan `php artisan db:seed --class=PemetaanKompetensiSeeder`. Perintah ini hanya mengisi ulang tabel pemetaan dan tidak menyentuh data pengajuan.
-- Parameter beta = 0,6 dan ambang = 0,5 masih default; tetapkan bersama Kaprodi (tambah baris baru, lalu aktifkan).
+- **Master Data v1.3 (15 Des 2026)** sudah diterapkan: 302 bobot job role, 131 pemetaan MK, 45 lowongan acuan, rumus α = 0,6 dengan SKS dan f_tag. Database lama naik ke v1.3 dengan:
+  ```bash
+  php artisan migrate
+  php artisan db:seed --class=MasterDataV13Seeder
+  php artisan potensi:hitung-ulang
+  ```
+  Profil lama dihitung ulang dengan parameter v1.3; baris parameter lama tetap disimpan untuk jejak.
 - Lihat juga `docs/SISA-PEKERJAAN.md` ("Masih terbuka").
 
 ## 8. Alur kerja Git

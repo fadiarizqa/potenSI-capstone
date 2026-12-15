@@ -21,7 +21,7 @@
 
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                Ada data yang perlu diperbaiki (ditandai merah). File <strong>baru</strong> (KHS / bukti) perlu dipilih ulang; file lama tetap tersimpan.
+                Ada data yang perlu diperbaiki (ditandai merah). File bukti <strong>baru</strong> perlu dipilih ulang; file lama tetap tersimpan.
                 @error('pengajuan') <p class="mt-1">{{ $message }}</p> @enderror
             </div>
         @endif
@@ -39,7 +39,7 @@
                         <div><label for="nim" class="field-label">NIM</label><input id="nim" type="text" value="{{ $mahasiswa->nim }}" readonly class="field-input"></div>
                         <div><label for="nama" class="field-label">Nama lengkap</label><input id="nama" type="text" value="{{ $mahasiswa->nama_lengkap }}" readonly class="field-input"></div>
                         <div>
-                            <label for="kode_peminatan" class="field-label">Peminatan</label>
+                            <label for="kode_peminatan" class="field-label">Peminatan <x-wajib /></label>
                             <select id="kode_peminatan" name="kode_peminatan" class="field-input" @error('kode_peminatan') aria-invalid="true" @enderror>
                                 @foreach ($peminatan as $p)
                                     <option value="{{ $p->kode_peminatan }}" @selected($peminatanTerpilih === $p->kode_peminatan)>{{ $p->kode_peminatan }} · {{ $p->nama_peminatan }}</option>
@@ -48,7 +48,7 @@
                             @error('kode_peminatan') <p class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="id_job_profile" class="field-label">Job profile yang dituju</label>
+                            <label for="id_job_profile" class="field-label">Job profile yang dituju <x-wajib /></label>
                             <select id="id_job_profile" name="id_job_profile" class="field-input"
                                 data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                                 data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"
@@ -67,9 +67,18 @@
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
                     <div class="mt-4">
-                        @include('mahasiswa._form-akademik', [
-                            'tabAktif' => $peminatanTerpilih, 'nilaiAwal' => $nilai, 'khsLama' => $khs,
-                            'ipkAwal' => $mahasiswa->ipk, 'sksAwal' => $mahasiswa->jumlah_sks,
+                        {{-- Catatan persiapan UAT no. 3: resubmit hanya menampilkan data akademik; perubahan lewat halaman Profil. --}}
+                        <div class="mb-4 space-y-3">
+                            @include('mahasiswa._status-akademik')
+                            <p class="rounded-xl bg-surface px-4 py-3 text-sm text-muted">
+                                Data akademik tidak diubah di sini. Kalau indeks atau KHS perlu diperbaiki,
+                                <a href="{{ route('mahasiswa.profil.akademik') }}" class="font-medium text-brand underline">perbarui di Profil</a>,
+                                tunggu persetujuan Prodi, lalu kembali ke sini untuk resubmit.
+                            </p>
+                        </div>
+                        @include('mahasiswa._data-akademik', [
+                            'tabAktif' => $peminatanTerpilih, 'judulKhs' => 'KHS terbaru', 'khsUrl' => route('mahasiswa.khs'),
+                            'ipk' => $mahasiswa->ipk, 'sks' => $mahasiswa->jumlah_sks,
                         ])
                     </div>
                 </details>
@@ -96,7 +105,7 @@
             <div class="flex justify-end">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
                     <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="btn-secondary">Batal</a>
-                    <button type="submit" class="btn-primary p-4">Resubmit</button>
+                    <button type="submit" class="btn-primary p-4" @disabled(! $mahasiswa->akademikTerverifikasi())>Resubmit</button>
                 </div>
             </div>
 

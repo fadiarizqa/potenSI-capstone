@@ -1,0 +1,4522 @@
+{
+ "versi": "1.3",
+ "tanggal": "2026-12-15",
+ "catatan": "Kunci memakai kode teks. Id diberikan basis data/front end. Sistem menghitung w = frekuensi / ΣF saat runtime; kolom bobot sudah dibulatkan 4 desimal dengan total tepat 1.0000 per job role per jenis.",
+ "parameter": {
+  "alpha": 0.6,
+  "beta": 0.6,
+  "ambang_kelayakan": 0.5,
+  "ambang_kuat": 0.75,
+  "ambang_terpenuhi": 0.5,
+  "T_pembagi_N": 10,
+  "f_tag": {
+   "utama": 1.0,
+   "pendukung": 0.5
+  },
+  "f_mk": {
+   "utama": 1.0,
+   "pendukung": 0.5,
+   "soft": 0.5
+  },
+  "gap_prioritas": {
+   "hard": 3,
+   "soft": 3
+  }
+ },
+ "skala_nilai": [
+  {
+   "huruf": "A",
+   "indeks": 4
+  },
+  {
+   "huruf": "AB",
+   "indeks": 3.5
+  },
+  {
+   "huruf": "B",
+   "indeks": 3
+  },
+  {
+   "huruf": "BC",
+   "indeks": 2.5
+  },
+  {
+   "huruf": "C",
+   "indeks": 2
+  },
+  {
+   "huruf": "D",
+   "indeks": 1
+  },
+  {
+   "huruf": "E",
+   "indeks": 0
+  }
+ ],
+ "peminatan": [
+  {
+   "kode": "EISD",
+   "nama": "Enterprise Intelligent and Systems Development"
+  },
+  {
+   "kode": "EDM",
+   "nama": "Enterprise Data Management"
+  },
+  {
+   "kode": "SAG",
+   "nama": "System Architecture and Governance"
+  },
+  {
+   "kode": "EIM",
+   "nama": "Enterprise Infrastructure Management"
+  },
+  {
+   "kode": "ERP",
+   "nama": "Enterprise Resource Planning"
+  }
+ ],
+ "job_role": [
+  {
+   "kode": "EISD-SE",
+   "peminatan": "EISD",
+   "nama": "Software Engineer"
+  },
+  {
+   "kode": "EISD-ITPM",
+   "peminatan": "EISD",
+   "nama": "IT Project Manager"
+  },
+  {
+   "kode": "EISD-PD",
+   "peminatan": "EISD",
+   "nama": "Product Designer"
+  },
+  {
+   "kode": "EDM-DA",
+   "peminatan": "EDM",
+   "nama": "Data Analyst"
+  },
+  {
+   "kode": "EDM-DARC",
+   "peminatan": "EDM",
+   "nama": "Data Architect"
+  },
+  {
+   "kode": "EDM-DE",
+   "peminatan": "EDM",
+   "nama": "Data Engineer"
+  },
+  {
+   "kode": "SAG-ITG",
+   "peminatan": "SAG",
+   "nama": "IT Governance"
+  },
+  {
+   "kode": "SAG-EA",
+   "peminatan": "SAG",
+   "nama": "Enterprise Architect"
+  },
+  {
+   "kode": "SAG-ITA",
+   "peminatan": "SAG",
+   "nama": "IT Auditor"
+  },
+  {
+   "kode": "EIM-NE",
+   "peminatan": "EIM",
+   "nama": "Network Engineer"
+  },
+  {
+   "kode": "EIM-CSE",
+   "peminatan": "EIM",
+   "nama": "Cybersecurity Engineer"
+  },
+  {
+   "kode": "EIM-CCE",
+   "peminatan": "EIM",
+   "nama": "Cloud Computing Engineer"
+  },
+  {
+   "kode": "ERP-FC",
+   "peminatan": "ERP",
+   "nama": "Functional Consultant"
+  },
+  {
+   "kode": "ERP-TC",
+   "peminatan": "ERP",
+   "nama": "Technical Consultant"
+  },
+  {
+   "kode": "ERP-SCM",
+   "peminatan": "ERP",
+   "nama": "SCM/Logistic Officer"
+  }
+ ],
+ "mata_kuliah": [
+  {
+   "kode": "MK-APSI",
+   "peminatan": "EISD",
+   "nama": "Analisis dan Perancangan Sistem Informasi",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-PBO",
+   "peminatan": "EISD",
+   "nama": "Pemrograman Berorientasi Objek",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-WAD",
+   "peminatan": "EISD",
+   "nama": "Web Application Development",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-PPL",
+   "peminatan": "EISD",
+   "nama": "Proyek Perangkat Lunak",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-ALPRO",
+   "peminatan": "EDM",
+   "nama": "Algoritma Pemrograman",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-BD",
+   "peminatan": "EDM",
+   "nama": "Basis Data",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-DM",
+   "peminatan": "EDM",
+   "nama": "Data Mining",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-DWBI",
+   "peminatan": "EDM",
+   "nama": "Data Warehouse and Business Intelligence",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-PSI",
+   "peminatan": "SAG",
+   "nama": "Pengantar Sistem Informasi",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-PPB",
+   "peminatan": "SAG",
+   "nama": "Pemodelan Proses Bisnis",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-RPB",
+   "peminatan": "SAG",
+   "nama": "Rekayasa Proses Bisnis",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-TK",
+   "peminatan": "SAG",
+   "nama": "Tata Kelola",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-EAR",
+   "peminatan": "SAG",
+   "nama": "Enterprise Architecture",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-JK",
+   "peminatan": "EIM",
+   "nama": "Jaringan Komputer",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-SO",
+   "peminatan": "EIM",
+   "nama": "Sistem Operasi",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-KSI",
+   "peminatan": "EIM",
+   "nama": "Keamanan Sistem Informasi",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-SE",
+   "peminatan": "ERP",
+   "nama": "Sistem Enterprise",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-SCM",
+   "peminatan": "ERP",
+   "nama": "Supply Chain Management",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-HR",
+   "peminatan": "ERP",
+   "nama": "Human Resource",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  },
+  {
+   "kode": "MK-AC",
+   "peminatan": "ERP",
+   "nama": "Accounting",
+   "kode_kurikulum": null,
+   "sks": null,
+   "catatan": "isi kode_kurikulum dan sks dari Kurikulum 2024"
+  }
+ ],
+ "kompetensi": [
+  {
+   "kode": "HS-PRG",
+   "nama": "Pemrograman & Scripting",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-WEB",
+   "nama": "Pengembangan Web & API",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-ALG",
+   "nama": "Algoritma & Struktur Data",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-SDS",
+   "nama": "Desain Perangkat Lunak (OOP, design patterns)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-DB",
+   "nama": "Basis Data & SQL",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-CLD",
+   "nama": "Cloud & Sistem Terdistribusi",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-SDLC",
+   "nama": "SDLC, CI/CD & Version Control",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-TST",
+   "nama": "Testing & Debugging",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-DAT",
+   "nama": "Analisis Data",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-VIS",
+   "nama": "Visualisasi Data & Business Intelligence",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-STAT",
+   "nama": "Statistik & Eksperimen (A/B test)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-DMOD",
+   "nama": "Pemodelan Data & Data Warehouse",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-ETL",
+   "nama": "Pipeline Data & ETL",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-BIG",
+   "nama": "Big Data & Streaming (Hadoop, Spark, Kafka)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-ARC",
+   "nama": "Arsitektur Solusi & Data",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-INF",
+   "nama": "Server, OS, storage & virtualisasi",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-AI",
+   "nama": "AI/ML & AI Tools",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-PM",
+   "nama": "Manajemen Proyek/Program",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-REQ",
+   "nama": "Analisis Kebutuhan & Requirement",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-PRC",
+   "nama": "Analisis, pemetaan & perbaikan proses bisnis",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-DOC",
+   "nama": "Dokumentasi Teknis",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-UXD",
+   "nama": "Desain UX/Interaksi (termasuk design thinking)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-PRT",
+   "nama": "Prototyping & Design Tools",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-NET",
+   "nama": "Jaringan komputer (routing, switching, TCP/IP, WAN, wireless)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-SEC",
+   "nama": "Keamanan siber & kontrol keamanan (arsitektur keamanan, firewall, IAM, hardening)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-IR",
+   "nama": "Deteksi, respons insiden & forensik (SIEM, analisis ancaman)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-OPS",
+   "nama": "Operasi TI, monitoring & troubleshooting",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-IAC",
+   "nama": "Infrastructure as Code & otomasi infrastruktur",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-GOV",
+   "nama": "Tata kelola TI (COBIT, ITIL, kebijakan & standar TI)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-RSK",
+   "nama": "Manajemen risiko & kontrol TI",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-CMP",
+   "nama": "Kepatuhan regulasi & standar",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-AUD",
+   "nama": "Audit TI & pengujian kontrol",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-EA",
+   "nama": "Arsitektur enterprise & strategi TI (TOGAF, roadmap)",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-ERP",
+   "nama": "Sistem enterprise: implementasi & konfigurasi ERP/CRM/WMS",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-INT",
+   "nama": "Integrasi sistem, API & migrasi data",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-ACC",
+   "nama": "Proses akuntansi & keuangan",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-SCM",
+   "nama": "Logistik, gudang & supply chain",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "HS-SUP",
+   "nama": "Pelatihan & dukungan pengguna",
+   "jenis": "hard",
+   "acuan": null
+  },
+  {
+   "kode": "SS-ANL",
+   "nama": "Analytical thinking",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-CRE",
+   "nama": "Creative thinking",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-RFA",
+   "nama": "Resilience, flexibility and agility",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-CLL",
+   "nama": "Curiosity and lifelong learning",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-DAD",
+   "nama": "Dependability and attention to detail",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-LSI",
+   "nama": "Leadership and social influence",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-EAL",
+   "nama": "Empathy and active listening",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-SYS",
+   "nama": "Systems thinking",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-MSA",
+   "nama": "Motivation and self-awareness",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-TCH",
+   "nama": "Teaching and mentoring",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-SVC",
+   "nama": "Service orientation and customer service",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-RMO",
+   "nama": "Resource management and operations",
+   "jenis": "soft",
+   "acuan": "WEF"
+  },
+  {
+   "kode": "SS-X-KOM",
+   "nama": "Komunikasi",
+   "jenis": "soft",
+   "acuan": "Ekstensi lokal"
+  }
+ ],
+ "mk_kompetensi": [
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "HS-REQ",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "HS-SDS",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "HS-DMOD",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "HS-DOC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "HS-PRC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-APSI",
+   "kompetensi": "SS-X-KOM",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "HS-PRG",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "HS-SDS",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "HS-ALG",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "HS-TST",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PBO",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-WEB",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-PRG",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-DB",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-INT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-SDLC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "HS-TST",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "SS-CRE",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-WAD",
+   "kompetensi": "SS-RFA",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-PM",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-SDLC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-DOC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-PRG",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-REQ",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "HS-TST",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "SS-EAL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "SS-LSI",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "SS-RMO",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPL",
+   "kompetensi": "SS-X-KOM",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-ALPRO",
+   "kompetensi": "HS-ALG",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-ALPRO",
+   "kompetensi": "HS-PRG",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-ALPRO",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-ALPRO",
+   "kompetensi": "SS-CRE",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-BD",
+   "kompetensi": "HS-DB",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-BD",
+   "kompetensi": "HS-DMOD",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-BD",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-BD",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "HS-AI",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "HS-DAT",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "HS-PRG",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "HS-STAT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "HS-VIS",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "SS-CLL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DM",
+   "kompetensi": "SS-CRE",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-DMOD",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-ETL",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-VIS",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-ARC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-DAT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "HS-DB",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-DWBI",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PSI",
+   "kompetensi": "HS-ERP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PSI",
+   "kompetensi": "HS-PRC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PSI",
+   "kompetensi": "SS-CLL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PSI",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPB",
+   "kompetensi": "HS-PRC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-PPB",
+   "kompetensi": "HS-DOC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPB",
+   "kompetensi": "HS-REQ",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPB",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-PPB",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "HS-PRC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "HS-ERP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "HS-REQ",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "SS-CRE",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-RPB",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "HS-AUD",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "HS-GOV",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "HS-RSK",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "HS-CMP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "HS-DOC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-TK",
+   "kompetensi": "SS-X-KOM",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-ARC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-EA",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-DOC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-GOV",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-INT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "HS-REQ",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "SS-LSI",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-EAR",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "HS-NET",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "HS-INF",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "HS-OPS",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "HS-SEC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-JK",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "HS-INF",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "HS-OPS",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "HS-PRG",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "HS-SEC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SO",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "HS-IR",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "HS-SEC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "HS-CMP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "HS-NET",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "HS-RSK",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-KSI",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "HS-ERP",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "HS-INT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "HS-PRC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "HS-REQ",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "SS-EAL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SE",
+   "kompetensi": "SS-SYS",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "HS-SCM",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "HS-DAT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "HS-ERP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "HS-PRC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-SCM",
+   "kompetensi": "SS-RMO",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-HR",
+   "kompetensi": "HS-ERP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-HR",
+   "kompetensi": "HS-PRC",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-HR",
+   "kompetensi": "SS-EAL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-HR",
+   "kompetensi": "SS-LSI",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-HR",
+   "kompetensi": "SS-RMO",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-AC",
+   "kompetensi": "HS-ACC",
+   "kategori": "utama",
+   "f": 1.0
+  },
+  {
+   "mk": "MK-AC",
+   "kompetensi": "HS-DAT",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-AC",
+   "kompetensi": "HS-ERP",
+   "kategori": "pendukung",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-AC",
+   "kompetensi": "SS-ANL",
+   "kategori": "soft",
+   "f": 0.5
+  },
+  {
+   "mk": "MK-AC",
+   "kompetensi": "SS-DAD",
+   "kategori": "soft",
+   "f": 0.5
+  }
+ ],
+ "job_role_kompetensi": [
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1225
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1225
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1225
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1224
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-SDS",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1225
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0816
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0612
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-ALG",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-IAC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "HS-WEB",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0408
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EISD-SE",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1875
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0938
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-ETL",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0312
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2857
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2857
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.2143
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-UXD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.2728
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1818
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-PRT",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1818
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1818
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0909
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0909
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 5,
+   "bobot": 0.2631
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1579
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1579
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1053
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1053
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1053
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0526
+  },
+  {
+   "job_role": "EISD-PD",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0526
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1875
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.1563
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.1563
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-ETL",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-STAT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-BIG",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0312
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "HS-DMOD",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0312
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2222
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2222
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2222
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "EDM-DA",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-ARC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1622
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1622
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.1351
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1081
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-BIG",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.054
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-ETL",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0541
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0541
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-INT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.054
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0541
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0541
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.027
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-DMOD",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.027
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-STAT",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.027
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.027
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2667
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2667
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1333
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1333
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1333
+  },
+  {
+   "job_role": "EDM-DARC",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0667
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-BIG",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1017
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1017
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-ETL",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1017
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1017
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-ARC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0678
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-DMOD",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0678
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0678
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0678
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0508
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0508
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-INT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-STAT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0339
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.017
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 4,
+   "bobot": 0.2353
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1765
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1765
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1176
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1176
+  },
+  {
+   "job_role": "EDM-DE",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-AUD",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-CMP",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-GOV",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0882
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0883
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-ACC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-EA",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-RSK",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0294
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-DMOD",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0294
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-ETL",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0294
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0294
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1765
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1176
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1177
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1176
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-ITG",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0588
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-ARC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-EA",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-CMP",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-GOV",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-NET",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-RSK",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0416
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0417
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-RMO",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "SAG-EA",
+   "kompetensi": "SS-SYS",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-AUD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1395
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-RSK",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1395
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.1163
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.093
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0698
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0698
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-VIS",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0698
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-ACC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0465
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-AI",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0465
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0465
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-ERP",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0465
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0465
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0233
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-NET",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0232
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0233
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1304
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1304
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1304
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1304
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1304
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.087
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.087
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.087
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0435
+  },
+  {
+   "job_role": "SAG-ITA",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0435
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-NET",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.2
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.2
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1333
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-SUP",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1333
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-CMP",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0667
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-RSK",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0667
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0333
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.2222
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.2223
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-NE",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1936
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-IR",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1291
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-AUD",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-CMP",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-GOV",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-NET",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-RSK",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-SDS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0645
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "HS-ARC",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0323
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1875
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.125
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EIM-CSE",
+   "kompetensi": "SS-TCH",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0625
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-CLD",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-IAC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-INT",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "HS-SUP",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "EIM-CCE",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0833
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1428
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-ERP",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-SUP",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.0952
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-ACC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0476
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0476
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-PM",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0476
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0238
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "HS-SCM",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0238
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.1667
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1111
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0555
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "ERP-FC",
+   "kompetensi": "SS-SVC",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0556
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-DOC",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1034
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-ERP",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1034
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-PRG",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1034
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-REQ",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.1034
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-DB",
+   "jenis": "hard",
+   "frekuensi": 5,
+   "bobot": 0.0862
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-INT",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.069
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-OPS",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.069
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-SDLC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.069
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-SUP",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.069
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-TST",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.069
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-WEB",
+   "jenis": "hard",
+   "frekuensi": 3,
+   "bobot": 0.0517
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-INF",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0345
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0345
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "HS-SEC",
+   "jenis": "hard",
+   "frekuensi": 2,
+   "bobot": 0.0345
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 3,
+   "bobot": 0.2308
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1539
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1538
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1539
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0769
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0769
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0769
+  },
+  {
+   "job_role": "ERP-TC",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0769
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "HS-SCM",
+   "jenis": "hard",
+   "frekuensi": 6,
+   "bobot": 0.4
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "HS-DAT",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.2667
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "HS-PRC",
+   "jenis": "hard",
+   "frekuensi": 4,
+   "bobot": 0.2666
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "HS-ERP",
+   "jenis": "hard",
+   "frekuensi": 1,
+   "bobot": 0.0667
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-ANL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-CRE",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-EAL",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-RFA",
+   "jenis": "soft",
+   "frekuensi": 2,
+   "bobot": 0.1429
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-CLL",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-DAD",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-LSI",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-MSA",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-RMO",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  },
+  {
+   "job_role": "ERP-SCM",
+   "kompetensi": "SS-X-KOM",
+   "jenis": "soft",
+   "frekuensi": 1,
+   "bobot": 0.0714
+  }
+ ],
+ "kategori_kegiatan": [
+  {
+   "kode": "MAGANG",
+   "nama": "Magang",
+   "urutan": 1,
+   "skor_maks": 5,
+   "batas_per_kompetensi": 10,
+   "rubrik": {
+    "5": ">= 3 bulan dan relevan",
+    "4": "< 3 bulan dan relevan",
+    "2": "tidak relevan"
+   }
+  },
+  {
+   "kode": "SERTIFIKAT",
+   "nama": "Sertifikasi",
+   "urutan": 2,
+   "skor_maks": 4,
+   "batas_per_kompetensi": 8,
+   "rubrik": {
+    "4": "profesional",
+    "3": "fundamental",
+    "2": "sertifikat course"
+   }
+  },
+  {
+   "kode": "LOMBA",
+   "nama": "Lomba",
+   "urutan": 3,
+   "skor_maks": 3,
+   "batas_per_kompetensi": 6,
+   "rubrik": {
+    "3": "juara nasional/internasional",
+    "2": "juara regional atau finalis nasional",
+    "1": "peserta"
+   }
+  },
+  {
+   "kode": "PELATIHAN",
+   "nama": "Pelatihan/bootcamp",
+   "urutan": 4,
+   "skor_maks": 2,
+   "batas_per_kompetensi": 4,
+   "rubrik": {
+    "2": ">= 40 jam dengan proyek/ujian",
+    "1": "< 40 jam"
+   }
+  },
+  {
+   "kode": "SEMINAR",
+   "nama": "Seminar/webinar",
+   "urutan": 5,
+   "skor_maks": 1,
+   "batas_per_kompetensi": 2,
+   "rubrik": {
+    "1": "1 per kegiatan"
+   }
+  }
+ ],
+ "lowongan": [
+  {
+   "job_role": "EISD-SE",
+   "posisi": "Amazon · Software Development Engineer – 2026 (10477396)",
+   "diambil": "17 Jul 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10477396/software-development-engineer-2026",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-ALG": 2,
+    "HS-SDS": 2,
+    "HS-CLD": 2,
+    "HS-DB": 1,
+    "HS-AI": 2,
+    "HS-SDLC": 2,
+    "HS-OPS": 2,
+    "HS-DOC": 2,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1,
+    "SS-CLL": 1,
+    "SS-RFA": 1,
+    "SS-EAL": 1,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "EISD-SE",
+   "posisi": "Microsoft · Software Engineer IC2 (200065582)",
+   "diambil": "17 Nov 2026",
+   "link": "https://apply.careers.microsoft.com/careers/job/1970393557053863",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-TST": 1,
+    "HS-DB": 1,
+    "HS-AI": 2,
+    "HS-CLD": 2,
+    "HS-SDS": 2,
+    "HS-SDLC": 2,
+    "SS-ANL": 1,
+    "SS-EAL": 1,
+    "SS-RFA": 1,
+    "SS-LSI": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "EISD-SE",
+   "posisi": "NVIDIA · 2027 New College Graduate: Software Engineering (JR2024111)",
+   "diambil": "21 Agu 2026",
+   "link": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/China-Shanghai/NVIDIA-2027-New-College-Graduate--Software-Engineering---China_JR2024111",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-WEB": 2,
+    "HS-DB": 2,
+    "HS-SDS": 2,
+    "HS-SDLC": 2,
+    "HS-CLD": 2,
+    "HS-TST": 2,
+    "HS-INF": 2,
+    "HS-IAC": 2,
+    "HS-AI": 2,
+    "SS-CRE": 1
+   }
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "posisi": "Amazon · Technical Program Manager, AWS Availability (10610553)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10610553/technical-program-manager-aws-availability-product-team",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PM": 2,
+    "HS-DOC": 2,
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "HS-DAT": 2,
+    "HS-VIS": 2,
+    "SS-ANL": 1,
+    "SS-EAL": 1,
+    "SS-LSI": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "posisi": "IBM · Associate Project Manager (Fresh Graduates)",
+   "diambil": "24 Nov 2026",
+   "link": "https://careers.ibm.com/en_US/careers/JobDetail?jobId=139997",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PM": 2,
+    "HS-SDLC": 1,
+    "HS-PRC": 1,
+    "SS-EAL": 2,
+    "SS-X-KOM": 2,
+    "SS-LSI": 1,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "EISD-ITPM",
+   "posisi": "Google · Technical Program Manager",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.google.com/about/careers/applications/jobs/results/72984291536970438-technical-program-manager",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PM": 2,
+    "HS-AI": 2,
+    "HS-DAT": 2,
+    "HS-REQ": 2,
+    "HS-ETL": 2,
+    "HS-DB": 2,
+    "HS-PRG": 2,
+    "HS-TST": 2,
+    "SS-LSI": 1,
+    "SS-EAL": 1,
+    "SS-X-KOM": 1,
+    "SS-ANL": 1
+   }
+  },
+  {
+   "job_role": "EISD-PD",
+   "posisi": "Amazon · Product Designer, AWS Search/Security/Observability (10591520)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10591520/product-designer-aws-search-security-observability-governance",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-UXD": 2,
+    "HS-PRT": 2,
+    "HS-AI": 2,
+    "HS-REQ": 2,
+    "SS-EAL": 1,
+    "SS-DAD": 1,
+    "SS-RFA": 1
+   }
+  },
+  {
+   "job_role": "EISD-PD",
+   "posisi": "IBM · Associate Designer – UX Design (Fresh Graduates) (140004)",
+   "diambil": "24 Nov 2026",
+   "link": "https://careers.ibm.com/en_US/careers/JobDetail?jobId=140004",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-UXD": 2,
+    "HS-REQ": 2,
+    "SS-EAL": 2,
+    "SS-LSI": 1,
+    "SS-ANL": 1,
+    "SS-CRE": 1
+   }
+  },
+  {
+   "job_role": "EISD-PD",
+   "posisi": "Databricks · Product Design New Grad",
+   "diambil": "24 Nov 2026",
+   "link": "https://databricks.com/company/careers/open-positions/job?gh_jid=8843577002",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-AI": 2,
+    "HS-UXD": 2,
+    "HS-DB": 2,
+    "HS-PRT": 2,
+    "HS-PM": 2,
+    "SS-ANL": 2,
+    "SS-X-KOM": 2,
+    "SS-RFA": 2,
+    "SS-EAL": 2,
+    "SS-CLL": 2,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "EDM-DA",
+   "posisi": "Amazon · Data Analyst, RSX (10545209)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10545209/data-analyst-rsx",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PM": 2,
+    "HS-DAT": 2,
+    "HS-DB": 2,
+    "HS-PRC": 1,
+    "HS-REQ": 1,
+    "HS-VIS": 1,
+    "SS-EAL": 2,
+    "SS-X-KOM": 1,
+    "SS-LSI": 1,
+    "SS-ANL": 1
+   }
+  },
+  {
+   "job_role": "EDM-DA",
+   "posisi": "IBM · Global Mobility Data & Reporting Analyst (135558)",
+   "diambil": "24 Nov 2026",
+   "link": "https://careers.ibm.com/en_US/careers/JobDetail?jobId=135558",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-DAT": 2,
+    "HS-VIS": 2,
+    "HS-AI": 1,
+    "HS-PRC": 2,
+    "SS-ANL": 2,
+    "SS-CLL": 2,
+    "SS-X-KOM": 2,
+    "SS-DAD": 2,
+    "SS-EAL": 1,
+    "SS-CRE": 1
+   }
+  },
+  {
+   "job_role": "EDM-DA",
+   "posisi": "Google · Marketing Data Analyst, Global Partnerships",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.google.com/about/careers/applications/jobs/results/124508669134938822-marketing-data-analyst-global-partnerships",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-DAT": 2,
+    "HS-DB": 2,
+    "HS-VIS": 2,
+    "HS-STAT": 2,
+    "HS-DMOD": 1,
+    "HS-BIG": 1,
+    "HS-REQ": 1,
+    "HS-AI": 1,
+    "HS-ETL": 2,
+    "HS-PRC": 2,
+    "SS-X-KOM": 1,
+    "SS-ANL": 1,
+    "SS-EAL": 1
+   }
+  },
+  {
+   "job_role": "EDM-DARC",
+   "posisi": "Amazon · Associate Solutions Architect, APJ ECT SA PACE (10602203)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10602203/associate-solutions-architect-apj-ect-sa-pace",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-INF": 2,
+    "HS-CLD": 2,
+    "HS-ARC": 2,
+    "HS-AI": 1,
+    "SS-EAL": 1,
+    "SS-LSI": 1,
+    "SS-X-KOM": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "EDM-DARC",
+   "posisi": "Microsoft · Cloud Solution Architect – Entry Level (200066476)",
+   "diambil": "24 Nov 2026",
+   "link": "https://apply.careers.microsoft.com/careers/job/1970393557070101",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-CLD": 2,
+    "HS-AI": 2,
+    "HS-ARC": 2,
+    "HS-PRC": 2,
+    "SS-X-KOM": 2,
+    "SS-DAD": 2,
+    "SS-EAL": 2,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "EDM-DARC",
+   "posisi": "Google · Cloud Engineer, Data and AI",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.google.com/about/careers/applications/jobs/results/108715629858431686-cloud-engineer-data-and-ai",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-ARC": 2,
+    "HS-CLD": 2,
+    "HS-ETL": 2,
+    "HS-PRG": 2,
+    "HS-AI": 2,
+    "HS-DAT": 1,
+    "HS-VIS": 1,
+    "HS-STAT": 1,
+    "HS-DMOD": 1,
+    "HS-OPS": 2,
+    "HS-INT": 2,
+    "HS-BIG": 2,
+    "SS-EAL": 1,
+    "SS-X-KOM": 1,
+    "SS-ANL": 1,
+    "SS-LSI": 1
+   }
+  },
+  {
+   "job_role": "EDM-DE",
+   "posisi": "Amazon · Data Engineer I, Intelligent Talent Acquisition (10608813)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.amazon.jobs/en/jobs/10608813/data-engineer-i-intelligent-talent-acquisition-ita-data",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-DMOD": 2,
+    "HS-ETL": 2,
+    "HS-DB": 2,
+    "HS-PRG": 2,
+    "HS-BIG": 2,
+    "HS-CLD": 2,
+    "HS-ARC": 2,
+    "HS-DOC": 2,
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "SS-EAL": 1,
+    "SS-DAD": 1,
+    "SS-CRE": 1
+   }
+  },
+  {
+   "job_role": "EDM-DE",
+   "posisi": "IBM · Associate Data Engineer 2027 – AI & Data Analytics (128608)",
+   "diambil": "24 Nov 2026",
+   "link": "https://careers.ibm.com/en_US/careers/JobDetail?jobId=128608",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-ETL": 2,
+    "HS-CLD": 2,
+    "HS-STAT": 2,
+    "HS-BIG": 2,
+    "HS-AI": 1,
+    "HS-SDLC": 1,
+    "SS-CLL": 1,
+    "SS-ANL": 2,
+    "SS-RFA": 2,
+    "SS-EAL": 2,
+    "SS-X-KOM": 2,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "EDM-DE",
+   "posisi": "Google · Data Engineer",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.google.com/about/careers/applications/jobs/results/96475915810153158-data-engineer",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRG": 2,
+    "HS-AI": 2,
+    "HS-DAT": 2,
+    "HS-DMOD": 2,
+    "HS-ETL": 2,
+    "HS-BIG": 2,
+    "HS-DB": 1,
+    "HS-VIS": 2,
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "HS-TST": 2,
+    "HS-CLD": 2,
+    "HS-INT": 2,
+    "HS-ARC": 2,
+    "SS-EAL": 1,
+    "SS-ANL": 1,
+    "SS-CRE": 1,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITG",
+   "posisi": "KPMG Singapore · Consulting, Technology Risk – Graduate Associate 2027",
+   "diambil": "10 Des 2026",
+   "link": "Resmi: https://careers.kpmg.com.sg/job/Consulting,-Technology-Risk-Graduate-Associate-2027/58748244/ · sumber v1.2 (workopia): https://workopia.io/jobs/a4de90b784a0cb723816ea7b0f2d86dd",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-RSK": 2,
+    "HS-AUD": 2,
+    "HS-GOV": 2,
+    "HS-SEC": 2,
+    "HS-DAT": 2,
+    "SS-ANL": 1,
+    "SS-DAD": 1,
+    "SS-X-KOM": 1,
+    "SS-RFA": 1,
+    "SS-CRE": 1,
+    "SS-MSA": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITG",
+   "posisi": "KPEI · Staf Perencanaan, Tata Kelola & Arsitektur TI – Tata Kelola dan Perencanaan Strategis TI",
+   "diambil": "10 Des 2026",
+   "link": "https://www.kalibrr.com/id-ID/c/kliring-penjaminan-efek-indonesia/jobs/271863/staf-perencanaan-tata-kelola-dan-arsitektur-teknologi-informasi-tata-kelola-dan-perencanaan-strategis-ti-5",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-GOV": 2,
+    "HS-DOC": 2,
+    "HS-EA": 2,
+    "HS-CMP": 2,
+    "HS-PM": 2,
+    "SS-X-KOM": 1,
+    "SS-DAD": 1,
+    "SS-SVC": 1,
+    "SS-EAL": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITG",
+   "posisi": "PwC Indonesia · IT Governance Associate FY27 (Assurance)",
+   "diambil": "24 Nov 2026",
+   "link": "https://id.indeed.com/q-it-governance-lowongan.html (job post \"IT Governance Associate FY27 – PwC, Jakarta\")",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-CMP": 2,
+    "HS-AUD": 2,
+    "HS-PRC": 2,
+    "HS-ACC": 2,
+    "HS-DAT": 1,
+    "HS-DMOD": 1,
+    "HS-ETL": 1,
+    "HS-VIS": 1,
+    "HS-SEC": 1,
+    "HS-AI": 1,
+    "SS-EAL": 1,
+    "SS-SVC": 1,
+    "SS-MSA": 1,
+    "SS-RFA": 1,
+    "SS-CLL": 1,
+    "SS-LSI": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "SAG-EA",
+   "posisi": "IDX · IT Strategy and Enterprise Architecture Officer",
+   "diambil": "19 Nov 2026",
+   "link": "https://www.linkedin.com/jobs/view/4473029115/ · Kalibrr: https://www.kalibrr.com/id-ID/c/indonesia-stock-exchange/jobs/272933/it-strategy-and-enterprise-architecture-officer",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-EA": 2,
+    "HS-ARC": 2,
+    "HS-PM": 2,
+    "HS-TST": 2,
+    "HS-GOV": 2,
+    "HS-DOC": 2,
+    "HS-RSK": 2,
+    "HS-CMP": 2,
+    "SS-ANL": 1,
+    "SS-RMO": 1,
+    "SS-LSI": 1,
+    "SS-EAL": 1,
+    "SS-MSA": 1,
+    "SS-CLL": 1,
+    "SS-SVC": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "SAG-EA",
+   "posisi": "KPEI · Staf Perencanaan, Tata Kelola & Arsitektur TI – Arsitektur Infrastruktur",
+   "diambil": "10 Des 2026",
+   "link": "https://www.kalibrr.com/id-ID/c/kliring-penjaminan-efek-indonesia/jobs/270243/staf-perencanaan-tata-kelola-dan-arsitektur-teknologi-informasi-arsitektur-infratruktur-2",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-ARC": 2,
+    "HS-INF": 2,
+    "HS-SEC": 2,
+    "HS-DOC": 2,
+    "HS-NET": 2,
+    "HS-GOV": 2,
+    "HS-PM": 2,
+    "HS-EA": 2,
+    "SS-X-KOM": 1,
+    "SS-DAD": 1,
+    "SS-SVC": 1,
+    "SS-EAL": 1
+   }
+  },
+  {
+   "job_role": "SAG-EA",
+   "posisi": "Adobe · 2027 University Graduate – Enterprise Architecture Analyst",
+   "diambil": "21 Nov 2026",
+   "link": "https://www.choppingblock.ai/jobs/2027-university-graduate-enterprise-architecture-analyst-at-adobe-2549362 · alt: https://www.tryapt.ai/jobs/2027-university-graduate-enterprise-architecture-analyst-adobe-c42949ea2e25176e17b057a5",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-EA": 2,
+    "HS-ARC": 2,
+    "HS-CLD": 2,
+    "HS-SEC": 2,
+    "HS-CMP": 2,
+    "HS-REQ": 2,
+    "HS-AI": 2,
+    "HS-SDLC": 2,
+    "SS-ANL": 1,
+    "SS-EAL": 1,
+    "SS-SVC": 1,
+    "SS-CLL": 1,
+    "SS-SYS": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITA",
+   "posisi": "KPMG Singapore · Audit – Technology Assurance, Graduate Associate 2027",
+   "diambil": "10 Des 2026",
+   "link": "https://careers.kpmg.com.sg/job/Audit-Technology-Assurance-Graduate-Associate-2027/59012244/",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-AUD": 2,
+    "HS-RSK": 2,
+    "HS-DOC": 2,
+    "HS-DAT": 2,
+    "HS-PRC": 2,
+    "HS-DB": 2,
+    "HS-PRG": 2,
+    "HS-VIS": 2,
+    "HS-PM": 1,
+    "HS-ERP": 1,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1,
+    "SS-DAD": 1,
+    "SS-LSI": 1,
+    "SS-RFA": 1,
+    "SS-EAL": 1,
+    "SS-CRE": 1,
+    "SS-CLL": 1,
+    "SS-SVC": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITA",
+   "posisi": "Deloitte UK · Graduate – IT Audit (Autumn 2027)",
+   "diambil": "24 Nov 2026",
+   "link": "https://www.gradcracker.com/hub/301/deloitte/graduate-job/88442/graduate-it-audit · alt: https://targetjobs.co.uk/jobs/it-audit-full-time-graduate-london-258791",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-RSK": 2,
+    "HS-AUD": 2,
+    "HS-DOC": 2,
+    "HS-PRC": 2,
+    "HS-AI": 1,
+    "HS-CLD": 1,
+    "HS-SEC": 1,
+    "HS-NET": 1,
+    "HS-ACC": 1,
+    "SS-ANL": 1,
+    "SS-RFA": 1,
+    "SS-EAL": 1,
+    "SS-LSI": 1,
+    "SS-CLL": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "SAG-ITA",
+   "posisi": "EY Indonesia · Technology Risk – Associate (Req 1736439)",
+   "diambil": "10 Des 2026",
+   "link": "https://careers.ey.com/ey/job/Jakarta-Technology-Risk-Associate-12190/1427345133/",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-AUD": 2,
+    "HS-RSK": 2,
+    "HS-PRC": 1,
+    "HS-ACC": 1,
+    "HS-ERP": 1,
+    "HS-SEC": 1,
+    "HS-AI": 1,
+    "HS-VIS": 1,
+    "HS-PRG": 1,
+    "HS-DB": 1,
+    "SS-X-KOM": 1,
+    "SS-EAL": 1,
+    "SS-ANL": 1,
+    "SS-CRE": 1,
+    "SS-MSA": 1,
+    "SS-CLL": 1,
+    "SS-DAD": 1,
+    "SS-RFA": 1
+   }
+  },
+  {
+   "job_role": "EIM-NE",
+   "posisi": "StarHub Singapore · Network Engineer",
+   "diambil": "24 Nov 2026",
+   "link": "https://freehire.me/jobs/network-engineer-starhub-npni4uv5",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-OPS": 2,
+    "HS-DOC": 2,
+    "HS-NET": 2,
+    "HS-SEC": 2,
+    "HS-SUP": 2,
+    "HS-INF": 1,
+    "SS-SVC": 1,
+    "SS-DAD": 1,
+    "SS-ANL": 1,
+    "SS-RFA": 1
+   }
+  },
+  {
+   "job_role": "EIM-NE",
+   "posisi": "PayNet (Malaysia) · Junior Network Engineer",
+   "diambil": "10 Des 2026",
+   "link": "https://boards.briohr.com/paymentnetworkmalaysia-09th2g82lu/details/682d65d42cbae60008e953ac",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-OPS": 2,
+    "HS-SUP": 2,
+    "HS-NET": 2,
+    "HS-RSK": 2,
+    "HS-DOC": 2,
+    "HS-CMP": 2,
+    "HS-SEC": 2,
+    "SS-X-KOM": 1,
+    "SS-EAL": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "EIM-NE",
+   "posisi": "Google · Network Implementation Engineer, University Graduate (Bengaluru)",
+   "diambil": "10 Des 2026",
+   "link": "Resmi: https://www.google.com/about/careers/applications/jobs/results/100931744395338438-network-implementation-engineer/ · sumber v1.2 (Jobsii): https://jobsii.com/job/graduate-network-engineer-bengaluru-google/",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-NET": 2,
+    "HS-OPS": 2,
+    "HS-SEC": 1,
+    "SS-EAL": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "EIM-CSE",
+   "posisi": "Siemens Mobility · Cyber Security Engineer Graduate (CIS Rail Infrastructure)",
+   "diambil": "10 Des 2026",
+   "link": "https://www.gradcracker.com/hub/57/siemens/graduate-job/88093/cyber-security-engineer-graduate · alt: https://targetjobs.co.uk/jobs/cyber-security-engineer-graduate-259757",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-SEC": 2,
+    "HS-SDLC": 2,
+    "HS-PM": 2,
+    "HS-ARC": 1,
+    "SS-ANL": 1,
+    "SS-CRE": 1,
+    "SS-CLL": 1,
+    "SS-LSI": 1,
+    "SS-MSA": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "EIM-CSE",
+   "posisi": "Mitramas Infosys Global · Cyber Security Engineer",
+   "diambil": "24 Nov 2026",
+   "link": "https://dealls.com/loker/cyber-security-engineer-9~mitramas-infosys-global",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-IR": 2,
+    "HS-DOC": 2,
+    "HS-SEC": 2,
+    "HS-GOV": 2,
+    "HS-AUD": 2,
+    "HS-RSK": 2,
+    "HS-CMP": 2,
+    "HS-NET": 2,
+    "SS-RFA": 1,
+    "SS-DAD": 1,
+    "SS-EAL": 1,
+    "SS-TCH": 1,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "EIM-CSE",
+   "posisi": "CSIT Singapore · Cyber Security Software Engineer",
+   "diambil": "24 Nov 2026",
+   "link": "https://jobs.lever.co/csit/193d5fa3-2943-44db-bd04-913f0f9be3fd",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-SEC": 2,
+    "HS-IR": 2,
+    "HS-PRG": 2,
+    "HS-SDS": 2,
+    "SS-ANL": 1,
+    "SS-CRE": 1,
+    "SS-CLL": 1,
+    "SS-EAL": 1
+   }
+  },
+  {
+   "job_role": "EIM-CCE",
+   "posisi": "PT Darmawan Aryansyah Teknologi · Junior Cloud Engineer",
+   "diambil": "7 Des 2026",
+   "link": "https://freehire.me/jobs/junior-cloud-engineer-pt-darmawan-aryansyah-teknologi-go2zogkj",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-CLD": 2,
+    "HS-OPS": 2,
+    "HS-INF": 2,
+    "HS-SDLC": 2,
+    "HS-IAC": 2,
+    "HS-SEC": 2,
+    "SS-RFA": 1,
+    "SS-ANL": 1,
+    "SS-EAL": 1,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "EIM-CCE",
+   "posisi": "SCG Indonesia · Cloud Engineer",
+   "diambil": "25 Nov 2026",
+   "link": "https://www.linkedin.com/jobs/view/4299309814/",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-CLD": 2,
+    "HS-OPS": 2,
+    "HS-SEC": 2,
+    "HS-INT": 2,
+    "HS-INF": 2,
+    "HS-DOC": 2,
+    "HS-SUP": 2,
+    "HS-PRG": 2,
+    "SS-SVC": 1,
+    "SS-DAD": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "EIM-CCE",
+   "posisi": "The Big Rich Group · Junior Cloud Engineer",
+   "diambil": "25 Nov 2026",
+   "link": "https://freehire.me/jobs/junior-cloud-engineer-the-big-rich-group-ivmthnai",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-CLD": 2,
+    "HS-OPS": 2,
+    "HS-DOC": 2,
+    "HS-SEC": 2,
+    "SS-EAL": 1,
+    "SS-ANL": 1,
+    "SS-CLL": 1,
+    "SS-MSA": 1,
+    "SS-X-KOM": 1
+   }
+  },
+  {
+   "job_role": "ERP-FC",
+   "posisi": "Ukirama · Junior ERP Consultant",
+   "diambil": "2 Nov 2026",
+   "link": "https://careers.ukirama.com/jobs/7620034-junior-erp-consultant · Dealls: https://dealls.com/en/loker/junior-erp-consultant~ukirama",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-PRC": 2,
+    "HS-ERP": 2,
+    "HS-REQ": 2,
+    "HS-SUP": 2,
+    "HS-DOC": 2,
+    "HS-OPS": 2,
+    "HS-ACC": 1,
+    "HS-INF": 1,
+    "HS-PM": 1,
+    "SS-CLL": 1,
+    "SS-X-KOM": 1,
+    "SS-ANL": 1,
+    "SS-DAD": 1,
+    "SS-EAL": 1,
+    "SS-RFA": 1,
+    "SS-MSA": 1,
+    "SS-SVC": 1
+   }
+  },
+  {
+   "job_role": "ERP-FC",
+   "posisi": "PT Metrodata Electronics Tbk · Functional Consultant",
+   "diambil": "11 Des 2026",
+   "link": "https://www.lokerblog.com/2026/11/lowongan-kerja-terbaru-pt-metrodata.html",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "HS-DOC": 2,
+    "HS-ERP": 2,
+    "HS-TST": 2,
+    "HS-SUP": 2,
+    "SS-CRE": 1,
+    "SS-DAD": 1,
+    "SS-MSA": 1,
+    "SS-EAL": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "ERP-FC",
+   "posisi": "Noraa & Co. (klien: firma konsultan TI Singapura) · ERP Consultant — Entry Level / Fresh Graduate",
+   "diambil": "11 Des 2026",
+   "link": "https://www.careers-page.com/noraaco/job/Y6843V3V",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "HS-ERP": 2,
+    "HS-TST": 2,
+    "HS-SUP": 2,
+    "HS-DOC": 2,
+    "HS-ACC": 1,
+    "HS-SCM": 1,
+    "HS-PM": 1,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1,
+    "SS-EAL": 1,
+    "SS-LSI": 1,
+    "SS-CLL": 1
+   }
+  },
+  {
+   "job_role": "ERP-TC",
+   "posisi": "PT Metrodata Electronics Tbk · Technical Consultant CRM",
+   "diambil": "20 Nov 2026",
+   "link": "https://www.kalibrr.com/c/metrodata/jobs/275426/technical-consultant-crm",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-ERP": 2,
+    "HS-PRG": 2,
+    "HS-INT": 2,
+    "HS-PRC": 2,
+    "HS-REQ": 2,
+    "HS-TST": 2,
+    "HS-OPS": 2,
+    "HS-DOC": 2,
+    "HS-SUP": 2,
+    "HS-DB": 1,
+    "HS-WEB": 1,
+    "SS-CLL": 1,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1,
+    "SS-EAL": 1,
+    "SS-RFA": 1,
+    "SS-DAD": 1
+   }
+  },
+  {
+   "job_role": "ERP-TC",
+   "posisi": "PT SME Solution · ERP Technical Consultant (TC-JKT/SBY/SMG)",
+   "diambil": "10 Des 2026",
+   "link": "https://pusatkarir.trisakti.ac.id/lowongan/read/1937/index.html",
+   "jenis_sumber": "🟡",
+   "kode": {
+    "HS-ERP": 2,
+    "HS-PRG": 2,
+    "HS-TST": 2,
+    "HS-REQ": 2,
+    "HS-INT": 2,
+    "HS-OPS": 2,
+    "HS-SDLC": 2,
+    "HS-DOC": 2,
+    "HS-SUP": 2,
+    "HS-DB": 2,
+    "HS-WEB": 1,
+    "SS-ANL": 1,
+    "SS-CRE": 1,
+    "SS-MSA": 1,
+    "SS-DAD": 1,
+    "SS-EAL": 1,
+    "SS-RFA": 1
+   }
+  },
+  {
+   "job_role": "ERP-TC",
+   "posisi": "Akuntplus · Odoo Developer",
+   "diambil": "11 Des 2026",
+   "link": "https://dealls.com/loker/odoo-developer-1~akuntplus",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-ERP": 2,
+    "HS-PRG": 2,
+    "HS-REQ": 2,
+    "HS-DOC": 2,
+    "HS-SDLC": 2,
+    "HS-SEC": 2,
+    "HS-DB": 2,
+    "HS-INF": 2,
+    "HS-WEB": 1,
+    "SS-EAL": 1
+   }
+  },
+  {
+   "job_role": "ERP-SCM",
+   "posisi": "WINGS Group · Supply Chain Management Officer (Req 2784)",
+   "diambil": "11 Des 2026",
+   "link": "https://www.wingscareer.com/job/Supply-Chain-Management-Officer/2784-en_GB",
+   "jenis_sumber": "✅",
+   "kode": {
+    "HS-SCM": 2,
+    "HS-DAT": 2,
+    "SS-ANL": 1,
+    "SS-RFA": 1
+   }
+  },
+  {
+   "job_role": "ERP-SCM",
+   "posisi": "ASTRO · Dry Fulfillment Excellence Associate",
+   "diambil": "11 Des 2026",
+   "link": "https://dealls.com/loker/dry-fulfillment-excellence-associate~astro",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-SCM": 2,
+    "HS-PRC": 2,
+    "SS-EAL": 1,
+    "SS-RFA": 1,
+    "SS-CLL": 1,
+    "SS-MSA": 1,
+    "SS-CRE": 1
+   }
+  },
+  {
+   "job_role": "ERP-SCM",
+   "posisi": "ParagonCorp · Logistic Operation",
+   "diambil": "2 Nov 2026",
+   "link": "https://www.linkedin.com/jobs/view/4484640461/",
+   "jenis_sumber": "🔵",
+   "kode": {
+    "HS-SCM": 2,
+    "HS-PRC": 2,
+    "HS-DAT": 2,
+    "HS-ERP": 1,
+    "SS-LSI": 1,
+    "SS-RMO": 1,
+    "SS-ANL": 1,
+    "SS-X-KOM": 1,
+    "SS-EAL": 1,
+    "SS-DAD": 1,
+    "SS-CRE": 1
+   }
+  }
+ ]
+}

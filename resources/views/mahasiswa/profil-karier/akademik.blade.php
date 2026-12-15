@@ -6,13 +6,16 @@
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Data akademik</h2>
-            <p class="mt-1 text-sm text-muted">Nilai dan KHS diambil otomatis dari data registrasimu. Periksa kembali sebelum lanjut.</p>
+            <p class="mt-1 text-sm text-muted">Indeks dan KHS diambil otomatis dari data akademik yang sudah disetujui Prodi. Semua mata kuliah yang sudah kamu ambil ikut dihitung, termasuk dari peminatan lain yang mendukung kompetensi job profile. Periksa kembali sebelum lanjut.</p>
         </div>
+
+        @include('mahasiswa._status-akademik')
 
         <div class="card space-y-6">
             <div class="flex items-center gap-2.5 rounded-xl bg-brand/[0.07] px-4 py-3 text-sm text-ink">
                 <span class="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-white">i</span>
-                Data ini ikut dikirim bersama pengajuan dan diverifikasi Prodi. Kalau pengajuan ditolak, kamu bisa memperbaikinya saat resubmit.
+                <p>Data ini ikut dikirim bersama pengajuan. Indeks berubah atau ada mata kuliah baru?
+                    <a href="{{ route('mahasiswa.profil.akademik') }}" class="font-medium text-brand underline">Perbarui di Profil</a>; perubahan perlu disetujui Prodi sebelum bisa diajukan.</p>
             </div>
 
             @include('mahasiswa._data-akademik', [

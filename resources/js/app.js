@@ -32,6 +32,7 @@ document.querySelectorAll('[data-dropzone]').forEach((zone) => {
         const file = input.files[0];
         if (!file) {
             label.innerHTML = original;
+            label.classList.remove('font-medium', 'text-gray-900');
             return;
         }
         label.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
@@ -134,6 +135,119 @@ document.addEventListener('change', (event) => {
     }
 });
 
+// Catatan persiapan UAT no. 9: angka besar di dashboard menghitung naik dari 0 (format id-ID: 1.234 atau 12,5%).
+const hitungNaik = (el) => {
+    const teks = el.textContent.trim();
+    const cocok = teks.match(/^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?(.*)$/);
+    if (!cocok) return;
+    const desimal = cocok[2]?.length ?? 0;
+    const target = Number(`${cocok[1].replaceAll('.', '')}.${cocok[2] ?? 0}`);
+    if (!target) return;
+    const format = new Intl.NumberFormat('id-ID', { minimumFractionDigits: desimal, maximumFractionDigits: desimal });
+    const mulai = performance.now();
+    const durasi = 900;
+    const langkah = (t) => {
+        const p = Math.min(1, (t - mulai) / durasi);
+        el.textContent = format.format(target * (1 - (1 - p) ** 3)) + cocok[3];
+        if (p < 1) requestAnimationFrame(langkah);
+    };
+    requestAnimationFrame(langkah);
+};
+
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('[data-hitung]').forEach(hitungNaik);
+}
+
+// Tooltip grafik: sorot, fokus, atau ketuk elemen ber-data-tip. Baris pertama jadi judul (tebal).
+const tooltip = document.createElement('div');
+tooltip.className = 'tooltip-grafik';
+tooltip.setAttribute('role', 'tooltip');
+document.body.append(tooltip);
+let sumberTip = null;
+
+const tampilkanTip = (el) => {
+    sumberTip = el;
+    tooltip.replaceChildren();
+    if (el.dataset.tipWarna) {
+        const titik = document.createElement('span');
+        titik.className = 'titik-warna';
+        titik.style.background = el.dataset.tipWarna;
+        tooltip.append(titik);
+    }
+    tooltip.append(el.dataset.tip);
+    const kotak = el.getBoundingClientRect();
+    const lebar = 120;
+    tooltip.style.left = `${Math.min(Math.max(kotak.left + kotak.width / 2, lebar), window.innerWidth - lebar)}px`;
+    tooltip.style.top = `${kotak.top}px`;
+    tooltip.dataset.tampil = '';
+};
+const sembunyikanTip = () => {
+    sumberTip = null;
+    delete tooltip.dataset.tampil;
+};
+
+document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (el) tampilkanTip(el);
+    else if (sumberTip && e.pointerType === 'mouse') sembunyikanTip();
+});
+document.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'mouse' && sumberTip && !sumberTip.contains(e.relatedTarget)) sembunyikanTip();
+});
+document.addEventListener('focusin', (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    el ? tampilkanTip(el) : sembunyikanTip();
+});
+document.addEventListener('focusout', sembunyikanTip);
+window.addEventListener('scroll', sembunyikanTip, { passive: true });
+
+// KHS lama tetap dipakai; kotak unggah baru hanya muncul setelah "Ganti file".
+document.querySelector('[data-ganti-khs]')?.addEventListener('click', () => {
+    document.querySelector('[data-khs-lama]').classList.add('hidden');
+    document.querySelector('[data-khs-baru]').classList.remove('hidden');
+    document.getElementById('khs').click();
+});
+document.querySelector('[data-batal-ganti-khs]')?.addEventListener('click', () => {
+    const input = document.getElementById('khs');
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('[data-khs-baru]').classList.add('hidden');
+    document.querySelector('[data-khs-lama]').classList.remove('hidden');
+});
+
+// Foto profil: langsung kirim begitu file dipilih.
+document.addEventListener('change', (event) => {
+    if (event.target.matches('input[type="file"][data-kirim-saat-dipilih]') && event.target.files.length) {
+        event.target.form.requestSubmit();
+    }
+});
+
+document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
+    const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
+    const ipk = wadah.querySelector('[data-ipk]');
+    const sksTotal = wadah.querySelector('[data-sks-total]');
+    const khsWajib = wadah.querySelector('[data-khs-wajib]');
+
+    const hitung = () => {
+        let mutu = 0;
+        let sks = 0;
+        wadah.querySelectorAll('select[data-sks]').forEach((pilih) => {
+            if (!pilih.value || !(pilih.value in skala)) return;
+            const bobot = Number(pilih.dataset.sks) || 0;
+            mutu += skala[pilih.value] * bobot;
+            sks += bobot;
+        });
+        ipk.value = sks > 0 ? (mutu / sks).toFixed(2) : '';
+        if (sksTotal) sksTotal.value = sks > 0 ? `${sks} SKS` : '';
+        khsWajib?.classList.toggle('hidden', sks === 0);
+    };
+
+    wadah.addEventListener('change', (event) => {
+        if (event.target.matches('select[data-sks]')) hitung();
+    });
+    hitung();
+});
+
 document.querySelectorAll('select[data-induk]').forEach((anak) => {
     const induk = document.getElementById(anak.dataset.induk);
     const opsiPerInduk = JSON.parse(anak.dataset.opsiPerInduk);
@@ -208,6 +322,56 @@ if (formKegiatan) {
         pilihan.disabled = opsi.length === 0;
     };
 
+    // Petunjuk durasi magang: cocokkan tanggal mulai-selesai dengan tingkat yang dipilih (aturan sama dengan server).
+    const cekDurasi = (blok) => {
+        const info = blok.querySelector('[data-durasi-magang]');
+        if (!info) return;
+        const aturan = JSON.parse(info.dataset.aturan);
+        const nilai = (f) => blok.querySelector(`[data-field="${f}"]`)?.value;
+        const [mulai, selesai] = [nilai('tanggal_mulai'), nilai('tanggal_selesai')];
+
+        if (nilai('kategori') !== aturan.kategori || !mulai) {
+            info.classList.add('hidden');
+            return;
+        }
+
+        info.classList.remove('hidden');
+        info.classList.remove('text-red-600');
+        if (!selesai) {
+            info.textContent = 'Isi tanggal selesai supaya durasi magang bisa dicek.';
+            return;
+        }
+
+        const a = new Date(`${mulai}T00:00:00`);
+        const b = new Date(`${selesai}T00:00:00`);
+        if (b < a) {
+            info.classList.add('hidden');
+            return;
+        }
+
+        const batas = new Date(a);
+        const hari = batas.getDate();
+        batas.setDate(1);
+        batas.setMonth(batas.getMonth() + aturan.bulan_minimal);
+        batas.setDate(Math.min(hari, new Date(batas.getFullYear(), batas.getMonth() + 1, 0).getDate()));
+        const terpenuhi = b >= batas;
+
+        let bulan = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+        if (b.getDate() < a.getDate()) bulan -= 1;
+        const titik = new Date(a);
+        titik.setMonth(titik.getMonth() + bulan);
+        const sisaHari = Math.round((b - titik) / 86400000);
+        const label = [bulan ? `${bulan} bulan` : '', sisaHari ? `${sisaHari} hari` : ''].filter(Boolean).join(' ') || '0 hari';
+
+        const skor = Number(nilai('skor'));
+        const salah =
+            (skor === aturan.skor_minimal_terpenuhi && !terpenuhi) || (skor === aturan.skor_belum_terpenuhi && terpenuhi);
+        info.textContent = salah
+            ? `Durasi magang ${label}: tidak sesuai dengan tingkat yang dipilih. Pilih "${terpenuhi ? '>=' : '<'} ${aturan.bulan_minimal} bulan".`
+            : `Durasi magang ${label} (${terpenuhi ? '>=' : '<'} ${aturan.bulan_minimal} bulan).`;
+        info.classList.toggle('text-red-600', salah);
+    };
+
     const adaError = blokSemua().some((b) => b.hasAttribute('data-ada-error'));
     const semuaTertutup = formKegiatan.hasAttribute('data-semua-tertutup');
     blokSemua().forEach((blok, i, semua) =>
@@ -215,6 +379,7 @@ if (formKegiatan) {
     );
     nomori();
     hitungSkor();
+    blokSemua().forEach(cekDurasi);
     daftar.querySelectorAll('[data-pendukung]').forEach(siapkanPendukung);
 
     formKegiatan.querySelector('[data-tambah-kegiatan]').addEventListener('click', () => {
@@ -256,6 +421,9 @@ if (formKegiatan) {
             hitungSkor();
         }
         if (event.target.matches('[data-field="skor"]')) hitungSkor();
+        if (event.target.matches('[data-field="kategori"], [data-field="skor"], [data-field^="tanggal_"]')) {
+            cekDurasi(event.target.closest('[data-kegiatan]'));
+        }
     });
 }
 

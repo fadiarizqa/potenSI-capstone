@@ -43,8 +43,11 @@
                 Data non-akademik
                 <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
             </summary>
-            @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $pengajuan->kegiatan, 'bagian' => 'daftar'])
+            @if ($formPersetujuan ?? null)
+                <p class="mt-3 text-xs text-muted">Centang kegiatan dan skill yang disetujui (semua tercentang secara default). Buka detail kegiatan untuk memilih skill.</p>
+            @endif
+            @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $pengajuan->kegiatan, 'bagian' => 'daftar', 'formPersetujuan' => $formPersetujuan ?? null])
         </details>
     </div>
 
-    @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $pengajuan->kegiatan, 'bagian' => 'modal'])
+    @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $pengajuan->kegiatan, 'bagian' => 'modal', 'formPersetujuan' => $formPersetujuan ?? null])

@@ -30,6 +30,8 @@ class DashboardController extends Controller
             'peminatan' => $peminatan,
             'warna' => config('potensi.warna_peminatan'),
             'mahasiswaAktif' => Mahasiswa::count(),
+            'menungguAkademik' => Mahasiswa::where('status_akademik', StatusPengajuan::Menunggu)->count(),
+            'menungguPengajuan' => PengajuanProfil::where('status', StatusPengajuan::Menunggu)->count(),
             'layak' => $this->layak(),
             'status' => $this->statusPengisian($angkatan('status_angkatan')),
             'sebaran' => $this->sebaranPeminatan($angkatan('sebaran_angkatan'), $peminatan),
@@ -66,11 +68,11 @@ class DashboardController extends Controller
     private function layak(): array
     {
         $dari = self::profilAktif()->count();
+        // Kolom layak dihitung saat perhitungan (V ≥ ambang parameter yang dipakai profil itu).
         $jumlah = self::profilAktif()
-            ->join('parameter_perhitungan', 'parameter_perhitungan.id_parameter', '=', 'profil_talenta.id_parameter')
             ->whereExists(fn ($q) => $q->from('hasil_kecocokan')
                 ->whereColumn('hasil_kecocokan.id_profil', 'profil_talenta.id_profil')
-                ->whereColumn('hasil_kecocokan.nilai_preferensi', '>=', 'parameter_perhitungan.ambang_kelayakan'))
+                ->where('hasil_kecocokan.layak', true))
             ->count();
 
         return ['jumlah' => $jumlah, 'dari' => $dari, 'persen' => $dari ? round($jumlah / $dari * 100, 1) : 0];
@@ -89,11 +91,24 @@ class DashboardController extends Controller
         ];
         $baris[] = ['label' => 'Belum mengisi', 'jumlah' => max(0, $total - array_sum(array_column($baris, 'jumlah'))), 'warna' => '#e3e5e8', 'status' => null];
 
-        foreach ($baris as &$b) {
-            $b['persen'] = $total ? round($b['jumlah'] / $total * 100, 1) : 0;
-        }
+        // Catatan persiapan UAT lanjutan no. 5: status data akademik (verifikasi terpisah dari pengajuan).
+        $akademik = Mahasiswa::when($angkatan, fn ($q) => $q->where('angkatan', $angkatan))
+            ->selectRaw('status_akademik, count(*) as total')->groupBy('status_akademik')->pluck('total', 'status_akademik');
+        $barisAkademik = [
+            ['label' => 'Disetujui', 'jumlah' => (int) ($akademik[StatusPengajuan::Terverifikasi->value] ?? 0), 'warna' => '#1e7f4f', 'status' => StatusPengajuan::Terverifikasi->value],
+            ['label' => 'Menunggu verifikasi', 'jumlah' => (int) ($akademik[StatusPengajuan::Menunggu->value] ?? 0), 'warna' => '#aa7408', 'status' => StatusPengajuan::Menunggu->value],
+            ['label' => 'Ditolak', 'jumlah' => (int) ($akademik[StatusPengajuan::Ditolak->value] ?? 0), 'warna' => '#c62828', 'status' => StatusPengajuan::Ditolak->value],
+        ];
 
-        return compact('angkatan', 'total', 'baris');
+        foreach ([&$baris, &$barisAkademik] as &$kelompok) {
+            foreach ($kelompok as &$b) {
+                $b['persen'] = $total ? round($b['jumlah'] / $total * 100, 1) : 0;
+            }
+            unset($b);
+        }
+        unset($kelompok);
+
+        return compact('angkatan', 'total', 'baris', 'barisAkademik');
     }
 
     private function sebaranPeminatan(?int $angkatan, Collection $peminatan): array

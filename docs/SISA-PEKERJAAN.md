@@ -1,5 +1,22 @@
 # Status integrasi back end ke ERD (branch `Fadia`)
 
+## Pembaruan 15 Des 2026 — Master Data v1.3 / ERD v4 (branch `perbaikan-catatan-review`)
+
+- [x] Rumus v1.3 diterapkan dan sama dengan `docs/bobot_potensi.py`: A_k dari indeks × SKS × f_m,
+      N_k dengan f_tag (utama 1,0, pendukung 0,5), S_k = 0,6·A_k + 0,4·N_k, status Kuat/Terpenuhi/Belum,
+      layak disimpan, gap prioritas maks. 3 hard + 3 soft, skor peminatan = V tertinggi.
+- [x] Master data v1.3: nama EISD & ITPM, kode singkat (`MK-APSI`, `EISD-SE`) di kolom tambahan,
+      302 baris F/w, 131 pemetaan MK, rubrik Magang 2 = tidak relevan, 45 lowongan acuan.
+- [x] Prodi menyetujui per kegiatan dan per tag lewat checklist di halaman approval (default semua
+      dicentang). Kegiatan/tag yang tidak dicentang tidak dihitung; magang tanpa hard skill disetujui → skor 2.
+- [x] `php artisan potensi:hitung-ulang`: profil lama dihitung ulang dengan parameter v1.3 (baris #2);
+      baris parameter lama (#1) tetap ada. Sudah dicoba pada salinan database dev (4 profil).
+- [x] Tes: **90 tes lulus, 1.760 assertion** (`GoldenTest` kini memakai angka dari `bobot_potensi.py`,
+      toleransi 0,0001); `docs/test_bobot_potensi.py` 23 lulus.
+- Database yang sudah berisi data: `php artisan migrate` → `php artisan db:seed --class=MasterDataV13Seeder`
+  → `php artisan potensi:hitung-ulang`.
+- Angka di bawah (29 Nov 2026, rumus lama: 119 pemetaan, S_k = 0,5·S_MK + 0,5·N_k) sudah tidak berlaku.
+
 Diperbarui 29 Nov 2026. Semua item teknis dari daftar sebelumnya **sudah selesai**:
 
 - [x] `_ringkasan-talenta` dan semua view sudah memakai field ERD; teks "menunggu rumus" sudah dihapus.
@@ -52,18 +69,29 @@ Perbaikan yang ditemukan saat pengujian:
 
 - **Login:** username mahasiswa = NIM (`users.username`). Kolom password sekarang `password_hash`.
 - **Pengajuan baru:** tidak bisa dibuat selama masih ada pengajuan yang ditolak; mahasiswa harus resubmit.
-- **Tag skill:** form tetap memakai skill utama + pendukung (maks. 2), tapi ERD tidak membedakan
-  keduanya. Saat resubmit, tag pertama ditampilkan sebagai skill utama.
+- **Tag skill:** form memakai skill utama + pendukung (maks. 2). Sejak v1.3 perannya disimpan di
+  `kegiatan_kompetensi.peran` (UTAMA/PENDUKUNG). Untuk data lama, tag pertama per jenis (urut abjad)
+  dijadikan utama oleh migration.
 - **Tampilan "diverifikasi oleh"** dihapus karena kolomnya tidak ada di ERD.
-- **Seeder master data** menolak berjalan kalau sudah ada pengajuan. Pakai `migrate:fresh --seed`.
+- **Seeder master data dasar** menolak berjalan kalau sudah ada pengajuan. `MasterDataV13Seeder` aman
+  dijalankan kapan saja (hanya tabel master).
 - **Nilai MK di pengajuan:** hanya MK peminatan yang dipilih (EISD 4 MK, SAG 5 MK, dst.). MK
   peminatan yang belum diambil dihitung 0. Draft akademik tetap menyimpan ke-20 MK.
 - **Upload:** KHS dan bukti kegiatan boleh PDF/JPG/JPEG/PNG, maksimal 5 MB per file (sebelumnya hanya PDF).
 - **Tes** butuh MySQL menyala dan database `potensi_test`.
-- **Sumber data dashboard** (mahasiswa & tab Ringkasan Prodi):
-  - hero, kompetensi terpenuhi, kesesuaian pilihan, gap kompetensi → pengajuan terverifikasi **terbaru**;
-  - section "Kecocokan job role" → V terbaik tiap job dari **semua** pengajuan terverifikasi, dengan
-    label "Rekomendasi" untuk job yang bukan pilihan di pengajuan asalnya;
-  - radar → skor gabungan (S_k tertinggi dari semua pengajuan terverifikasi), job bisa diganti lewat dropdown.
-- **Riwayat:** hasil kecocokan job yang dipilih tampil di Status Verifikasi dan daftar/detail Approval.
+- **Sumber data dashboard** (mahasiswa & tab Ringkasan Prodi), diubah 15 Des 2026 sesuai catatan review:
+  - semua kartu (hero, kompetensi terpenuhi, kesesuaian pilihan, top 5 kecocokan job role, gap) → pengajuan
+    yang **terakhir diverifikasi** (`tanggal_verifikasi` terbaru). Tidak ada lagi akumulasi antarpengajuan;
+    label "Rekomendasi" = job di top 5 yang bukan pilihan di pengajuan itu;
+  - radar hard skill dan soft skill → default skor pengajuan terakhir; masing-masing punya dropdown
+    pengajuan (`radar_hard_pengajuan`, `radar_soft_pengajuan`) dan dropdown job pembanding.
+- **Riwayat:** hasil setiap pengajuan tetap bisa dilihat. Mahasiswa: Status Verifikasi (job dipilih + job
+  teratas), detail pengajuan menampilkan 15 job role (top 5 + "Lihat semua"). Prodi: tab "Riwayat pengajuan"
+  di detail data mahasiswa, tautan ke detail Approval.
+- **Data akademik (15 Des 2026):** IPK tidak diketik, dihitung Σ(indeks × SKS) ÷ Σ SKS dari MK yang diisi
+  (A = 4 … E = 0); null kalau belum ada MK. Jumlah SKS minimal = total SKS MK yang diisi. KHS wajib hanya
+  kalau ada MK yang diisi nilainya, sehingga mahasiswa baru bisa mendaftar dan mengajukan tanpa KHS.
+- **Non-akademik tidak wajib:** form mulai tanpa kegiatan; submit tanpa kegiatan diterima.
+- **Setelah submit pengajuan:** tetap di halaman Profil Karier dengan popup ("Tutup" / "Lihat status").
+- **Kolom wajib** ditandai `*` (komponen `<x-wajib />`).
 - **Verifikasi Prodi:** setelah verifikasi tetap di halaman detail (popup "Tutup"), hasil kecocokan langsung tampil.

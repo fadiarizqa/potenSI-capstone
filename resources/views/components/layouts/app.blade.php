@@ -5,13 +5,15 @@
     $menu = $user->isAdminProdi()
         ? [
             ['label' => 'Dashboard', 'route' => 'prodi.dashboard', 'icon' => 'element-3'],
-            ['label' => 'Approval', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher'],
-            ['label' => 'Data mahasiswa', 'route' => 'prodi.data-mahasiswa.index', 'aktif' => 'prodi.data-mahasiswa.*', 'icon' => 'chart'],
+            ['label' => 'Approval Akademik', 'route' => 'prodi.verifikasi-akademik.index', 'aktif' => 'prodi.verifikasi-akademik.*', 'icon' => 'akademik', 'pendek' => 'Akademik'],
+            ['label' => 'Approval Kecocokan', 'route' => 'prodi.approval.index', 'aktif' => 'prodi.approval.*', 'icon' => 'teacher', 'pendek' => 'Kecocokan'],
+            ['label' => 'Data mahasiswa', 'route' => 'prodi.data-mahasiswa.index', 'aktif' => 'prodi.data-mahasiswa.*', 'icon' => 'chart', 'pendek' => 'Mahasiswa'],
         ]
         : [
             ['label' => 'Dashboard', 'route' => 'mahasiswa.dashboard', 'icon' => 'element-3'],
             ['label' => 'Profil Karier', 'route' => 'mahasiswa.profil-karier.profil', 'aktif' => 'mahasiswa.profil-karier.*', 'icon' => 'teacher'],
-            ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart'],
+            ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart', 'pendek' => 'Status'],
+            ['label' => 'Profil Saya', 'route' => 'mahasiswa.profil', 'aktif' => ['mahasiswa.profil', 'mahasiswa.profil.*'], 'icon' => 'user', 'pendek' => 'Profil'],
         ];
 @endphp
 <!DOCTYPE html>
@@ -27,7 +29,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface font-sans text-gray-900 antialiased">
-    <div class="flex min-h-screen gap-6 p-4 lg:p-6">
+    <div class="flex min-h-screen gap-6 p-4 pb-28 lg:p-6">
         <aside class="sticky top-6 hidden h-[calc(100vh-3rem)] w-[248px] shrink-0 flex-col justify-between overflow-y-auto rounded-3xl bg-white px-[13px] py-[14px] shadow-card lg:flex">
             <div class="flex flex-col gap-[76px]">
                 <div class="flex items-center gap-3 p-3">
@@ -64,17 +66,28 @@
         </aside>
 
         <div class="min-w-0 flex-1 space-y-6">
-            <header class="flex h-16 items-center justify-between rounded-3xl bg-white p-3">
-                <h1 class="px-2 text-xl leading-[1.3] font-medium text-[#18181b]">{{ $title }}</h1>
-                <div class="flex items-center gap-2.5">
-                    <div class="text-right">
+            <header class="flex min-h-16 items-center justify-between gap-3 rounded-3xl bg-white p-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-[8px] bg-brand lg:hidden"><x-icon name="logogram" size="16" /></span>
+                    <h1 class="truncate px-1 text-base leading-[1.3] font-medium text-[#18181b] sm:px-2 sm:text-xl">{{ $title }}</h1>
+                </div>
+                <div class="flex shrink-0 items-center gap-2.5">
+                    <div class="hidden text-right sm:block">
                         <p class="text-sm font-medium text-ink">{{ $user->name }}</p>
                         <p class="mt-0.5 text-xs text-muted">{{ $user->identifier() }}</p>
                     </div>
-                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-semibold text-white">{{ $user->initials() }}</span>
+                    @if ($user->mahasiswa)
+                        <a href="{{ route('mahasiswa.profil') }}" title="Profil Saya" class="rounded-full transition hover:ring-2 hover:ring-brand/30">
+                            <x-avatar :url="$user->mahasiswa->fotoUrl()" :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                        </a>
+                    @else
+                        <x-avatar :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                    @endif
                     <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                         @csrf
-                        <button type="submit" class="pl-2 text-sm text-muted underline">Logout</button>
+                        <button type="submit" aria-label="Logout" title="Logout" class="grid size-10 place-items-center rounded-full text-subtle transition hover:bg-gray-50">
+                            <x-icon name="logout" />
+                        </button>
                     </form>
                 </div>
             </header>
@@ -83,7 +96,7 @@
                 <div role="status" class="rounded-2xl border border-green-200 bg-green-50 px-5 py-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
 
-            <main>{{ $slot }}</main>
+            <main class="halaman-masuk">{{ $slot }}</main>
 
             @if (session('popup'))
                 <x-popup-sukses :judul="session('popup')['judul']" :pesan="session('popup')['pesan'] ?? null"
@@ -92,5 +105,25 @@
             @endif
         </div>
     </div>
+
+    {{-- Navigasi bawah untuk layar kecil: sidebar hanya tampil mulai lebar lg. --}}
+    <nav aria-label="Menu utama" class="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white/95 p-1.5 shadow-[0_8px_30px_-6px_rgba(15,18,26,0.18)] ring-1 ring-line backdrop-blur-sm lg:hidden">
+        <ul class="flex items-stretch justify-around gap-1">
+            @foreach ($menu as $item)
+                @php($active = request()->routeIs($item['aktif'] ?? $item['route']))
+                <li class="min-w-0 flex-1">
+                    <a href="{{ route($item['route']) }}" @if ($active) aria-current="page" @endif
+                        @class([
+                            'flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-tight font-medium transition',
+                            'bg-brand text-white' => $active,
+                            'text-muted hover:bg-gray-50' => ! $active,
+                        ])>
+                        <x-icon :name="$item['icon'].($active ? '-active' : '')" />
+                        <span class="max-w-full truncate">{{ $item['pendek'] ?? $item['label'] }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </nav>
 </body>
 </html>

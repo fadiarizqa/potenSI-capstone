@@ -1,9 +1,9 @@
-<x-layouts.app title="Approval">
+<x-layouts.app title="Approval Kecocokan">
     @php($menunggu = $pengajuan->masihMenunggu())
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke daftar approval</a>
+            <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Approval Kecocokan</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
                 <x-status-badge :status="$pengajuan->status" />
@@ -30,7 +30,7 @@
 
         @include('pengajuan._hasil-kecocokan', ['linkProfil' => route('prodi.data-mahasiswa.show', $mahasiswa)])
 
-        @include('pengajuan._detail', ['dokumenRoute' => 'prodi.dokumen'])
+        @include('pengajuan._detail', ['dokumenRoute' => 'prodi.dokumen', 'formPersetujuan' => $menunggu ? 'form-verifikasi' : null])
 
         @if ($menunggu)
             <div class="flex justify-end">
@@ -41,9 +41,10 @@
             </div>
 
             <dialog id="modal-verifikasi" data-modal aria-labelledby="modal-verifikasi-judul"
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
-                <form method="POST" action="{{ route('prodi.approval.verifikasi', $pengajuan) }}" class="flex gap-6">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
+                <form id="form-verifikasi" method="POST" action="{{ route('prodi.approval.verifikasi', $pengajuan) }}" class="flex gap-6">
                     @csrf
+                    <input type="hidden" name="persetujuan_dikirim" value="1">
                     <span class="grid size-12 shrink-0 place-items-center rounded-full border-8 border-[#edfaef] bg-[#c7f1cd]">
                         <x-icon name="check-circle" size="24" />
                     </span>
@@ -51,6 +52,9 @@
                         <div class="space-y-2">
                             <h3 id="modal-verifikasi-judul" class="text-xl leading-[1.4] font-semibold text-[#1f1f1f]">Konfirmasi Verifikasi</h3>
                             <p class="text-sm leading-[1.2] text-muted">Apakah Anda ingin menyetujui pengajuan profil mahasiswa ini?</p>
+                            @if ($pengajuan->kegiatan->isNotEmpty())
+                                <p class="text-xs leading-[1.4] text-muted">Kegiatan dan skill yang tidak dicentang di bagian Data non-akademik tidak dihitung. Magang tanpa hard skill yang disetujui dinilai “tidak relevan” (skor 2).</p>
+                            @endif
                         </div>
                         <div class="flex justify-end gap-4">
                             <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
@@ -61,7 +65,7 @@
             </dialog>
 
             <dialog id="modal-tolak" data-modal aria-labelledby="modal-tolak-judul" @if ($errors->tolak->any()) data-buka-otomatis @endif
-                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/45 backdrop:backdrop-blur-md">
+                class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <form method="POST" action="{{ route('prodi.approval.tolak', $pengajuan) }}" class="flex gap-6" novalidate>
                     @csrf
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fdecec] text-[30px] leading-none font-semibold text-[#c62828]" aria-hidden="true">!</span>

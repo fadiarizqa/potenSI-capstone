@@ -20,7 +20,7 @@ class DataMahasiswaController extends Controller
 {
     private const PER_HALAMAN = 10;
 
-    private const TAB = ['ringkasan', 'akademik', 'non-akademik'];
+    private const TAB = ['ringkasan', 'akademik', 'non-akademik', 'riwayat'];
 
     public function index(Request $request): View
     {
@@ -41,7 +41,7 @@ class DataMahasiswaController extends Controller
     public function show(Request $request, Mahasiswa $mahasiswa): View
     {
         $tab = in_array($request->query('tab'), self::TAB, true) ? $request->query('tab') : 'ringkasan';
-        $dashboard = DashboardMahasiswa::untuk($mahasiswa, DashboardMahasiswa::radarDariRequest($request));
+        $dashboard = DashboardMahasiswa::untuk($mahasiswa, DashboardMahasiswa::radarDariRequest($request), DashboardMahasiswa::radarPengajuanDariRequest($request));
         $terakhir = $dashboard['pengajuanTerakhir'];
         $acuan = $dashboard['profil'] ?? $terakhir;
         $acuan?->load(['kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen', 'nilaiMataKuliah', 'dokumen']);

@@ -10,7 +10,7 @@
     </div>
     <h1 class="mt-2 text-4xl font-medium tracking-tight">Unggah nilai akademik</h1>
     <p class="mt-4 text-sm text-muted">
-        Isi nilai mata kuliah wajib yang sudah kamu ambil. Mata kuliah yang belum diambil sesuai angkatanmu
+        Pilih indeks mata kuliah wajib yang sudah kamu ambil, sesuai KHS. Mata kuliah yang belum diambil sesuai angkatanmu
         (saat ini semester {{ $semester }}) otomatis dinonaktifkan.
     </p>
 

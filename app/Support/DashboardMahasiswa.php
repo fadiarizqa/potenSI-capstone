@@ -9,6 +9,7 @@ use App\Models\Kompetensi;
 use App\Models\Mahasiswa;
 use App\Models\PengajuanProfil;
 use App\Models\ProfilTalenta;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardMahasiswa
@@ -19,83 +20,103 @@ class DashboardMahasiswa
 
     private const BARIS_PERINGKAT = 5;
 
-    private const BARIS_GAP = 5;
-
     public const PARAM_RADAR = ['hard' => 'radar_hard', 'soft' => 'radar_soft'];
 
-    public static function untuk(Mahasiswa $mahasiswa, array $radarJob = []): array
+    public const PARAM_RADAR_PENGAJUAN = ['hard' => 'radar_hard_pengajuan', 'soft' => 'radar_soft_pengajuan'];
+
+    /**
+     * Semua angka di dashboard mengacu ke pengajuan yang terakhir diverifikasi (bukan akumulasi).
+     * Radar hard/soft skill bisa dialihkan ke pengajuan terverifikasi lain lewat dropdown.
+     */
+    public static function untuk(Mahasiswa $mahasiswa, array $radarJob = [], array $radarPengajuan = []): array
     {
-        $profil = $mahasiswa->pengajuan()
-            ->where('status', StatusPengajuan::Terverifikasi)
-            ->with(['peminatan', 'jobProfile', 'kegiatan', 'profilTalenta.parameter'])
-            ->first();
+        $terverifikasi = self::pengajuanTerverifikasi($mahasiswa);
+        $profil = $terverifikasi->first();
 
         $talenta = $profil?->profilTalenta;
-        $skor = $talenta ? $talenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s)->all() : [];
+        $skor = self::skorProfil($talenta);
         $semuaFrekuensi = ProfilTalenta::frekuensiJobRole();
         $frekuensi = $talenta ? ($semuaFrekuensi[$profil->id_job_profile] ?? []) : [];
 
-        $jobRadar = [];
-        foreach (['hard', 'soft'] as $jenis) {
+        $radar = [];
+        foreach (['hard' => Perhitungan::HARD_SKILL, 'soft' => Perhitungan::SOFT_SKILL] as $jenis => $kolom) {
+            $sumber = $terverifikasi->firstWhere('nomor_pengajuan', $radarPengajuan[$jenis] ?? null) ?? $profil;
             $pilihan = $radarJob[$jenis] ?? null;
-            $jobRadar[$jenis] = $pilihan && isset($semuaFrekuensi[$pilihan]) ? $pilihan : $profil?->id_job_profile;
-        }
-        $frekuensiRadar = fn (string $jenis, string $kolom) => $talenta ? ($semuaFrekuensi[$jobRadar[$jenis]][$kolom] ?? []) : [];
+            $idJob = $pilihan && isset($semuaFrekuensi[$pilihan]) ? $pilihan : $sumber?->id_job_profile;
+            $skorSumber = $sumber === $profil ? $skor : self::skorProfil($sumber?->profilTalenta);
 
-        $skorRadar = $talenta ? self::skorGabungan($mahasiswa) : [];
+            $radar[$jenis] = self::radar($sumber?->profilTalenta, $skorSumber, $sumber ? ($semuaFrekuensi[$idJob][$kolom] ?? []) : [])
+                + ['idJob' => $idJob, 'nomor' => $sumber?->nomor_pengajuan, 'terakhir' => $sumber === $profil];
+        }
 
         return [
             'profil' => $profil,
             'pengajuanTerakhir' => $mahasiswa->pengajuan()->with(['peminatan', 'jobProfile'])->first(),
             'statusAjuan' => self::statusAjuan($mahasiswa),
-            'hardSkill' => self::radar($talenta, $skorRadar, $frekuensiRadar('hard', Perhitungan::HARD_SKILL)) + ['idJob' => $jobRadar['hard']],
-            'softSkill' => self::radar($talenta, $skorRadar, $frekuensiRadar('soft', Perhitungan::SOFT_SKILL)) + ['idJob' => $jobRadar['soft']],
-            'jumlahPengajuanTerverifikasi' => $mahasiswa->pengajuan()->where('status', StatusPengajuan::Terverifikasi)->count(),
+            'hardSkill' => $radar['hard'],
+            'softSkill' => $radar['soft'],
+            'jumlahPengajuanTerverifikasi' => $terverifikasi->count(),
             'pilihanJobRadar' => self::pilihanJob(),
+            'pilihanPengajuanRadar' => $terverifikasi->mapWithKeys(fn (PengajuanProfil $p) => [
+                $p->nomor_pengajuan => "Pengajuan #{$p->nomor_pengajuan} · {$p->kode_peminatan}".($p === $profil ? ' (terakhir)' : ''),
+            ])->all(),
             'kecocokan' => $talenta ? self::kecocokan($profil, $talenta, $skor, $frekuensi) : null,
-            'peringkatTerbaik' => $talenta ? self::peringkatTerbaik($mahasiswa) : [],
+            'peringkatTerbaik' => $talenta ? self::peringkatTerakhir($profil, $talenta) : [],
+            'riwayatPengajuan' => self::riwayat($mahasiswa),
         ];
     }
 
-    private static function peringkatTerbaik(Mahasiswa $mahasiswa): array
+    /** Pengajuan terverifikasi, yang paling akhir diverifikasi lebih dulu. */
+    private static function pengajuanTerverifikasi(Mahasiswa $mahasiswa)
     {
-        $baris = DB::table('hasil_kecocokan')
-            ->join('profil_talenta', 'profil_talenta.id_profil', '=', 'hasil_kecocokan.id_profil')
-            ->join('pengajuan_profil', 'pengajuan_profil.id_pengajuan', '=', 'profil_talenta.id_pengajuan')
-            ->join('job_profile', 'job_profile.id_job_profile', '=', 'hasil_kecocokan.id_job_profile')
-            ->where('pengajuan_profil.id_user', $mahasiswa->id_user)
-            ->where('pengajuan_profil.status', StatusPengajuan::Terverifikasi->value)
-            ->orderByDesc('hasil_kecocokan.nilai_preferensi')
-            ->orderBy('hasil_kecocokan.id_job_profile')
-            ->orderByDesc('pengajuan_profil.nomor_pengajuan')
-            ->get(['hasil_kecocokan.id_job_profile', 'hasil_kecocokan.nilai_preferensi', 'job_profile.nama_job_profile',
-                'pengajuan_profil.nomor_pengajuan', 'pengajuan_profil.id_job_profile as id_job_dipilih']);
+        return $mahasiswa->pengajuan()
+            ->where('status', StatusPengajuan::Terverifikasi)
+            ->with(['peminatan', 'jobProfile', 'kegiatan', 'profilTalenta.parameter'])
+            ->reorder()
+            ->orderByDesc('tanggal_verifikasi')
+            ->orderByDesc('nomor_pengajuan')
+            ->get();
+    }
 
-        return $baris->unique('id_job_profile')->take(self::BARIS_PERINGKAT)->map(fn ($b) => [
-            'nama' => $b->nama_job_profile,
-            'persen' => self::persen((float) $b->nilai_preferensi),
-            'nomor' => (int) $b->nomor_pengajuan,
-            'dipilih' => (int) $b->id_job_profile === (int) $b->id_job_dipilih,
+    private static function skorProfil(?ProfilTalenta $talenta): array
+    {
+        return $talenta ? $talenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s)->all() : [];
+    }
+
+    private static function peringkatTerakhir(PengajuanProfil $profil, ProfilTalenta $talenta): array
+    {
+        return $talenta->getJobMatches()->take(self::BARIS_PERINGKAT)->map(fn (HasilKecocokan $h) => [
+            'nama' => $h->jobProfile->nama_job_profile,
+            'persen' => self::persen($h->nilai_preferensi),
+            'nomor' => (int) $profil->nomor_pengajuan,
+            'dipilih' => (int) $h->id_job_profile === (int) $profil->id_job_profile,
         ])->values()->all();
     }
 
-    private static function skorGabungan(Mahasiswa $mahasiswa): array
+    /** Hasil kecocokan setiap pengajuan: job dipilih dan job teratas. */
+    private static function riwayat(Mahasiswa $mahasiswa): array
     {
-        return DB::table('skor_kompetensi')
-            ->join('profil_talenta', 'profil_talenta.id_profil', '=', 'skor_kompetensi.id_profil')
-            ->join('pengajuan_profil', 'pengajuan_profil.id_pengajuan', '=', 'profil_talenta.id_pengajuan')
-            ->where('pengajuan_profil.id_user', $mahasiswa->id_user)
-            ->where('pengajuan_profil.status', StatusPengajuan::Terverifikasi->value)
-            ->groupBy('skor_kompetensi.kode_kompetensi')
-            ->selectRaw('skor_kompetensi.kode_kompetensi, max(skor_kompetensi.skor) as skor')
-            ->pluck('skor', 'kode_kompetensi')
-            ->map(fn ($s) => (float) $s)
-            ->all();
+        return $mahasiswa->pengajuan()->with(['jobProfile', 'profilTalenta.hasilKecocokan.jobProfile'])->get()
+            ->map(function (PengajuanProfil $p) {
+                $teratas = $p->profilTalenta?->hasilKecocokan->first();
+                $dipilih = $p->kecocokanDipilih();
+
+                return [
+                    'pengajuan' => $p,
+                    'dipilih' => $dipilih ? ['persen' => self::persen($dipilih->nilai_preferensi), 'peringkat' => $dipilih->peringkat] : null,
+                    'teratas' => $teratas ? ['nama' => $teratas->jobProfile->nama_job_profile, 'persen' => self::persen($teratas->nilai_preferensi)] : null,
+                ];
+            })->all();
     }
 
-    public static function radarDariRequest(\Illuminate\Http\Request $request): array
+    public static function radarDariRequest(Request $request): array
     {
         return array_map(fn (string $param) => $request->integer($param) ?: null, self::PARAM_RADAR);
+    }
+
+    public static function radarPengajuanDariRequest(Request $request): array
+    {
+        return array_map(fn (string $param) => $request->integer($param) ?: null, self::PARAM_RADAR_PENGAJUAN);
     }
 
     private static function pilihanJob(): array
@@ -140,24 +161,31 @@ class DashboardMahasiswa
     {
         $hasil = $talenta->getJobMatches();
         $tujuan = $hasil->firstWhere('id_job_profile', $profil->id_job_profile);
-        $ambang = $talenta->parameter->ambang_kelayakan;
 
-        $nama = Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
-        $gap = array_slice(Perhitungan::gap($skor, $frekuensi), 0, self::BARIS_GAP);
+        $kompetensi = Kompetensi::all()->keyBy('kode_kompetensi');
+        $status = $talenta->skorKompetensi()->pluck('status', 'kode_kompetensi');
+        $kodeJob = array_merge(array_keys($frekuensi[Perhitungan::HARD_SKILL] ?? []), array_keys($frekuensi[Perhitungan::SOFT_SKILL] ?? []));
+        $jumlahStatus = array_merge([Perhitungan::KUAT => 0, Perhitungan::TERPENUHI => 0, Perhitungan::BELUM => 0],
+            array_count_values(array_map(fn ($kode) => $status[$kode] ?? Perhitungan::BELUM, $kodeJob)));
+
+        // Gap prioritas tersimpan saat perhitungan: hanya kompetensi BELUM, maks 3 hard + 3 soft.
+        $gap = $tujuan ? $tujuan->gapPrioritas()->get()
+            ->sortBy(fn ($g) => [$kompetensi[$g->kode_kompetensi]->jenis->value, $g->urutan])->values() : collect();
 
         return [
             'persen' => self::persen($tujuan?->nilai_preferensi ?? 0),
-            'layak' => $tujuan && $tujuan->nilai_preferensi >= $ambang,
-            'kompetensi' => ['terpenuhi' => $tujuan->kompetensi_terpenuhi ?? 0, 'total' => $tujuan->total_kompetensi ?? 0],
+            'layak' => (bool) $tujuan?->layak,
+            'kompetensi' => ['terpenuhi' => $tujuan->kompetensi_terpenuhi ?? 0, 'total' => $tujuan->total_kompetensi ?? 0, 'status' => $jumlahStatus],
             'peringkat' => $hasil->take(self::BARIS_PERINGKAT)
                 ->mapWithKeys(fn (HasilKecocokan $h) => [$h->jobProfile->nama_job_profile => self::persen($h->nilai_preferensi)])->all(),
             'peringkatDituju' => $tujuan?->peringkat,
             'teratas' => $hasil->first()?->jobProfile->nama_job_profile,
-            'gap' => array_map(fn (array $g) => [
-                'skill' => $nama[$g['kode_kompetensi']] ?? $g['kode_kompetensi'],
-                'kamu' => (int) round($g['skor'] * self::SKALA),
-                'target' => self::SKALA,
-            ], $gap),
+            'gap' => $gap->map(fn ($g) => [
+                'skill' => $kompetensi[$g->kode_kompetensi]->nama_kompetensi ?? $g->kode_kompetensi,
+                'jenis' => $kompetensi[$g->kode_kompetensi]->jenis->label(),
+                'persen' => self::persen($skor[$g->kode_kompetensi] ?? 0),
+                'gap' => $g->gap,
+            ])->all(),
             'skorPeminatan' => array_map(fn ($v) => self::persen($v), $talenta->calculateMajorFitScores()),
         ];
     }

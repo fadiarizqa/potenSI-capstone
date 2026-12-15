@@ -9,7 +9,7 @@
         <span class="shrink-0 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">Langkah 1/2</span>
     </div>
     <h1 class="mt-2 text-4xl font-medium tracking-tight">Daftar akun PotenSI</h1>
-    <p class="mt-4 text-sm text-muted">Lengkapi identitas dan buat password untuk akun mahasiswamu.</p>
+    <p class="mt-4 text-sm text-muted">Lengkapi identitas dan buat password untuk akun mahasiswamu. Kolom bertanda <x-wajib /> wajib diisi.</p>
 
     @php
         $text = [
@@ -26,7 +26,7 @@
         <div class="grid gap-5 sm:grid-cols-2">
             @foreach ($text as [$field, $label, $placeholder, $type, $autocomplete, $hint])
                 <div>
-                    <label for="{{ $field }}" class="field-label">{{ $label }}</label>
+                    <label for="{{ $field }}" class="field-label">{{ $label }} <x-wajib /></label>
                     <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ old($field, $akun[$field] ?? '') }}" required
                         placeholder="{{ $placeholder }}" autocomplete="{{ $autocomplete }}" class="field-input"
                         @if ($field === 'nim') inputmode="numeric" @endif
@@ -40,7 +40,7 @@
             @endforeach
 
             <div>
-                <label for="angkatan" class="field-label">Angkatan</label>
+                <label for="angkatan" class="field-label">Angkatan <x-wajib /></label>
                 <select id="angkatan" name="angkatan" required class="field-input" @error('angkatan') aria-invalid="true" @enderror>
                     <option value="" disabled @selected(! old('angkatan', $akun['angkatan'] ?? null))>Pilih angkatan</option>
                     @foreach ($angkatanOptions as $year)
@@ -51,7 +51,7 @@
             </div>
 
             <div>
-                <label for="kelas" class="field-label">Kelas</label>
+                <label for="kelas" class="field-label">Kelas <x-wajib /></label>
                 @php
                     $angkatanTerpilih = old('angkatan', $akun['angkatan'] ?? null);
                     $kelasTerpilih = old('kelas', $akun['kelas'] ?? null);
@@ -72,7 +72,7 @@
             </div>
 
             <div>
-                <label for="password" class="field-label">Password</label>
+                <label for="password" class="field-label">Password <x-wajib /></label>
                 <x-password-input name="password" placeholder="Buat password" autocomplete="new-password" required />
                 @unless ($errors->has('password'))
                     <p class="field-hint">Min. 8 karakter, kombinasi huruf dan angka</p>
@@ -80,7 +80,7 @@
             </div>
 
             <div>
-                <label for="password_confirmation" class="field-label">Konfirmasi password</label>
+                <label for="password_confirmation" class="field-label">Konfirmasi password <x-wajib /></label>
                 <x-password-input name="password_confirmation" placeholder="Ulangi password" autocomplete="new-password" required />
             </div>
         </div>

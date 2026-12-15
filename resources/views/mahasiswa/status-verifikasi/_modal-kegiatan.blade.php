@@ -10,10 +10,12 @@
     ];
     $skill = ['Hard skill' => $k->getHardSkills(), 'Soft skill' => $k->getSoftSkills()];
     $bukti = $k->dokumen;
+    $formPersetujuan ??= null;
+    $sudahDiputuskan = ! $formPersetujuan && $k->status_verifikasi !== \App\Models\KegiatanNonAkademik::MENUNGGU;
 @endphp
 
 <dialog id="modal-kegiatan-{{ $k->id_kegiatan }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id_kegiatan }}-judul"
-    class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[rgba(15,18,20,0.45)]">
+    class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
     <div class="flex items-start gap-3 px-6 pt-6 pb-5">
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
@@ -39,13 +41,29 @@
 
         <section class="space-y-4">
             <h4 class="text-sm font-semibold">Skill yang diklaim</h4>
+            @if ($formPersetujuan)
+                <p class="text-xs text-muted">Hilangkan centang pada skill yang tidak didukung bukti. Hard skill hanya dihitung bila minimal satu hard skill disetujui.</p>
+            @elseif ($sudahDiputuskan)
+                <p class="text-xs text-muted">Skill yang dicoret tidak disetujui Prodi dan tidak dihitung.</p>
+            @endif
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach ($skill as $label => $daftar)
                     <div>
                         <p class="text-xs text-muted">{{ $label }}</p>
                         <div class="mt-2 flex flex-wrap gap-1.5">
                             @forelse ($daftar as $s)
-                                <span class="{{ $chip }}">{{ $s->nama_kompetensi }}</span>
+                                @php($utama = $s->pivot?->peran === \App\Support\Perhitungan::UTAMA)
+                                @if ($formPersetujuan)
+                                    <label class="{{ $chip }} flex cursor-pointer items-center gap-1.5">
+                                        <input type="checkbox" form="{{ $formPersetujuan }}" value="1" checked class="size-3.5 accent-brand"
+                                            name="persetujuan[{{ $k->id_kegiatan }}][tag][{{ $s->kode_kompetensi }}]">
+                                        {{ $s->nama_kompetensi }}@if ($utama) <span class="text-muted">(utama)</span>@endif
+                                    </label>
+                                @else
+                                    <span @class([$chip, 'line-through opacity-60' => $sudahDiputuskan && ! $s->pivot?->disetujui])>
+                                        {{ $s->nama_kompetensi }}@if ($utama) <span class="text-muted">(utama)</span>@endif
+                                    </span>
+                                @endif
                             @empty
                                 <span class="text-xs text-muted">Tidak ada</span>
                             @endforelse

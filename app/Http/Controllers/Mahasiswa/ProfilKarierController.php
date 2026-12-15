@@ -7,9 +7,7 @@ use App\Http\Controllers\Concerns\ValidasiKegiatan;
 use App\Http\Controllers\Controller;
 use App\Models\Mahasiswa;
 use App\Models\Peminatan;
-use App\Models\PengajuanProfil;
 use App\Support\DataAkademik;
-use App\Support\Semester;
 use App\Support\SkorKegiatan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,6 +97,7 @@ class ProfilKarierController extends Controller
         return view('mahasiswa.profil-karier.non-akademik', [
             ...$form,
             'skor' => SkorKegiatan::ringkasanPerKategori($form['kategori'], old('kegiatan', [])),
+            'mahasiswa' => $this->mahasiswa($request),
             'menunggu' => $this->mahasiswa($request)->pengajuanPenghalang(),
         ]);
     }
@@ -143,11 +142,34 @@ class ProfilKarierController extends Controller
 
         $request->session()->forget(self::SESSION_KEY);
 
-        return redirect()->route('mahasiswa.dashboard')->with('popup', [
+        return redirect()->route('mahasiswa.profil-karier.profil')->with('popup', [
             'judul' => 'Pengajuan berhasil dikirim',
             'pesan' => "Pengajuan #{$pengajuan->nomor_pengajuan} sedang menunggu verifikasi Prodi. Kamu akan melihat hasilnya di Status Verifikasi.",
-            'tombol' => 'Kembali ke dashboard',
+            'tombol' => 'Tutup',
+            'tombolKedua' => 'Lihat status',
+            'linkKedua' => route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan),
         ]);
+    }
+
+    /** Catatan persiapan UAT no. 2: tes kecocokan job profile hanya memakai data akademik yang sudah disetujui Prodi. */
+    public static function tolakJikaAkademikBelumDisetujui(Mahasiswa $mahasiswa): void
+    {
+        if ($mahasiswa->akademikTerverifikasi()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'pengajuan' => self::pesanAkademik($mahasiswa),
+        ]);
+    }
+
+    public static function pesanAkademik(Mahasiswa $mahasiswa): ?string
+    {
+        return match (true) {
+            $mahasiswa->akademikTerverifikasi() => null,
+            $mahasiswa->akademikMenunggu() => 'Data akademikmu masih menunggu verifikasi Prodi. Kamu bisa mengajukan profil karier setelah data akademik disetujui.',
+            default => 'Data akademikmu ditolak Prodi. Perbaiki di halaman Profil, lalu tunggu persetujuan Prodi sebelum mengajukan.',
+        };
     }
 
     public static function aturanProfil(Request $request): array
@@ -167,6 +189,8 @@ class ProfilKarierController extends Controller
 
     private function tolakJikaTidakBolehSubmit(Mahasiswa $mahasiswa): void
     {
+        self::tolakJikaAkademikBelumDisetujui($mahasiswa);
+
         if ($mahasiswa->canSubmit()) {
             return;
         }

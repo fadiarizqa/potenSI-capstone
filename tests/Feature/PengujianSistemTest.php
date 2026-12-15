@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\ViewErrorBag;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
@@ -75,7 +76,7 @@ class PengujianSistemTest extends TestCase
     private function pesanError(string $kunci, string $bag = 'default'): string
     {
         $errors = session('errors');
-        if ($errors instanceof \Illuminate\Support\ViewErrorBag) {
+        if ($errors instanceof ViewErrorBag) {
             return (string) $errors->getBag($bag)->first($kunci);
         }
 
@@ -166,16 +167,17 @@ class PengujianSistemTest extends TestCase
         $this->assertDatabaseMissing('mahasiswa', ['email' => 'rina@potensi.test']);
     }
 
-    public function test_reg_03_nilai_tanpa_indeks(): void
+    /** Skenario REG-03 diganti (catatan persiapan UAT no. 1): input nilai angka dihapus, jadi yang diuji indeks tidak valid. */
+    public function test_reg_03_indeks_tidak_valid(): void
     {
         $this->post(route('register.store'), $this->akunBaru())->assertSessionHasNoErrors();
 
         $this->post(route('register.akademik.store'), [
-            'ipk' => '3.00', 'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85],
+            'ipk' => '3.00', 'sks_diambil' => 100, 'indeks' => ['BBK1AAB4' => 'X'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
         ])->assertSessionHasErrors('indeks.BBK1AAB4');
 
-        $this->assertSame('Pilih indeks untuk nilai ini.', $this->pesanError('indeks.BBK1AAB4'));
+        $this->assertSame('Indeks tidak valid.', $this->pesanError('indeks.BBK1AAB4'));
         $this->assertDatabaseMissing('users', ['username' => '1202241111']);
     }
 
@@ -392,11 +394,14 @@ class PengujianSistemTest extends TestCase
 
         $this->actingAs($m->user)->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertOk();
         $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), [
+            // Catatan persiapan UAT no. 3: resubmit hanya mengubah profil & kegiatan; data akademik diambil dari Profil.
             'kode_peminatan' => 'EISD', 'id_job_profile' => 2,
-            'ipk' => '3.80', 'sks_diambil' => 125,
-            'nilai' => ['BBK1JAB3' => 88], 'indeks' => ['BBK1JAB3' => 'A'],
+            'sks_diambil' => 125, 'indeks' => ['BBK1JAB3' => 'E'],
             'kegiatan' => ['e'.$kegiatan->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatan->id_kegiatan, 'bukti' => null])],
         ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
+
+        $this->assertSame(120, $m->refresh()->jumlah_sks);
+        $this->assertSame('A', $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('indeks'));
 
         $p->refresh();
         $this->assertSame(1, $p->nomor_pengajuan);
@@ -438,7 +443,7 @@ class PengujianSistemTest extends TestCase
         $this->actingAs($m->user)->get(route('mahasiswa.dashboard'))->assertOk()
             ->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Software Engineer', ((int) round($se->nilai_preferensi * 100)).'%'])
             ->assertSee('Hard Skill')->assertSee('Soft Skill (WEF)')->assertSee('aria-label="Radar:', false)
-            ->assertSee('Kecocokan job role')->assertSee('Gap kompetensi · Software Engineer')
+            ->assertSee('Kecocokan job role')->assertSee('Gap prioritas · Software Engineer')
             ->assertDontSee('Radar skill muncul setelah pengajuanmu diverifikasi Prodi.');
     }
 

@@ -9,7 +9,6 @@ use App\Models\MataKuliah;
 use App\Models\NilaiRegistrasi;
 use App\Models\PengajuanProfil;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -17,41 +16,80 @@ use Illuminate\Validation\ValidationException;
 
 class DataAkademik
 {
-    public static function validasi(Request $request, int $semester, bool $khsWajib): array
+    /**
+     * $adaKhsLama: KHS yang sudah tersimpan boleh dipakai lagi (resubmit), jadi unggahan baru tidak wajib.
+     * KHS wajib hanya kalau ada mata kuliah yang diisi indeksnya; mahasiswa baru belum punya KHS.
+     * Catatan persiapan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
+     * Catatan persiapan UAT lanjutan no. 2: jumlah SKS tidak diisi manual, tetapi dihitung dari SKS
+     * mata kuliah yang diisi indeksnya (sama seperti IPK). Nilai sks_diambil dari form diabaikan.
+     */
+    public static function validasi(Request $request, int $semester, bool $adaKhsLama = false): array
     {
         $data = $request->validate([
-            'ipk' => ['required', 'numeric', 'between:0,4', 'decimal:0,2'],
-            'sks_diambil' => ['required', 'integer', 'between:0,200'],
-            'nilai' => ['nullable', 'array'],
-            'nilai.*' => ['nullable', 'integer', 'between:0,100'],
             'indeks' => ['nullable', 'array'],
             'indeks.*' => ['nullable', Rule::in(config('potensi.daftar_indeks'))],
-            'khs' => [$khsWajib ? 'required' : 'nullable', ...Dokumen::aturanFile()],
+            'khs' => ['nullable', ...Dokumen::aturanFile()],
         ], [
-            'khs.required' => 'Unggah KHS ('.Dokumen::labelAturan().').',
             'khs.max' => 'Ukuran KHS maksimal '.Dokumen::batasLabel().'.',
             'khs.mimes' => 'KHS harus berupa file '.strtoupper(implode('/', Dokumen::tipeDiizinkan())).'.',
             'khs.uploaded' => 'File KHS gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
-            'nilai.*.between' => 'Nilai harus di antara 0–100.',
-            'nilai.*.integer' => 'Nilai harus berupa angka bulat.',
             'indeks.*.in' => 'Indeks tidak valid.',
         ], [
-            'ipk' => 'IPK',
-            'sks_diambil' => 'jumlah SKS',
             'khs' => 'KHS',
         ]);
 
-        $bisaDiambil = MataKuliah::all()->filter(fn (MataKuliah $mk) => $mk->sudahBisaDiambil($semester))->pluck('kode_mk')->all();
+        $mataKuliah = MataKuliah::all()->keyBy('kode_mk');
+        $bisaDiambil = $mataKuliah->filter(fn (MataKuliah $mk) => $mk->sudahBisaDiambil($semester))->keys()->all();
+        $nilai = self::indeksTerisi($data, $bisaDiambil);
+
+        $errors = [];
+        if ($nilai->isNotEmpty() && ! $request->hasFile('khs') && ! $adaKhsLama) {
+            $errors['khs'] = 'Unggah KHS ('.Dokumen::labelAturan().') sebagai bukti indeks mata kuliah yang kamu isi.';
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
 
         return [
-            'ipk' => (float) $data['ipk'],
-            'sks_diambil' => (int) $data['sks_diambil'],
-            'nilai' => self::pasanganNilaiIndeks($data, $bisaDiambil),
+            'ipk' => self::hitungIpk($nilai, $mataKuliah),
+            'sks_diambil' => self::hitungSks($nilai, $mataKuliah),
+            'nilai' => $nilai,
             'khs' => $request->file('khs'),
         ];
     }
 
-    public static function simpanDraft(Mahasiswa $mahasiswa, float $ipk, int $sks, Collection $nilai, ?array $khs): array
+    /**
+     * IPK = Σ(indeks × SKS) ÷ Σ SKS dari mata kuliah yang diisi (A = 4 … E = 0).
+     * Null kalau belum ada mata kuliah yang diisi, misalnya mahasiswa baru.
+     */
+    public static function hitungIpk(Collection $nilai, Collection $mataKuliah): ?float
+    {
+        $skala = self::skalaIndeks();
+        $mutu = 0.0;
+        $sks = 0;
+
+        foreach ($nilai as $kode => $n) {
+            $bobotSks = (int) ($mataKuliah[$kode]->sks ?? 0);
+            $mutu += ($skala[$n['indeks']] ?? 0.0) * $bobotSks;
+            $sks += $bobotSks;
+        }
+
+        return $sks > 0 ? round($mutu / $sks, 2) : null;
+    }
+
+    /** Jumlah SKS = Σ SKS mata kuliah yang diisi indeksnya. */
+    public static function hitungSks(Collection $nilai, Collection $mataKuliah): int
+    {
+        return (int) $nilai->keys()->sum(fn (string $kode) => (int) ($mataKuliah[$kode]->sks ?? 0));
+    }
+
+    /** Indeks resmi Telkom University (A = 4 … E = 0), diturunkan dari konversi 0–1 di file bobot. */
+    public static function skalaIndeks(): array
+    {
+        return array_map(fn ($v) => (float) $v * 4, config('bobot_potensi.konversi_indeks'));
+    }
+
+    public static function simpanDraft(Mahasiswa $mahasiswa, ?float $ipk, int $sks, Collection $nilai, ?array $khs): array
     {
         $mahasiswa->update(['ipk' => $ipk, 'jumlah_sks' => $sks]);
 
@@ -74,14 +112,19 @@ class DataAkademik
         return $lama ? [$lama] : [];
     }
 
+    /**
+     * Catatan persiapan UAT lanjutan no. 8: semua MK yang sudah diambil disalin, bukan hanya MK
+     * peminatan yang dipilih. Sesuai rumus A_k (PotenSI_Master_Data.md 4.3): setiap MK yang
+     * dipetakan ke kompetensi k dan sudah diambil ikut dihitung, apa pun peminatannya.
+     * Pengajuan lama tetap memakai salinan lamanya.
+     */
     public static function salinKePengajuan(Mahasiswa $mahasiswa, PengajuanProfil $pengajuan, array &$fileBaru): void
     {
-        $mkPeminatan = MataKuliah::where('kode_peminatan', $pengajuan->kode_peminatan)->pluck('kode_mk');
         $semuaNilai = $mahasiswa->nilaiRegistrasi()->get();
-        $nilai = $semuaNilai->whereIn('kode_mk', $mkPeminatan)->values();
+        $nilai = $semuaNilai;
         $khs = $mahasiswa->khsRegistrasi;
 
-        if ($semuaNilai->isEmpty() || ! $khs) {
+        if ($semuaNilai->isEmpty() || (! $khs && $semuaNilai->contains('sudah_diambil', true))) {
             throw ValidationException::withMessages([
                 'pengajuan' => 'Data akademik (nilai mata kuliah dan KHS) belum lengkap. Lengkapi data akademik sebelum mengajukan.',
             ]);
@@ -95,11 +138,15 @@ class DataAkademik
             'sudah_diambil' => $n->sudah_diambil,
         ])->all());
 
+        $pengajuan->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->delete();
+
+        if (! $khs) {
+            return;
+        }
+
         $tujuan = "pengajuan/{$pengajuan->id_pengajuan}/khs-".uniqid().'.'.($khs->tipe_file ?: 'pdf');
         Storage::disk('local')->copy($khs->path_file, $tujuan);
         $fileBaru[] = $tujuan;
-
-        $pengajuan->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->delete();
 
         $pengajuan->dokumen()->create([
             'jenis_dokumen' => JenisDokumen::Khs,
@@ -111,31 +158,17 @@ class DataAkademik
         ]);
     }
 
-    private static function pasanganNilaiIndeks(array $data, array $bisaDiambil): Collection
+    /** Mata kuliah yang diisi indeksnya. Kolom nilai_angka tetap ada di tabel, tapi diisi null. */
+    private static function indeksTerisi(array $data, array $bisaDiambil): Collection
     {
-        $kosong = fn ($value) => $value === null || $value === '';
-        $errors = [];
         $hasil = collect();
 
         foreach ($bisaDiambil as $kode) {
-            $nilai = $data['nilai'][$kode] ?? null;
             $indeks = $data['indeks'][$kode] ?? null;
 
-            if ($kosong($nilai) && $kosong($indeks)) {
-                continue;
+            if ($indeks !== null && $indeks !== '') {
+                $hasil[$kode] = ['nilai_angka' => null, 'indeks' => $indeks];
             }
-
-            if ($kosong($nilai)) {
-                $errors["nilai.{$kode}"] = 'Isi nilai untuk indeks yang dipilih.';
-            } elseif ($kosong($indeks)) {
-                $errors["indeks.{$kode}"] = 'Pilih indeks untuk nilai ini.';
-            } else {
-                $hasil[$kode] = ['nilai_angka' => (int) $nilai, 'indeks' => $indeks];
-            }
-        }
-
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
         }
 
         return $hasil;

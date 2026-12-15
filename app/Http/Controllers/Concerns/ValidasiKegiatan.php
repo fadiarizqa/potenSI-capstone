@@ -11,6 +11,7 @@ use App\Models\Kompetensi;
 use App\Models\PengajuanProfil;
 use App\Models\RubrikSkorKegiatan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -53,7 +54,7 @@ trait ValidasiKegiatan
             'kegiatan.*.skor' => ['required', 'integer'],
             'kegiatan.*.nama' => ['required', 'string', 'max:100'],
             'kegiatan.*.penyelenggara' => ['required', 'string', 'max:100'],
-            'kegiatan.*.tanggal_mulai' => ['required', 'date'],
+            'kegiatan.*.tanggal_mulai' => ['required', 'date', 'before_or_equal:today'],
             'kegiatan.*.tanggal_selesai' => ['nullable', 'date', 'after_or_equal:kegiatan.*.tanggal_mulai'],
             'kegiatan.*.hard_utama' => ['required', 'string', Rule::in($hard)],
             'kegiatan.*.soft_utama' => ['required', 'string', Rule::in($soft)],
@@ -71,6 +72,7 @@ trait ValidasiKegiatan
             'kegiatan.*.bukti.max' => 'Ukuran bukti maksimal '.Dokumen::batasLabel().'.',
             'kegiatan.*.bukti.uploaded' => 'File bukti gagal diunggah ke server (kemungkinan melebihi batas ukuran). Coba file yang lebih kecil.',
             'kegiatan.*.tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'kegiatan.*.tanggal_mulai.before_or_equal' => 'Tanggal mulai tidak boleh setelah hari ini.',
             'kegiatan.*.hard_pendukung.max' => 'Pilih maksimal '.$maks['hard'].' hard skill pendukung.',
             'kegiatan.*.soft_pendukung.max' => 'Pilih maksimal '.$maks['soft'].' soft skill pendukung.',
         ]);
@@ -87,6 +89,8 @@ trait ValidasiKegiatan
                 if (isset($k['kategori'], $k['skor']) && $k['skor'] !== '' && ! in_array("{$k['kategori']}:{$k['skor']}", $rubrik, true)) {
                     $v->errors()->add("kegiatan.$key.skor", 'Tingkat/capaian tidak sesuai dengan kategori kegiatan.');
                 }
+
+                $this->cekDurasiMagang($v, $key, $k);
 
                 foreach (['hard', 'soft'] as $jenis) {
                     $pendukung = (array) ($k["{$jenis}_pendukung"] ?? []);
@@ -106,6 +110,56 @@ trait ValidasiKegiatan
         return $validator->validate()['kegiatan'] ?? [];
     }
 
+    /**
+     * Skor rubrik MAGANG bergantung durasi, jadi pilihan tingkat/capaian harus cocok dengan tanggalnya.
+     * Durasi terpenuhi kalau tanggal selesai >= tanggal mulai + bulan_minimal (bulan kalender).
+     */
+    private function cekDurasiMagang(Validator $v, int|string $key, array $k): void
+    {
+        $aturan = config('potensi.durasi_magang');
+        $skor = (int) ($k['skor'] ?? 0);
+        $berlaku = [(int) $aturan['skor_minimal_terpenuhi'], (int) $aturan['skor_belum_terpenuhi']];
+
+        if (($k['kategori'] ?? null) !== $aturan['kategori'] || ! in_array($skor, $berlaku, true) || empty($k['tanggal_mulai'])) {
+            return;
+        }
+
+        if (empty($k['tanggal_selesai'])) {
+            $v->errors()->add("kegiatan.$key.tanggal_selesai", 'Isi tanggal selesai magang supaya durasinya bisa dicek.');
+
+            return;
+        }
+
+        try {
+            $mulai = Carbon::parse($k['tanggal_mulai'])->startOfDay();
+            $selesai = Carbon::parse($k['tanggal_selesai'])->startOfDay();
+        } catch (\Throwable) {
+            return;
+        }
+
+        if ($selesai->lt($mulai)) {
+            return;
+        }
+
+        $bulan = (int) $aturan['bulan_minimal'];
+        $terpenuhi = $selesai->gte($mulai->copy()->addMonthsNoOverflow($bulan));
+        $durasi = self::labelDurasi($mulai, $selesai);
+
+        if ($skor === (int) $aturan['skor_minimal_terpenuhi'] && ! $terpenuhi) {
+            $v->errors()->add("kegiatan.$key.skor", "Durasi magang {$durasi}, kurang dari {$bulan} bulan. Pilih tingkat \"< {$bulan} bulan\" atau periksa tanggalnya.");
+        } elseif ($skor === (int) $aturan['skor_belum_terpenuhi'] && $terpenuhi) {
+            $v->errors()->add("kegiatan.$key.skor", "Durasi magang {$durasi}, sudah {$bulan} bulan atau lebih. Pilih tingkat \">= {$bulan} bulan\" atau periksa tanggalnya.");
+        }
+    }
+
+    public static function labelDurasi(Carbon $mulai, Carbon $selesai): string
+    {
+        $selisih = $mulai->diff($selesai);
+        $bulan = $selisih->y * 12 + $selisih->m;
+
+        return trim(($bulan ? "{$bulan} bulan " : '').($selisih->d ? "{$selisih->d} hari" : '')) ?: '0 hari';
+    }
+
     protected function simpanKegiatan(PengajuanProfil $pengajuan, array $k, array &$fileBaru, array &$fileLama): KegiatanNonAkademik
     {
         $kolom = [
@@ -115,6 +169,9 @@ trait ValidasiKegiatan
             'penyelenggara' => $k['penyelenggara'],
             'tanggal_mulai' => $k['tanggal_mulai'],
             'tanggal_selesai' => $k['tanggal_selesai'] ?? null,
+            // Diisi atau diubah mahasiswa = menunggu keputusan Prodi lagi.
+            'status_verifikasi' => KegiatanNonAkademik::MENUNGGU,
+            'relevan' => null,
         ];
 
         if (! empty($k['id'])) {

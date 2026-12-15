@@ -1,4 +1,4 @@
-<x-layouts.app title="Approval">
+<x-layouts.app title="Approval Kecocokan">
     @php
         $tab = [
             ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
@@ -16,8 +16,8 @@
 
     <div class="space-y-6">
         <div>
-            <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Approval pengajuan</h2>
-            <p class="mt-1 text-sm text-muted">Tinjau pengajuan profil talenta mahasiswa, lalu verifikasi atau tolak dengan catatan.</p>
+            <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Approval kecocokan job profile</h2>
+            <p class="mt-1 text-sm text-muted">Tinjau pengajuan profil karier (kegiatan dan skill) untuk tes kecocokan job profile, lalu verifikasi atau tolak dengan catatan. Data akademik diverifikasi terpisah di <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="text-brand hover:underline">Approval Akademik</a>.</p>
         </div>
 
         <section class="card space-y-4">
@@ -103,7 +103,7 @@
 
             <ul class="space-y-3">
                 @forelse ($pengajuan as $p)
-                    <li class="rounded-2xl border border-[#eee] p-4">
+                    <li class="kartu-interaktif rounded-2xl border border-[#eee] p-4">
                         <div class="flex items-start gap-3">
                             <span class="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-xs font-medium text-muted">{{ $p->mahasiswa->initials() }}</span>
                             <div class="min-w-0 flex-1">
@@ -118,7 +118,7 @@
                                     <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
                                         <div>
                                             <dt class="text-xs text-muted">Peminatan</dt>
-                                            <dd class="mt-1"><span class="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{{ $p->kode_peminatan }}</span></dd>
+                                            <dd class="mt-1"><span class="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink"><span class="size-2 rounded-full" style="background: {{ config('potensi.warna_peminatan.'.$p->kode_peminatan, '#9a9ca3') }}"></span>{{ $p->kode_peminatan }}</span></dd>
                                         </div>
                                         <div>
                                             <dt class="text-xs text-muted">Pengajuan</dt>

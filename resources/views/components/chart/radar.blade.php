@@ -1,4 +1,4 @@
-@props(['labels', 'profil', 'target' => null, 'max' => 5])
+@props(['labels', 'profil', 'target' => null, 'max' => 5, 'labelProfil' => 'Skor kamu', 'labelTarget' => 'Kebutuhan (bobot relatif)'])
 
 @php
     $w = 408;
@@ -35,6 +35,19 @@
     @endif
     <polygon points="{{ $poligon($profil) }}" fill="#1b2a4e" fill-opacity="0.18" stroke="#1b2a4e" stroke-width="1.94" stroke-linejoin="round" />
 
+    {{-- Titik tiap sumbu: sorot atau ketuk untuk melihat skor dan kebutuhan job profile. --}}
+    @foreach ($labels as $i => $label)
+        @php
+            [$px, $py] = $titik($i, $profil[$i] / $max);
+            $tip = $label."\n".$labelProfil.': '.round($profil[$i] / $max * 100).'%'
+                .($target ? "\n".$labelTarget.': '.round($target[$i] / $max * 100).'%' : '');
+        @endphp
+        <g class="titik-radar" tabindex="0" data-tip="{{ $tip }}" aria-label="{{ str_replace("\n", ', ', $tip) }}">
+            <circle cx="{{ $px }}" cy="{{ $py }}" r="14" fill="transparent" />
+            <circle cx="{{ $px }}" cy="{{ $py }}" r="3.5" fill="#1b2a4e" stroke="#fff" stroke-width="1.5" class="titik-radar-isi" />
+        </g>
+    @endforeach
+
     @foreach ($labels as $i => $label)
         @php
             [$vx, $vy] = $titik($i, 1);
@@ -50,10 +63,13 @@
             }
             $yAwal = (! $samping && $vy < $cy) ? $y - 13 * (count($baris) - 1) : ($samping ? $y - 6.5 * (count($baris) - 1) : $y);
         @endphp
-        <text x="{{ $x }}" y="{{ $yAwal }}" text-anchor="{{ $anchor }}" class="fill-muted text-[12px] font-medium">
-            <title>{{ $label }}</title>
-            @foreach ($baris as $i => $b)
-                <tspan x="{{ $x }}" dy="{{ $i === 0 ? 0 : 13 }}">{{ $b }}</tspan>
+        @php
+            $tipLabel = $label."\n".$labelProfil.': '.round($profil[$i] / $max * 100).'%'
+                .($target ? "\n".$labelTarget.': '.round($target[$i] / $max * 100).'%' : '');
+        @endphp
+        <text x="{{ $x }}" y="{{ $yAwal }}" text-anchor="{{ $anchor }}" class="fill-muted text-[12px] font-medium hover:fill-ink" data-tip="{{ $tipLabel }}">
+            @foreach ($baris as $j => $b)
+                <tspan x="{{ $x }}" dy="{{ $j === 0 ? 0 : 13 }}">{{ $b }}</tspan>
             @endforeach
         </text>
     @endforeach

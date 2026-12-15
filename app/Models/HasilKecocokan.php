@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Perhitungan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HasilKecocokan extends Model
 {
@@ -25,6 +26,7 @@ class HasilKecocokan extends Model
             'peringkat' => 'integer',
             'kompetensi_terpenuhi' => 'integer',
             'total_kompetensi' => 'integer',
+            'layak' => 'boolean',
         ];
     }
 
@@ -53,14 +55,24 @@ class HasilKecocokan extends Model
         return $beta * $this->nilai_hard + (1 - $beta) * $this->nilai_soft;
     }
 
-    public function isEligible(): bool
+    /** Gap prioritas tersimpan (maks 3 hard + 3 soft), urut jenis lalu urutan. */
+    public function gapPrioritas(): HasMany
     {
-        return $this->nilai_preferensi >= $this->profil->parameter->ambang_kelayakan;
+        return $this->hasMany(GapPrioritas::class, 'id_profil', 'id_profil')
+            ->where('gap_prioritas.id_job_profile', $this->id_job_profile)->orderBy('urutan');
     }
 
+    public function isEligible(): bool
+    {
+        return (bool) $this->layak;
+    }
+
+    /** Semua kompetensi job ini yang belum terpenuhi, urut gap terbesar per jenis. */
     public function getCompetencyGaps(): array
     {
-        return Perhitungan::gap($this->skorProfil(), ProfilTalenta::frekuensiJobRole()[$this->id_job_profile] ?? []);
+        return Perhitungan::gap(
+            $this->skorProfil(), ProfilTalenta::frekuensiJobRole()[$this->id_job_profile] ?? [], $this->profil->parameter->ambang_terpenuhi,
+        );
     }
 
     private function hitungJenis(string $jenis): float

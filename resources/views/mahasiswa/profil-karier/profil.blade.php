@@ -4,14 +4,14 @@
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Input data profil dan peminatan</h2>
-            <p class="mt-1 text-sm text-muted">Data akan diverifikasi Prodi sebelum dihitung ke profil talenta.</p>
+            <p class="mt-1 text-sm text-muted">Data akan diverifikasi Prodi sebelum dihitung ke profil talenta. Kolom bertanda <x-wajib /> wajib diisi.</p>
         </div>
 
         @include('mahasiswa.profil-karier._menunggu')
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.profil.store') }}" class="card" novalidate>
             @csrf
-            <fieldset class="space-y-5" @disabled($menunggu)>
+            <fieldset class="space-y-5" @disabled($menunggu || ! $mahasiswa->akademikTerverifikasi())>
 
             <div>
                 <label for="nim" class="field-label">NIM</label>
@@ -31,7 +31,7 @@
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
-                    <label for="kode_peminatan" class="field-label">Pilihan Peminatan</label>
+                    <label for="kode_peminatan" class="field-label">Pilihan Peminatan <x-wajib /></label>
                     <select id="kode_peminatan" name="kode_peminatan" required class="field-input"
                         @error('kode_peminatan') aria-invalid="true" aria-describedby="peminatan-error" @enderror>
                         <option value="" disabled @selected(! $peminatanTerpilih)>Pilih peminatan</option>
@@ -43,7 +43,7 @@
                 </div>
 
                 <div>
-                    <label for="id_job_profile" class="field-label">Gambaran Job Profile yang Dituju</label>
+                    <label for="id_job_profile" class="field-label">Gambaran Job Profile yang Dituju <x-wajib /></label>
                     <select id="id_job_profile" name="id_job_profile" required class="field-input"
                         data-opsi-per-induk='@json($jobPerPeminatan)' data-induk="kode_peminatan"
                         data-placeholder-kosong="Pilih peminatan dulu" data-placeholder="Pilih job profile"

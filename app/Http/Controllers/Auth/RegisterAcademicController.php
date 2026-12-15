@@ -45,8 +45,8 @@ class RegisterAcademicController extends Controller
 
         $this->pastikanAkunMasihValid($akun);
 
-        $data = DataAkademik::validasi($request, Semester::berjalan((int) $akun['angkatan']), khsWajib: true);
-        $khs = Dokumen::upload($data['khs'], 'khs-registrasi');
+        $data = DataAkademik::validasi($request, Semester::berjalan((int) $akun['angkatan']));
+        $khs = $data['khs'] ? Dokumen::upload($data['khs'], 'khs-registrasi') : null;
 
         try {
             $user = DB::transaction(function () use ($akun, $data, $khs) {
@@ -66,11 +66,14 @@ class RegisterAcademicController extends Controller
                 ]);
 
                 DataAkademik::simpanDraft($mahasiswa, $data['ipk'], $data['sks_diambil'], $data['nilai'], $khs);
+                $mahasiswa->ajukanAkademik();
 
                 return $user;
             });
         } catch (Throwable $e) {
-            Storage::disk('local')->delete($khs['path_file']);
+            if ($khs) {
+                Storage::disk('local')->delete($khs['path_file']);
+            }
 
             throw $e;
         }
@@ -83,7 +86,7 @@ class RegisterAcademicController extends Controller
         return redirect()->route('mahasiswa.dashboard')
             ->with('popup', [
                 'judul' => 'Registrasi berhasil',
-                'pesan' => 'Akun PotenSI kamu sudah dibuat. Isi Profil Karier supaya data akademik dan kegiatanmu bisa diverifikasi Prodi.',
+                'pesan' => 'Akun PotenSI kamu sudah dibuat. Data akademikmu sedang diverifikasi Prodi; setelah disetujui, isi Profil Karier untuk tes kecocokan job profile.',
                 'tombol' => 'Mulai jelajahi dashboard',
             ]);
     }

@@ -20,6 +20,29 @@
     --shadow-soft: 0 1px 2px 0 rgba(15, 18, 26, 0.04);
 }
 
+/* Tailwind v4 tidak lagi memberi cursor pointer pada tombol: kembalikan untuk semua elemen yang bisa diklik. */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab'],
+    select:not(:disabled),
+    summary,
+    label:has(> input[type='file']),
+    label:has(> input[type='checkbox']),
+    label:has(> input[type='radio']),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    input[type='date']:not(:disabled):not([readonly]),
+    input[type='file']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+}
+
 @layer components {
     .field-label {
         @apply mb-2 block text-sm font-medium text-gray-900;
@@ -66,19 +89,24 @@
     }
 
     .btn-secondary {
-        @apply inline-flex w-full items-center justify-center rounded-xl border border-brand bg-white p-4 text-sm font-medium text-brand transition hover:bg-brand/5 focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:text-[#9a9ca3] disabled:hover:bg-white;
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl border border-brand bg-white p-4 text-sm font-medium text-brand transition hover:bg-brand/5 focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:text-[#9a9ca3] disabled:hover:bg-white;
     }
 
     .btn-danger {
-        @apply inline-flex w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
     }
 
     .card {
         @apply rounded-3xl bg-white p-6 shadow-soft;
     }
 
+    /* Item daftar yang bisa dibuka: sedikit terangkat saat disorot. */
+    .kartu-interaktif {
+        @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-card;
+    }
+
     .btn-primary {
-        @apply inline-flex w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#c9cdd6] disabled:hover:bg-[#c9cdd6];
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition hover:bg-brand-hover focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#c9cdd6] disabled:hover:bg-[#c9cdd6];
     }
 }
 
@@ -124,9 +152,130 @@ dialog[data-menutup]::backdrop {
     }
 }
 
+/*
+ * Catatan persiapan UAT no. 9: gerak halus supaya halaman terasa hidup.
+ * Isi halaman muncul berurutan, grafik digambar, dan bilah tumbuh dari kiri.
+ */
+.halaman-masuk > :not(div),
+.halaman-masuk > div > * {
+    animation: naik-masuk 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.halaman-masuk > div > :nth-child(2) { animation-delay: 60ms; }
+.halaman-masuk > div > :nth-child(3) { animation-delay: 120ms; }
+.halaman-masuk > div > :nth-child(4) { animation-delay: 180ms; }
+.halaman-masuk > div > :nth-child(5) { animation-delay: 240ms; }
+.halaman-masuk > div > :nth-child(n + 6) { animation-delay: 300ms; }
+
+@keyframes naik-masuk {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+.grafik-isi {
+    animation: gambar-grafik 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s both;
+}
+
+@keyframes gambar-grafik {
+    from {
+        stroke-dasharray: 0 var(--keliling);
+    }
+}
+
+.bilah-tumbuh {
+    transform-origin: left center;
+    animation: bilah-tumbuh 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s both;
+}
+
+/* Tooltip grafik: elemen ber-data-tip (bilah status, segmen donut, titik radar). */
+.tooltip-grafik {
+    position: fixed;
+    z-index: 60;
+    max-width: 240px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #12151c;
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-line;
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 10px)) translateY(4px);
+    transition: opacity 0.12s, transform 0.12s;
+}
+
+.tooltip-grafik[data-tampil] {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 10px));
+}
+
+.tooltip-grafik::first-line {
+    font-weight: 600;
+}
+
+.tooltip-grafik::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: #12151c;
+}
+
+.tooltip-grafik .titik-warna {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 9999px;
+    vertical-align: 1px;
+}
+
+[data-tip] {
+    cursor: pointer;
+}
+
+.titik-radar:focus {
+    outline: none;
+}
+
+.titik-radar-isi {
+    transition: r 0.15s;
+}
+
+.titik-radar:hover .titik-radar-isi,
+.titik-radar:focus-visible .titik-radar-isi {
+    r: 6;
+}
+
+@keyframes lambai {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    15%, 45% { transform: rotate(14deg); }
+    30% { transform: rotate(-8deg); }
+}
+
+@keyframes bilah-tumbuh {
+    from {
+        transform: scaleX(0);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     dialog,
-    dialog::backdrop {
+    dialog::backdrop,
+    .halaman-masuk > *,
+    .halaman-masuk > div > *,
+    .grafik-isi,
+    .bilah-tumbuh {
         animation: none !important;
+    }
+
+    .kartu-interaktif:hover {
+        transform: none;
     }
 }

@@ -10,6 +10,6 @@
     <circle cx="{{ $size / 2 }}" cy="{{ $size / 2 }}" r="{{ $r }}" fill="none" stroke="{{ $track }}" stroke-width="{{ $stroke }}" />
     @if ($isi > 0)
         <circle cx="{{ $size / 2 }}" cy="{{ $size / 2 }}" r="{{ $r }}" fill="none" stroke="{{ $color }}" stroke-width="{{ $stroke }}"
-            stroke-linecap="round" stroke-dasharray="{{ $isi }} {{ $keliling }}" transform="rotate(-90 {{ $size / 2 }} {{ $size / 2 }})" />
+            stroke-linecap="round" stroke-dasharray="{{ $isi }} {{ $keliling }}" class="grafik-isi" style="--keliling: {{ $keliling }}" transform="rotate(-90 {{ $size / 2 }} {{ $size / 2 }})" />
     @endif
 </svg>

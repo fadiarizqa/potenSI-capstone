@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\MataKuliah;
 use App\Models\User;
+use App\Support\DataAkademik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -78,11 +80,14 @@ class AuthRegistrasiTest extends TestCase
 
         $m = $user->mahasiswa;
         $this->assertSame('Rina Uji', $m->nama_lengkap);
-        $this->assertSame('3.75', $m->ipk);
-        $this->assertSame(60, $m->jumlah_sks);
+        // IPK dihitung dari indeks × SKS, kiriman 'ipk' diabaikan: ALPRO A (4 SKS) + BASDAT B (3 SKS) = 25/7 = 3,57.
+        $this->assertSame('3.57', $m->ipk);
+        // Catatan persiapan UAT lanjutan no. 2: SKS juga dihitung, kiriman 'sks_diambil' diabaikan: 4 + 3 = 7.
+        $this->assertSame(7, $m->jumlah_sks);
         $this->assertSame(20, $m->nilaiRegistrasi()->count());
         $this->assertSame(2, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
-        $this->assertSame(85, $m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('nilai_angka'));
+        $this->assertSame('A', $m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('indeks'));
+        $this->assertNull($m->nilaiRegistrasi()->where('kode_mk', 'BBK1AAB4')->value('nilai_angka'));
         $this->assertNotNull($m->khsRegistrasi);
         Storage::disk('local')->assertExists($m->khsRegistrasi->path_file);
 
@@ -90,7 +95,85 @@ class AuthRegistrasiTest extends TestCase
         $this->post(route('login.store'), ['login' => '1202221111', 'password' => 'rahasia123'])->assertRedirect(route('mahasiswa.dashboard'));
     }
 
-    public function test_nilai_tanpa_indeks_ditolak(): void
+    private function sesiRegistrasi(int $angkatan = 2022): void
+    {
+        $this->withSession(['registrasi.akun' => [
+            'nim' => '1202223333', 'name' => 'Sari Baru', 'email' => 'sari@potensi.test', 'phone' => '081234567890',
+            'angkatan' => $angkatan, 'kelas' => sprintf('SI-%d-01', 46 + $angkatan - 2022), 'password' => bcrypt('rahasia123'),
+        ]]);
+    }
+
+    /** Catatan review no. 2: mahasiswa baru belum punya nilai dan KHS, jadi boleh mendaftar tanpa keduanya. */
+    public function test_mahasiswa_baru_boleh_daftar_tanpa_nilai_dan_khs(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi(2026);
+
+        $this->post(route('register.akademik.store'), ['sks_diambil' => 0])
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.dashboard'));
+
+        $m = User::where('username', '1202223333')->firstOrFail()->mahasiswa;
+        $this->assertNull($m->ipk);
+        $this->assertNull($m->khsRegistrasi);
+        $this->assertSame(0, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
+    }
+
+    public function test_khs_wajib_kalau_ada_nilai_yang_diisi(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi();
+
+        $this->post(route('register.akademik.store'), [
+            'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85], 'indeks' => ['BBK1AAB4' => 'A'],
+        ])->assertSessionHasErrors('khs');
+
+        $this->assertDatabaseMissing('users', ['username' => '1202223333']);
+    }
+
+    /**
+     * Catatan persiapan UAT lanjutan no. 2 (menggantikan catatan review no. 6): jumlah SKS tidak diisi
+     * manual lagi, tetapi dihitung dari SKS mata kuliah yang diisi indeksnya, jadi selalu sesuai.
+     */
+    public function test_jumlah_sks_dihitung_dari_mata_kuliah_yang_diisi(): void
+    {
+        Storage::fake('local');
+        $this->sesiRegistrasi();
+
+        $this->post(route('register.akademik.store'), [
+            'sks_diambil' => 6,
+            'indeks' => ['BBK1AAB4' => 'A', 'BBK1LAB3' => 'B'],
+            'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.dashboard'));
+
+        $m = User::where('username', '1202223333')->firstOrFail()->mahasiswa;
+        $sks = MataKuliah::whereIn('kode_mk', ['BBK1AAB4', 'BBK1LAB3'])->sum('sks');
+        $this->assertSame(7, (int) $sks);
+        $this->assertSame(7, $m->jumlah_sks);
+    }
+
+    public function test_ipk_dihitung_dari_indeks_dan_sks(): void
+    {
+        $mk = MataKuliah::all()->keyBy('kode_mk');
+        $nilai = collect([
+            'BBK1AAB4' => ['indeks' => 'AB'],  // 4 SKS × 3,5 = 14
+            'BBK1LAB3' => ['indeks' => 'BC'],  // 3 SKS × 2,5 = 7,5
+            'BBK1JAB3' => ['indeks' => 'E'],   // 3 SKS × 0 = 0
+        ]);
+
+        $this->assertSame(round(21.5 / 10, 2), DataAkademik::hitungIpk($nilai, $mk));
+        $this->assertNull(DataAkademik::hitungIpk(collect(), $mk));
+        $this->assertSame(['A' => 4.0, 'AB' => 3.5, 'B' => 3.0, 'BC' => 2.5, 'C' => 2.0, 'D' => 1.0, 'E' => 0.0], DataAkademik::skalaIndeks());
+    }
+
+    /** Catatan review no. 3: kolom wajib diberi tanda bintang. */
+    public function test_kolom_wajib_bertanda_bintang(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSeeInOrder(['NIM/Username', '(wajib diisi)', 'Password', '(wajib diisi)']);
+        $this->get(route('register'))->assertOk()->assertSeeInOrder(['NIM', '(wajib diisi)', 'Angkatan', '(wajib diisi)', 'Kelas', '(wajib diisi)']);
+    }
+
+    /** Catatan persiapan UAT no. 1: nilai angka tidak diminta lagi, jadi yang dicek adalah indeks yang tidak valid. */
+    public function test_indeks_tidak_valid_ditolak(): void
     {
         Storage::fake('local');
         $this->withSession(['registrasi.akun' => [
@@ -99,9 +182,9 @@ class AuthRegistrasiTest extends TestCase
         ]]);
 
         $this->post(route('register.akademik.store'), [
-            'ipk' => '3.00', 'sks_diambil' => 100, 'nilai' => ['BBK1AAB4' => 85],
+            'ipk' => '3.00', 'sks_diambil' => 100, 'indeks' => ['BBK1AAB4' => 'X'],
             'khs' => UploadedFile::fake()->create('khs.pdf', 10, 'application/pdf'),
-        ])->assertSessionHasErrors('indeks.BBK1AAB4');
+        ])->assertSessionHasErrors(['indeks.BBK1AAB4' => 'Indeks tidak valid.']);
 
         $this->assertDatabaseMissing('users', ['username' => '1202222222']);
     }

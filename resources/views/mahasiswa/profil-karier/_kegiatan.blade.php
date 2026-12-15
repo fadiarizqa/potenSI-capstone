@@ -30,7 +30,7 @@
         </div>
 
         <div>
-            <label for="k-{{ $key }}-kategori" class="field-label">Kategori kegiatan</label>
+            <label for="k-{{ $key }}-kategori" class="field-label">Kategori kegiatan <x-wajib /></label>
             <select id="k-{{ $key }}-kategori" name="{{ $n }}[kategori]" data-field="kategori" required class="field-input" @error($e('kategori')) aria-invalid="true" @enderror>
                 <option value="" @selected(! $v('kategori'))>Pilih kategori</option>
                 @foreach ($kategori as $kat)
@@ -46,7 +46,7 @@
 
         <div>
             @php($rubrik = $rubrikPerKategori[$v('kategori')] ?? collect())
-            <label for="k-{{ $key }}-skor" class="field-label">Tingkat/capaian kegiatan</label>
+            <label for="k-{{ $key }}-skor" class="field-label">Tingkat/capaian kegiatan <x-wajib /></label>
             <select id="k-{{ $key }}-skor" name="{{ $n }}[skor]" data-field="skor" required class="field-input" @disabled($rubrik->isEmpty()) @error($e('skor')) aria-invalid="true" @enderror>
                 <option value="" @selected(! $v('skor'))>{{ $rubrik->isEmpty() ? 'Pilih kategori dulu' : 'Pilih tingkat/capaian' }}</option>
                 @foreach ($rubrik as $r)
@@ -62,13 +62,13 @@
 
         <div class="grid gap-3 sm:grid-cols-2">
             <div>
-                <label for="k-{{ $key }}-nama" class="field-label">Nama kegiatan</label>
+                <label for="k-{{ $key }}-nama" class="field-label">Nama kegiatan <x-wajib /></label>
                 <input id="k-{{ $key }}-nama" name="{{ $n }}[nama]" data-field="nama" type="text" value="{{ $v('nama') }}" required
                     placeholder="Contoh: Sertifikasi System Analyst" class="field-input" @error($e('nama')) aria-invalid="true" @enderror>
                 @error($e('nama')) <p class="field-error">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="k-{{ $key }}-penyelenggara" class="field-label">Penyelenggara</label>
+                <label for="k-{{ $key }}-penyelenggara" class="field-label">Penyelenggara <x-wajib /></label>
                 <input id="k-{{ $key }}-penyelenggara" name="{{ $n }}[penyelenggara]" data-field="penyelenggara" type="text" value="{{ $v('penyelenggara') }}" required
                     placeholder="Contoh: BNSP" class="field-input" @error($e('penyelenggara')) aria-invalid="true" @enderror>
                 @error($e('penyelenggara')) <p class="field-error">{{ $message }}</p> @enderror
@@ -77,23 +77,24 @@
 
         <div class="grid gap-3 sm:grid-cols-2">
             <div>
-                <label for="k-{{ $key }}-mulai" class="field-label">Tanggal mulai</label>
+                <label for="k-{{ $key }}-mulai" class="field-label">Tanggal mulai <x-wajib /></label>
                 <input id="k-{{ $key }}-mulai" name="{{ $n }}[tanggal_mulai]" data-field="tanggal_mulai" type="date" value="{{ $v('tanggal_mulai') }}" required
                     class="field-input" @error($e('tanggal_mulai')) aria-invalid="true" @enderror>
                 @error($e('tanggal_mulai')) <p class="field-error">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="k-{{ $key }}-selesai" class="field-label">Tanggal selesai <span class="font-normal text-muted">(kosongkan jika 1 hari)</span></label>
-                <input id="k-{{ $key }}-selesai" name="{{ $n }}[tanggal_selesai]" type="date" value="{{ $v('tanggal_selesai') }}"
+                <input id="k-{{ $key }}-selesai" name="{{ $n }}[tanggal_selesai]" data-field="tanggal_selesai" type="date" value="{{ $v('tanggal_selesai') }}"
                     class="field-input" @error($e('tanggal_selesai')) aria-invalid="true" @enderror>
                 @error($e('tanggal_selesai')) <p class="field-error">{{ $message }}</p> @enderror
             </div>
+            <p data-durasi-magang data-aturan='@json(config('potensi.durasi_magang'))' aria-live="polite" class="field-hint -mt-1 hidden sm:col-span-2"></p>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
             @foreach (['hard' => ['Hard Skill Utama', $hardSkill, 'Pilih 1 hard skill utama'], 'soft' => ['Soft Skill Utama', $softSkill, 'Pilih 1 soft skill utama']] as $jenis => [$label, $daftar, $placeholder])
                 <div>
-                    <label for="k-{{ $key }}-{{ $jenis }}-utama" class="field-label">{{ $label }}</label>
+                    <label for="k-{{ $key }}-{{ $jenis }}-utama" class="field-label">{{ $label }} <x-wajib /></label>
                     <select id="k-{{ $key }}-{{ $jenis }}-utama" name="{{ $n }}[{{ $jenis }}_utama]" required class="field-input" @error($e("{$jenis}_utama")) aria-invalid="true" @enderror>
                         <option value="" @selected(! $v("{$jenis}_utama"))>{{ $placeholder }}</option>
                         @foreach ($daftar as $skill)
@@ -117,7 +118,7 @@
         </div>
 
         <div data-bukti @if ($buktiLama) data-bukti-lama @endif>
-            <span class="field-label">Bukti kegiatan</span>
+            <span class="field-label">Bukti kegiatan @unless ($buktiLama) <x-wajib /> @endunless</span>
             <label for="k-{{ $key }}-bukti" data-bukti-kosong
                 @class([
                     'hidden' => $buktiLama,

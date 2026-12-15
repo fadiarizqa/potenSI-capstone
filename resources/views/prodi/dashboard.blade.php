@@ -8,50 +8,77 @@
     @endphp
 
     <div class="space-y-6">
-        <div class="grid gap-6 xl:grid-cols-[247px_247px_1fr]">
-            <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-6 text-white">
+        <x-sapaan :nama="auth()->user()->name">
+            @if ($menungguAkademik || $menungguPengajuan)
+                <div class="flex flex-wrap gap-2 text-sm">
+                    @if ($menungguAkademik)
+                        <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
+                            <span class="size-2 rounded-full bg-[#e0a325]"></span>{{ $menungguAkademik }} data akademik menunggu
+                        </a>
+                    @endif
+                    @if ($menungguPengajuan)
+                        <a href="{{ route('prodi.approval.index', ['status' => \App\Enums\StatusPengajuan::Menunggu->value]) }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
+                            <span class="size-2 rounded-full bg-brand"></span>{{ $menungguPengajuan }} pengajuan menunggu
+                        </a>
+                    @endif
+                </div>
+            @endif
+        </x-sapaan>
+
+        <div class="grid gap-6 md:grid-cols-2 min-[75rem]:grid-cols-[260px_1fr]">
+            <section class="flex min-h-[176px] flex-col justify-between rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-6 text-white min-[75rem]:col-start-1 min-[75rem]:row-start-1">
                 <p class="text-sm text-white/80">Mahasiswa aktif</p>
-                <p class="text-[52px] leading-none font-medium tracking-[-0.05em]">{{ $angka($mahasiswaAktif) }}</p>
+                <p class="text-[52px] leading-none font-medium tracking-[-0.05em]" data-hitung>{{ $angka($mahasiswaAktif) }}</p>
                 <p class="text-sm text-white/80">semua angkatan ({{ min($angkatanTersedia) }}–{{ max($angkatanTersedia) }})</p>
             </section>
 
-            <section class="flex h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft">
+            <section class="flex min-h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft min-[75rem]:col-start-1 min-[75rem]:row-start-2">
                 <p class="text-sm text-muted">Layak ≥ 1 job role</p>
-                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink">{{ $angka($layak['jumlah']) }}</p>
+                <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink" data-hitung>{{ $angka($layak['jumlah']) }}</p>
                 <div>
-                    <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand" style="width: {{ $layak['persen'] }}%"></div></div>
+                    <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand bilah-tumbuh" style="width: {{ $layak['persen'] }}%"></div></div>
                     <p class="mt-3 text-sm text-muted">dari {{ $angka($layak['dari']) }} profil talenta aktif</p>
                 </div>
             </section>
 
-            <section class="rounded-3xl bg-white p-6 shadow-soft">
+            <section class="rounded-3xl bg-white p-6 shadow-soft md:col-span-2 min-[75rem]:col-span-1 min-[75rem]:col-start-2 min-[75rem]:row-span-2 min-[75rem]:row-start-1">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h2 class="{{ $judul }}">Status pengisian data mahasiswa</h2>
+                        <h2 class="{{ $judul }}">Status data mahasiswa</h2>
                         <p class="text-xs text-muted">{{ $angka($status['total']) }} mahasiswa aktif</p>
                     </div>
                     <x-filter-select name="status_angkatan" :value="$status['angkatan']" :options="$opsiAngkatan" semua="Semua angkatan" label="Angkatan untuk status pengisian" />
                 </div>
-                <div class="mt-5 flex h-2.5 gap-1 overflow-hidden rounded-full bg-[#eef0f5]" role="img"
-                    aria-label="{{ collect($status['baris'])->map(fn ($b) => "{$b['label']} {$b['jumlah']}")->implode(', ') }}">
-                    @foreach ($status['baris'] as $b)
-                        @if ($b['jumlah'] > 0) <span class="h-full first:rounded-l-full last:rounded-r-full" style="width: {{ $b['persen'] }}%; background: {{ $b['warna'] }}"></span> @endif
-                    @endforeach
-                </div>
-                <dl class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    @foreach ($status['baris'] as $b)
-                        <div>
-                            <dt class="flex items-center gap-1.5 text-xs text-muted"><span class="size-2 rounded-full" style="background: {{ $b['warna'] }}"></span>{{ $b['label'] }}</dt>
-                            <dd class="mt-1 flex items-baseline gap-1.5">
-                                <span class="text-xl font-medium text-ink">{{ $angka($b['jumlah']) }}</span>
-                                <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span>
-                                @if ($b['status'] === \App\Enums\StatusPengajuan::Menunggu->value && $b['jumlah'] > 0)
-                                    <a href="{{ route('prodi.approval.index', array_filter(['status' => \App\Enums\StatusPengajuan::Menunggu->value, 'angkatan' => $status['angkatan']])) }}" class="text-xs font-medium text-brand hover:underline">Tinjau →</a>
-                                @endif
-                            </dd>
+                @foreach ([
+                    ['judul' => 'Data akademik', 'baris' => $status['barisAkademik'], 'tinjau' => route('prodi.verifikasi-akademik.index')],
+                    ['judul' => 'Pengajuan kecocokan job profile', 'baris' => $status['baris'], 'tinjau' => route('prodi.approval.index', array_filter(['status' => \App\Enums\StatusPengajuan::Menunggu->value, 'angkatan' => $status['angkatan']]))],
+                ] as $grup)
+                    <div @class(['mt-5', 'border-t border-[#eef0f5] pt-5' => ! $loop->first])>
+                        <h3 class="text-sm font-medium text-ink">{{ $grup['judul'] }}</h3>
+                        <div class="mt-3 flex h-2.5 gap-1 overflow-hidden rounded-full bg-[#eef0f5]" role="img"
+                            aria-label="{{ $grup['judul'] }}: {{ collect($grup['baris'])->map(fn ($b) => "{$b['label']} {$b['jumlah']}")->implode(', ') }}">
+                            @foreach ($grup['baris'] as $b)
+                                @if ($b['jumlah'] > 0) <span class="h-full transition-[filter] first:rounded-l-full last:rounded-r-full hover:brightness-90 focus-visible:brightness-90 focus-visible:outline-none" tabindex="0"
+                                    data-tip="{{ $grup['judul'] }} · {{ $b['label'] }}&#10;{{ $angka($b['jumlah']) }} mahasiswa · {{ $persen($b['persen']) }}" data-tip-warna="{{ $b['warna'] }}"
+                                    style="width: {{ $b['persen'] }}%; background: {{ $b['warna'] }}"></span> @endif
+                            @endforeach
                         </div>
-                    @endforeach
-                </dl>
+                        <dl @class(['mt-4 grid grid-cols-2 gap-4', 'sm:grid-cols-4' => count($grup['baris']) === 4, 'sm:grid-cols-3' => count($grup['baris']) === 3])>
+                            @foreach ($grup['baris'] as $b)
+                                <div>
+                                    <dt class="flex items-center gap-1.5 text-xs text-muted"><span class="size-2 rounded-full" style="background: {{ $b['warna'] }}"></span>{{ $b['label'] }}</dt>
+                                    <dd class="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+                                        <span class="text-xl font-medium text-ink">{{ $angka($b['jumlah']) }}</span>
+                                        <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span>
+                                        @if ($b['status'] === \App\Enums\StatusPengajuan::Menunggu->value && $b['jumlah'] > 0)
+                                            <a href="{{ $grup['tinjau'] }}" class="text-xs font-medium text-brand hover:underline">Tinjau →</a>
+                                        @endif
+                                    </dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </div>
+                @endforeach
             </section>
         </div>
 
@@ -67,7 +94,7 @@
                 <div class="mt-10 flex flex-wrap items-center justify-center gap-6">
                     <div class="relative grid size-[172px] shrink-0 place-items-center">
                         <x-chart.donut class="absolute inset-0" :size="172" :stroke="34" :gap="2" cap="butt" track="#ffffff"
-                            :segments="collect($sebaran['baris'])->map(fn ($b) => ['value' => $b['jumlah'], 'color' => $warna[$b['kode']]])->all()" />
+                            :segments="collect($sebaran['baris'])->map(fn ($b) => ['value' => $b['jumlah'], 'color' => $warna[$b['kode']], 'tip' => $b['kode'].chr(10).$angka($b['jumlah']).' mahasiswa · '.$persen($b['persen'])])->all()" />
                         <div class="relative text-center">
                             <p class="text-[28px] leading-none font-medium tracking-[-0.03em] text-ink">{{ $angka($sebaran['total']) }}</p>
                             <p class="mt-1 text-[10px] text-muted">mahasiswa</p>
@@ -185,7 +212,7 @@
                         <li class="grid grid-cols-[minmax(160px,220px)_1fr_auto] items-center gap-4 text-sm">
                             <span class="flex items-center gap-2 truncate text-ink">{{ $b['nama'] }} <span class="rounded bg-surface px-1.5 py-0.5 text-[10px] text-muted">{{ $b['kode'] }}</span></span>
                             <span class="h-5 overflow-hidden rounded bg-ink/[0.04]">
-                                <span class="block h-full rounded" style="width: {{ $b['jumlah'] / $maksJob * 100 }}%; background: {{ $warna[$b['kode']] }}"></span>
+                                <span class="block h-full rounded bilah-tumbuh" style="width: {{ $b['jumlah'] / $maksJob * 100 }}%; background: {{ $warna[$b['kode']] }}"></span>
                             </span>
                             <span class="w-20 text-right"><span class="font-medium text-ink">{{ $b['jumlah'] }}</span> <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span></span>
                         </li>

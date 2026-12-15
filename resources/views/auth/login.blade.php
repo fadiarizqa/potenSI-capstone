@@ -7,7 +7,7 @@
         @csrf
 
         <div>
-            <label for="login" class="field-label">NIM/Username</label>
+            <label for="login" class="field-label">NIM/Username <x-wajib /></label>
             <input id="login" name="login" type="text" value="{{ old('login') }}" required autofocus autocomplete="username"
                 placeholder="Masukkan NIM/Username" class="field-input"
                 @error('login') aria-invalid="true" aria-describedby="login-error" @enderror>
@@ -17,7 +17,7 @@
         </div>
 
         <div>
-            <label for="password" class="field-label">Password</label>
+            <label for="password" class="field-label">Password <x-wajib /></label>
             <x-password-input name="password" placeholder="Masukkan password" required />
         </div>
 
