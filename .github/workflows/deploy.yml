@@ -1,4 +1,6 @@
 name: Test & Deploy
+# Nama run di tab Actions tidak lagi memakai pesan commit.
+run-name: "${{ github.event_name == 'workflow_dispatch' && 'Deploy manual' || 'Deploy otomatis' }} ke potensi.online oleh ${{ github.actor }}"
 
 # Setiap push ke branch Fadia: jalankan tes dulu, lalu deploy ke server Azure kalau tes lolos.
 # Bisa juga dijalankan manual dari tab Actions (Run workflow).
