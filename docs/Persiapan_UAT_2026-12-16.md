@@ -1,8 +1,9 @@
 # Perbaikan Persiapan UAT (16 Des 2026)
 
-Dokumen ini mencatat 9 perbaikan sistem PotenSI yang dikerjakan untuk mempersiapkan UAT. Isinya menjadi acuan untuk
+Dokumen ini mencatat perbaikan sistem PotenSI yang dikerjakan untuk mempersiapkan UAT. Isinya menjadi acuan untuk
 memperbarui ERD, class diagram, use case, activity diagram, dan bab pengujian di laporan.
-Semua perubahan sudah digabung ke branch `Fadia`.
+Semua perubahan sudah digabung ke branch `Fadia`. Tabel di bawah berisi gelombang pertama; gelombang kedua ada di
+bagian 9 dan gelombang ketiga di bagian 10.
 
 | No. | Catatan | Hasil |
 |---|---|---|
@@ -281,9 +282,86 @@ Total tes otomatis: **103 lolos**.
 
 Usulan kasus uji black-box baru: **AKD-06** (SKS otomatis), **AKD-07** (KHS lama tetap dipakai / diganti), **AKD-08** (Data Mahasiswa menyembunyikan data akademik yang menunggu), **DSH-05** (tooltip bilah status dan radar), **HIT-02** (MK peminatan lain ikut dihitung).
 
-### 9.4 Kartu kompetensi di dashboard (16 Des 2026)
+## 10. Perbaikan lanjutan (gelombang ketiga)
 
-- Kartu "Gap prioritas · {job profile}" diganti menjadi **"Kompetensi terpenuhi · {job profile}"**. Isinya hanya kompetensi job profile yang berstatus Terpenuhi atau Kuat (skor ≥ ambang_terpenuhi), urut hard skill lalu soft skill dari bobot terbesar.
-- Kompetensi yang belum terpenuhi **tidak ditampilkan** di dashboard mahasiswa maupun di detail Data Mahasiswa (Prodi).
-- Perhitungan tidak berubah: tabel `gap_prioritas` tetap diisi saat perhitungan (maks. 3 hard + 3 soft), hanya tidak ditampilkan.
-- Black-box **DSH-01**: hasil yang diharapkan "kartu Gap prioritas · Software Engineer tampil" diganti menjadi "kartu Kompetensi terpenuhi · Software Engineer tampil".
+Semua perubahan di bagian ini sudah di-deploy ke potensi.online (commit terakhir `871a763`).
+
+| No. | Catatan | Hasil |
+|---|---|---|
+| L10 | Kompetensi yang sudah terpenuhi tidak tampil; yang tampil hanya gap | Kartu "Gap prioritas" diganti menjadi **"Kompetensi terpenuhi · {job profile}"** yang hanya berisi kompetensi berstatus Terpenuhi atau Kuat (lihat 10.1) |
+| L11 | Jangan pakai kata "layak" dan "cocok" | Kata itu dihapus atau diganti di tampilan (lihat 10.2) |
+| L12 | Tiap angkatan punya 10 kelas reguler dan 1 kelas internasional; hapus teks "Label sumbu" di grafik peminatan per kelas | Kelas menjadi SI-NN-01 s.d. SI-NN-10 ditambah SI-NN-INT (lihat 10.3) |
+
+### 10.1 Kartu kompetensi di dashboard
+
+Perubahan ini melewati tiga tahap. Yang berlaku sekarang adalah tahap 3.
+
+| Tahap | Commit | Isi kartu |
+|---|---|---|
+| 1 | `a7853b9` | Dua kelompok: "Belum terpenuhi" (gap prioritas) dan "Sudah terpenuhi" |
+| 2 | `331a8cf` | Gap yang tampil hanya kompetensi yang punya bukti (MK terpetakan sudah diambil atau ada kegiatan pendukung) |
+| 3 | `5c559a9` | **Hanya kompetensi yang sudah terpenuhi.** Gap tidak ditampilkan lagi |
+
+Aturan tampilan yang berlaku:
+
+- Sumber datanya kompetensi kebutuhan job profile yang dipilih mahasiswa (`job_role_kompetensi`), bukan semua 51 kompetensi. Contoh Software Engineer: 21 kompetensi (13 hard skill, 8 soft skill).
+- Yang ditampilkan hanya kompetensi dengan status `KUAT` atau `TERPENUHI` di `skor_kompetensi` (skor ≥ `ambang_terpenuhi`, 50%). Badge menulis "Kuat" atau "Terpenuhi".
+- Urutan: hard skill lalu soft skill, masing-masing dari bobot terbesar. Enam pertama tampil, sisanya di "Lihat N lainnya".
+- Berlaku di dashboard mahasiswa dan di tab ringkasan detail Data Mahasiswa (Prodi).
+- **Perhitungan tidak berubah.** Tabel `gap_prioritas` tetap diisi saat perhitungan (maks. 3 hard + 3 soft); hanya tidak ditampilkan.
+
+Belum diputuskan: apakah kompetensi yang hanya disebut di 1 lowongan referensi (misalnya Komunikasi, Leadership, Dependability untuk Software Engineer) tetap ditampilkan. Pilihannya: (a) hanya kompetensi yang disebut di minimal 2 lowongan, atau (b) hanya 3 hard + 3 soft dengan bobot terbesar.
+
+### 10.2 Istilah "layak" dan "cocok"
+
+| Lokasi | Sebelumnya | Sekarang |
+|---|---|---|
+| Hasil kecocokan (2 tempat) | Lencana "layak" | Dihapus |
+| Ring di kartu hero dashboard mahasiswa | "kecocokan · layak" | "kecocokan" |
+| Kartu angka dashboard Prodi | "Layak ≥ 1 job role" | "Skor ≥ 50% di minimal 1 job role" |
+| Tab Kecenderungan job role (Prodi) | "Paling cocok" | "Skor tertinggi" |
+| Pesan kosong di daftar (Status Verifikasi, Approval Kecocokan, Data Mahasiswa, Approval Akademik) | "… yang cocok dengan filter" | "… yang sesuai dengan filter" |
+| Petunjuk Approval Akademik | "Cocokkan indeks … dengan KHS" | "Periksa indeks mata kuliah terhadap KHS mahasiswa" |
+
+Kata **"kecocokan"** tetap dipakai karena itu nama fitur dan menu (misalnya "Approval Kecocokan", "Hasil kecocokan"). Nama kolom dan method di kode (`layak`, `isEligible()`, `ambang_kelayakan`) tidak diubah, jadi ERD dan class diagram tidak terdampak.
+
+### 10.3 Kelas per angkatan
+
+- `config/potensi.php`: `kelas.jumlah_per_angkatan` 4 → **10**, ditambah `kelas.kode_internasional` = `INT`.
+- `RegisterController::kelasUntuk(angkatan)` mengembalikan 11 kelas, contoh angkatan 2023: SI-47-01 … SI-47-10, SI-47-INT. Nomor kelas tetap mengikuti rumus lama (2022 → 46, naik 1 per angkatan).
+- Daftar ini dipakai di form registrasi (dropdown dan validasi) serta grafik "Peminatan per kelas" di dashboard Prodi.
+- Grafik: teks "Label sumbu: nomor kelas SI-NN-xx" dihapus. Nama kelas ditulis langsung di bawah batang dalam dua baris ("SI-46" / "01"), dan tooltip batang berisi nama kelas, jumlah mahasiswa, serta rincian per peminatan.
+- Tidak ada perubahan database. Kolom `mahasiswa.kelas` (varchar 20) cukup untuk "SI-47-INT".
+
+Aturan bisnis baru:
+
+| Kode | Aturan |
+|---|---|
+| BR-REG-5 | Kelas mahasiswa harus salah satu dari 10 kelas reguler (SI-NN-01 s.d. SI-NN-10) atau kelas internasional SI-NN-INT pada angkatannya. |
+
+### 10.4 Dampak ke pengujian
+
+Total tes otomatis: **104 lolos**.
+
+| Tes | Perubahan |
+|---|---|
+| `AlurPengajuanTest::test_dashboard_mengacu…` | Memeriksa judul "Kompetensi terpenuhi ·" dan bahwa "Belum terpenuhi" tidak tampil |
+| `AlurPengajuanTest::test_alur_tolak_resubmit…` | Kartu berisi tepat 6 kompetensi (Kuat 1 + Terpenuhi 5) dan tidak ada satu pun kompetensi gap. Asersi perhitungan (6 gap tersimpan) tetap |
+| `PengujianSistemTest::test_dsh_01…` | Mencari "Kompetensi terpenuhi · Software Engineer" (dulu "Gap prioritas · Software Engineer") |
+| `AuthRegistrasiTest` (baru) | `test_setiap_angkatan_punya_sepuluh_kelas_reguler_dan_satu_kelas_internasional`: daftar 11 kelas, SI-47-INT diterima, SI-47-11 dan SI-48-INT (angkatan lain) ditolak |
+
+Perubahan di tabel black-box laporan:
+
+- **DSH-01**: hasil yang diharapkan "kartu Gap prioritas · Software Engineer tampil" → "kartu **Kompetensi terpenuhi · Software Engineer** tampil, hanya berisi kompetensi Terpenuhi/Kuat".
+- Usulan kasus baru **REG-06**: registrasi dengan kelas SI-NN-INT berhasil; kelas di luar daftar ditolak.
+- Usulan kasus baru **DSH-06**: grafik Peminatan per kelas menampilkan 11 kelas dan tooltip per batang.
+
+### 10.5 Commit
+
+| Commit | Isi |
+|---|---|
+| `a7853b9` | Gap kompetensi juga menampilkan yang sudah terpenuhi; istilah "layak"/"cocok" diganti |
+| `fa94907` | Merapikan komentar dan baris kosong (tanpa perubahan logika) |
+| `331a8cf` | Gap hanya kompetensi yang punya bukti |
+| `5c559a9` | Kartu kompetensi hanya menampilkan yang sudah terpenuhi |
+| `871a763` | Kelas per angkatan: 10 reguler + 1 internasional |
