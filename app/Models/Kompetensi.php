@@ -9,15 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 class Kompetensi extends Model
 {
     protected $table = 'kompetensi';
-
     protected $primaryKey = 'kode_kompetensi';
-
     protected $keyType = 'string';
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['jenis' => JenisKompetensi::class];

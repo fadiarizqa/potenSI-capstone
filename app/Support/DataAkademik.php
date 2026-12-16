@@ -16,13 +16,6 @@ use Illuminate\Validation\ValidationException;
 
 class DataAkademik
 {
-    /**
-     * $adaKhsLama: KHS yang sudah tersimpan boleh dipakai lagi (resubmit), jadi unggahan baru tidak wajib.
-     * KHS wajib hanya kalau ada mata kuliah yang diisi indeksnya; mahasiswa baru belum punya KHS.
-     * Catatan persiapan UAT no. 1: KHS hanya memuat indeks (huruf), jadi nilai angka tidak diminta lagi.
-     * Catatan persiapan UAT lanjutan no. 2: jumlah SKS tidak diisi manual, tetapi dihitung dari SKS
-     * mata kuliah yang diisi indeksnya (sama seperti IPK). Nilai sks_diambil dari form diabaikan.
-     */
     public static function validasi(Request $request, int $semester, bool $adaKhsLama = false): array
     {
         $data = $request->validate([

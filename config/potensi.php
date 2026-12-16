@@ -4,7 +4,8 @@ return [
     'kelas' => [
         'acuan_angkatan' => 2022,
         'acuan_nomor' => 46,
-        'jumlah_per_angkatan' => 4,
+        'jumlah_per_angkatan' => 10,
+        'kode_internasional' => 'INT',
 ],
 
     'angkatan' => [

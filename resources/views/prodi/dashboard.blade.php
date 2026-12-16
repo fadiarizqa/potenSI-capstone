@@ -33,7 +33,7 @@
             </section>
 
             <section class="flex min-h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft min-[75rem]:col-start-1 min-[75rem]:row-start-2">
-                <p class="text-sm text-muted">Layak ≥ 1 job role</p>
+                <p class="text-sm text-muted">Skor ≥ {{ config('bobot_potensi.ambang_kelayakan') * 100 }}% di minimal 1 job role</p>
                 <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink" data-hitung>{{ $angka($layak['jumlah']) }}</p>
                 <div>
                     <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand bilah-tumbuh" style="width: {{ $layak['persen'] }}%"></div></div>
@@ -152,7 +152,8 @@
                             @endforeach
                             <div class="relative flex h-full items-end justify-around gap-2">
                                 @foreach ($perKelas['kolom'] as $kolom)
-                                    <div class="flex h-full w-full max-w-9 flex-col items-center justify-end" role="img"
+                                    <div class="flex h-full w-full max-w-9 flex-col items-center justify-end" role="img" tabindex="0"
+                                        data-tip="{{ $kolom['label'] }} · {{ $kolom['total'] }} mahasiswa{{ $kolom['total'] ? ': '.collect($kolom['per'])->filter()->map(fn ($n, $k) => "$k $n")->implode(', ') : '' }}"
                                         aria-label="Kelas {{ $kolom['label'] }}: {{ collect($kolom['per'])->map(fn ($n, $k) => "$k $n")->implode(', ') }}">
                                         <span class="mb-1 text-xs font-medium text-ink">{{ $kolom['total'] ?: '' }}</span>
                                         <div class="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px]" style="height: {{ $kolom['total'] / $skala * 100 }}%">
@@ -166,12 +167,11 @@
                         </div>
                         <div class="mt-2 flex justify-around gap-2 text-xs text-muted">
                             @foreach ($perKelas['kolom'] as $kolom)
-                                <span class="w-full max-w-9 text-center">{{ $kolom['label'] }}</span>
+                                <span class="w-full max-w-9 text-center leading-tight"><span class="block text-[10px]">{{ substr($kolom['label'], 0, strrpos($kolom['label'], '-')) }}</span>{{ $kolom['pendek'] }}</span>
                             @endforeach
                         </div>
                     </div>
                 </div>
-                <p class="mt-6 text-xs text-muted">Label sumbu: nomor kelas SI-{{ substr($perKelas['kelasTersedia'][0] ?? 'SI-00-01', 3, 2) }}-xx</p>
             </section>
         </div>
 
@@ -185,7 +185,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <nav aria-label="Jenis data" class="flex gap-1 rounded-[10px] bg-surface p-1">
-                        @foreach (['cocok' => 'Paling cocok', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
+                        @foreach (['cocok' => 'Skor tertinggi', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
                             <a href="{{ request()->fullUrlWithQuery(['job_mode' => $mode]) }}" data-jaga-scroll @if ($jobMode === $mode) aria-current="page" @endif
                                 @class(['rounded-lg px-3 py-1.5 text-sm transition', 'bg-white font-medium text-ink shadow-soft' => $jobMode === $mode, 'text-muted hover:text-ink' => $jobMode !== $mode])>{{ $label }}</a>
                         @endforeach

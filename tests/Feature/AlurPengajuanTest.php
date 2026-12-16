@@ -193,12 +193,16 @@ class AlurPengajuanTest extends TestCase
 
         $dashboard = $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.dashboard'))->assertOk();
         $dashboard->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Cybersecurity Engineer', ((int) round($v2[11]->nilai_preferensi * 100)).'%']);
-        $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Gap prioritas']);
+        $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Kompetensi terpenuhi ·']);
         $dashboard->assertSee('Lihat hasil kecocokan setiap pengajuan');
+        // Kartu kompetensi hanya berisi kompetensi yang sudah terpenuhi (Terpenuhi/Kuat), tanpa gap.
+        $dashboard->assertSee('Kompetensi terpenuhi ·')->assertDontSee('Belum terpenuhi');
+        $dashboard->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === $k['kompetensi']['status']['KUAT'] + $k['kompetensi']['status']['TERPENUHI']
+            && collect($k['terpenuhi'])->every(fn ($t) => $t['persen'] >= 50));
         $this->assertSame($top2->where('id_job_profile', '!=', 11)->count(), substr_count($dashboard->getContent(), '>Rekomendasi</span>'));
 
         $this->actingAs($admin)->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
-            ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Gap prioritas']);
+            ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Kompetensi terpenuhi ·']);
 
         // Radar: default skor Pengajuan #2; dropdown pengajuan bisa beralih ke #1 (hard dan soft terpisah).
         $skor = fn ($p) => $p->profilTalenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s);
@@ -363,8 +367,14 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($this->mahasiswa->user);
         $gapSe = $se->gapPrioritas()->with('kompetensi')->get();
         $this->assertCount(6, $gapSe, '3 hard + 3 soft yang belum terpenuhi');
+        // Kartu kompetensi hanya menampilkan yang sudah terpenuhi (Kuat 1 + Terpenuhi 5); gap tidak ditampilkan.
+        $namaKompetensi = \App\Models\Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
+        $namaGap = $gapSe->map(fn ($g) => $namaKompetensi[$g->kode_kompetensi])->all();
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('24%')
-            ->assertSeeInOrder(['Gap prioritas', ...$gapSe->filter(fn ($g) => $g->kompetensi->jenis->value === 'HARD_SKILL')->pluck('kompetensi.nama_kompetensi')->all()])
+            ->assertSee('Kompetensi terpenuhi · Software Engineer')->assertDontSee('Belum terpenuhi')
+            ->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === 6
+                && ! array_intersect(array_column($k['terpenuhi'], 'skill'), $namaGap)
+                && ! array_key_exists('gap', $k))
             ->assertSee('Kuat 1 · Terpenuhi 5 · Belum 15');
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()->assertSeeInOrder(['Pengajuan #1', '24%', 'peringkat #'.$se->peringkat]);
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()

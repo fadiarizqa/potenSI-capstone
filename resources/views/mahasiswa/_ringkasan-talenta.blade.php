@@ -22,7 +22,7 @@
                 <x-chart.ring :value="$kecocokan['persen'] ?? 0" track="rgba(255,255,255,0.12)" color="#ffffff" class="absolute inset-0" />
                 <div class="relative text-center">
                     <p class="text-[36px] leading-none font-medium tracking-[-0.04em]" data-hitung>{{ isset($kecocokan['persen']) ? $kecocokan['persen'].'%' : '–' }}</p>
-                    <p class="mt-1.5 text-xs text-white/60">{{ $kecocokan ? ($kecocokan['layak'] ? 'kecocokan · layak' : 'kecocokan') : 'belum dihitung' }}</p>
+                    <p class="mt-1.5 text-xs text-white/60">{{ $kecocokan ? 'kecocokan' : 'belum dihitung' }}</p>
                 </div>
             </div>
         </section>
@@ -181,29 +181,36 @@
         </section>
 
         <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
-            <h2 class="text-lg font-medium text-ink">Gap prioritas{{ $acuan ? ' · '.$acuan->jobProfile->nama_job_profile : '' }}</h2>
+            <h2 class="text-lg font-medium text-ink">Kompetensi terpenuhi{{ $acuan ? ' · '.$acuan->jobProfile->nama_job_profile : '' }}</h2>
             @if ($kecocokan)
-                <p class="mt-1 text-xs text-muted">Kompetensi yang belum terpenuhi dengan bobot terbesar (maks. 3 hard skill dan 3 soft skill).</p>
-                @if ($kecocokan['gap'])
-                    <ul class="mt-5 space-y-5">
-                        @foreach ($kecocokan['gap'] as $baris)
-                            <li class="grid grid-cols-[1fr_120px_auto] items-center gap-4 text-sm text-ink">
-                                <span class="min-w-0">
-                                    <span class="block truncate">{{ $baris['skill'] }}</span>
-                                    <span class="text-xs text-muted">{{ $baris['jenis'] }}</span>
-                                </span>
-                                <span class="h-1.5 rounded-[3px] bg-surface" role="img" aria-label="Skor {{ $baris['persen'] }}%, target minimal 50%">
-                                    <span class="block h-full rounded-[3px] bg-navy bilah-tumbuh" style="width: {{ $baris['persen'] }}%"></span>
-                                </span>
-                                <span class="justify-self-end rounded-full bg-[#fdecec] px-2.5 py-1 text-xs font-medium text-[#c62828]">{{ $baris['persen'] }}%</span>
-                            </li>
-                        @endforeach
-                    </ul>
+                <p class="mt-1 text-xs text-muted">Kompetensi job profile ini dengan skor minimal {{ config('bobot_potensi.ambang_terpenuhi') * 100 }}% (kuat mulai {{ config('bobot_potensi.ambang_kuat') * 100 }}%), urut dari bobot terbesar.</p>
+                @if ($kecocokan['terpenuhi'])
+                    @php($tampil = array_slice($kecocokan['terpenuhi'], 0, 6))
+                    @php($sisa = array_slice($kecocokan['terpenuhi'], 6))
+                    @foreach ([$tampil, $sisa] as $i => $daftar)
+                        @continue(! $daftar)
+                        @if ($i === 1) <details class="group mt-4"><summary class="cursor-pointer list-none text-sm font-medium text-brand hover:underline"><span class="group-open:hidden">Lihat {{ count($sisa) }} lainnya</span><span class="hidden group-open:inline">Sembunyikan</span></summary> @endif
+                        <ul @class(['space-y-4', 'mt-5' => $i === 0, 'mt-4' => $i === 1])>
+                            @foreach ($daftar as $baris)
+                                <li class="grid grid-cols-[1fr_120px_auto] items-center gap-4 text-sm text-ink">
+                                    <span class="min-w-0">
+                                        <span class="block truncate">{{ $baris['skill'] }}</span>
+                                        <span class="text-xs text-muted">{{ $baris['jenis'] }} · {{ $baris['kuat'] ? 'Kuat' : 'Terpenuhi' }}</span>
+                                    </span>
+                                    <span class="h-1.5 rounded-[3px] bg-surface" role="img" aria-label="Skor {{ $baris['persen'] }}%">
+                                        <span class="block h-full rounded-[3px] bg-[#1e7f4f] bilah-tumbuh" style="width: {{ $baris['persen'] }}%"></span>
+                                    </span>
+                                    <span class="justify-self-end rounded-full bg-[#e6f4ec] px-2.5 py-1 text-xs font-medium text-[#1e7f4f]">{{ $baris['persen'] }}%</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if ($i === 1) </details> @endif
+                    @endforeach
                 @else
-                    <div class="{{ $kosong }} mt-5">Semua kompetensi job profile ini sudah terpenuhi.</div>
+                    <div class="{{ $kosong }} mt-5">Belum ada kompetensi job profile ini yang mencapai {{ config('bobot_potensi.ambang_terpenuhi') * 100 }}%.</div>
                 @endif
             @else
-                <div class="{{ $kosong }} mt-5">Gap kompetensi tampil setelah pengajuan diverifikasi Prodi.</div>
+                <div class="{{ $kosong }} mt-5">Kompetensi terpenuhi tampil setelah pengajuan diverifikasi Prodi.</div>
             @endif
         </section>
     </div>

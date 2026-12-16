@@ -443,7 +443,7 @@ class PengujianSistemTest extends TestCase
         $this->actingAs($m->user)->get(route('mahasiswa.dashboard'))->assertOk()
             ->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Software Engineer', ((int) round($se->nilai_preferensi * 100)).'%'])
             ->assertSee('Hard Skill')->assertSee('Soft Skill (WEF)')->assertSee('aria-label="Radar:', false)
-            ->assertSee('Kecocokan job role')->assertSee('Gap prioritas · Software Engineer')
+            ->assertSee('Kecocokan job role')->assertSee('Kompetensi terpenuhi · Software Engineer')
             ->assertDontSee('Radar skill muncul setelah pengajuanmu diverifikasi Prodi.');
     }
 

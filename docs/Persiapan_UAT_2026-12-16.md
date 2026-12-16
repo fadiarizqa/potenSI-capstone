@@ -280,3 +280,10 @@ Total tes otomatis: **103 lolos**.
 | `VerifikasiAkademikTest` | — | Ditambah: KHS lama tetap tersimpan setelah update tanpa unggahan; grafik status akademik; data belum disetujui disembunyikan |
 
 Usulan kasus uji black-box baru: **AKD-06** (SKS otomatis), **AKD-07** (KHS lama tetap dipakai / diganti), **AKD-08** (Data Mahasiswa menyembunyikan data akademik yang menunggu), **DSH-05** (tooltip bilah status dan radar), **HIT-02** (MK peminatan lain ikut dihitung).
+
+### 9.4 Kartu kompetensi di dashboard (16 Des 2026)
+
+- Kartu "Gap prioritas · {job profile}" diganti menjadi **"Kompetensi terpenuhi · {job profile}"**. Isinya hanya kompetensi job profile yang berstatus Terpenuhi atau Kuat (skor ≥ ambang_terpenuhi), urut hard skill lalu soft skill dari bobot terbesar.
+- Kompetensi yang belum terpenuhi **tidak ditampilkan** di dashboard mahasiswa maupun di detail Data Mahasiswa (Prodi).
+- Perhitungan tidak berubah: tabel `gap_prioritas` tetap diisi saat perhitungan (maks. 3 hard + 3 soft), hanya tidak ditampilkan.
+- Black-box **DSH-01**: hasil yang diharapkan "kartu Gap prioritas · Software Engineer tampil" diganti menjadi "kartu Kompetensi terpenuhi · Software Engineer tampil".

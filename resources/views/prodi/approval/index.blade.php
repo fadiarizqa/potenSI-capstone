@@ -151,7 +151,7 @@
                     </li>
                 @empty
                     <li class="rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
-                        {{ $totalSemua === 0 && ! $adaFilter && $filter['cari'] === '' ? 'Belum ada pengajuan dari mahasiswa.' : 'Tidak ada pengajuan yang cocok dengan pencarian / filter ini.' }}
+                        {{ $totalSemua === 0 && ! $adaFilter && $filter['cari'] === '' ? 'Belum ada pengajuan dari mahasiswa.' : 'Tidak ada pengajuan yang sesuai dengan pencarian / filter ini.' }}
                     </li>
                 @endforelse
             </ul>

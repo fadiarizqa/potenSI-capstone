@@ -5,7 +5,6 @@ namespace Tests\Unit;
 use App\Support\Perhitungan;
 use PHPUnit\Framework\TestCase;
 
-/** Rumus Master Data v1.3 bagian 4; padanan docs/test_bobot_potensi.py. */
 class PerhitunganTest extends TestCase
 {
     private const BATAS = ['MAGANG' => 10, 'SERTIFIKAT' => 8, 'LOMBA' => 6, 'PELATIHAN' => 4, 'SEMINAR' => 2];

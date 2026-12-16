@@ -91,7 +91,7 @@
                                 @if ($total === 0)
                                     Belum ada pengajuan. <a href="{{ route('mahasiswa.profil-karier.profil') }}" class="font-medium text-brand hover:underline">Isi Profil Karier</a> untuk membuat pengajuan pertama.
                                 @else
-                                    Tidak ada pengajuan yang cocok dengan filter ini.
+                                    Tidak ada pengajuan yang sesuai dengan filter ini.
                                 @endif
                             </td>
                         </tr>

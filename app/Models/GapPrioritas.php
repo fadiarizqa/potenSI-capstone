@@ -8,11 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GapPrioritas extends Model
 {
     protected $table = 'gap_prioritas';
-
     protected $primaryKey = null;
-
     public $incrementing = false;
-
     public $timestamps = false;
 
     protected function casts(): array

@@ -168,9 +168,25 @@ class DashboardMahasiswa
         $jumlahStatus = array_merge([Perhitungan::KUAT => 0, Perhitungan::TERPENUHI => 0, Perhitungan::BELUM => 0],
             array_count_values(array_map(fn ($kode) => $status[$kode] ?? Perhitungan::BELUM, $kodeJob)));
 
-        // Gap prioritas tersimpan saat perhitungan: hanya kompetensi BELUM, maks 3 hard + 3 soft.
-        $gap = $tujuan ? $tujuan->gapPrioritas()->get()
-            ->sortBy(fn ($g) => [$kompetensi[$g->kode_kompetensi]->jenis->value, $g->urutan])->values() : collect();
+        // Kompetensi job profile yang sudah Terpenuhi/Kuat (status tersimpan saat perhitungan),
+        // urut hard skill lalu soft skill, masing-masing dari bobot terbesar.
+        $terpenuhi = [];
+        foreach ([Perhitungan::HARD_SKILL, Perhitungan::SOFT_SKILL] as $jenis) {
+            $bobot = Perhitungan::bobot($frekuensi[$jenis] ?? []);
+            arsort($bobot);
+            foreach (array_keys($bobot) as $kode) {
+                $st = $status[$kode] ?? Perhitungan::BELUM;
+                if ($st === Perhitungan::BELUM || ! isset($kompetensi[$kode])) {
+                    continue;
+                }
+                $terpenuhi[] = [
+                    'skill' => $kompetensi[$kode]->nama_kompetensi,
+                    'jenis' => $kompetensi[$kode]->jenis->label(),
+                    'persen' => self::persen($skor[$kode] ?? 0),
+                    'kuat' => $st === Perhitungan::KUAT,
+                ];
+            }
+        }
 
         return [
             'persen' => self::persen($tujuan?->nilai_preferensi ?? 0),
@@ -180,12 +196,7 @@ class DashboardMahasiswa
                 ->mapWithKeys(fn (HasilKecocokan $h) => [$h->jobProfile->nama_job_profile => self::persen($h->nilai_preferensi)])->all(),
             'peringkatDituju' => $tujuan?->peringkat,
             'teratas' => $hasil->first()?->jobProfile->nama_job_profile,
-            'gap' => $gap->map(fn ($g) => [
-                'skill' => $kompetensi[$g->kode_kompetensi]->nama_kompetensi ?? $g->kode_kompetensi,
-                'jenis' => $kompetensi[$g->kode_kompetensi]->jenis->label(),
-                'persen' => self::persen($skor[$g->kode_kompetensi] ?? 0),
-                'gap' => $g->gap,
-            ])->all(),
+            'terpenuhi' => $terpenuhi,
             'skorPeminatan' => array_map(fn ($v) => self::persen($v), $talenta->calculateMajorFitScores()),
         ];
     }

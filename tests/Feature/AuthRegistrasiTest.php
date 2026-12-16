@@ -56,6 +56,19 @@ class AuthRegistrasiTest extends TestCase
         $this->actingAs($this->admin())->get(route('mahasiswa.dashboard'))->assertRedirect(route('prodi.dashboard'));
     }
 
+    public function test_setiap_angkatan_punya_sepuluh_kelas_reguler_dan_satu_kelas_internasional(): void
+    {
+        $kelas = \App\Http\Controllers\Auth\RegisterController::kelasUntuk(2023);
+        $this->assertSame(['SI-47-01', 'SI-47-02', 'SI-47-03', 'SI-47-04', 'SI-47-05', 'SI-47-06', 'SI-47-07',
+            'SI-47-08', 'SI-47-09', 'SI-47-10', 'SI-47-INT'], $kelas);
+
+        $data = ['nim' => '1202221112', 'name' => 'Inter Uji', 'email' => 'inter@potensi.test', 'phone' => '081234567891',
+            'angkatan' => 2023, 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+        $this->post(route('register.store'), [...$data, 'kelas' => 'SI-47-11'])->assertSessionHasErrors('kelas');
+        $this->post(route('register.store'), [...$data, 'kelas' => 'SI-48-INT'])->assertSessionHasErrors('kelas');
+        $this->post(route('register.store'), [...$data, 'kelas' => 'SI-47-INT'])->assertRedirect(route('register.akademik'));
+    }
+
     public function test_registrasi_dua_langkah_menyimpan_users_mahasiswa_dan_draft_akademik(): void
     {
         Storage::fake('local');
