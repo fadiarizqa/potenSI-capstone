@@ -9,15 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class KategoriKegiatan extends Model
 {
     protected $table = 'kategori_kegiatan';
-
     protected $primaryKey = 'kode_kategori';
-
     protected $keyType = 'string';
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['urutan' => 'integer', 'skor_maks' => 'integer', 'batas_per_kompetensi' => 'integer'];

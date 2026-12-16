@@ -10,11 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class JobProfile extends Model
 {
     protected $table = 'job_profile';
-
     protected $primaryKey = 'id_job_profile';
-
     public $timestamps = false;
-
     public function peminatan(): BelongsTo
     {
         return $this->belongsTo(Peminatan::class, 'kode_peminatan', 'kode_peminatan');

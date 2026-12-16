@@ -8,13 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class KebutuhanKompetensi extends Model
 {
     protected $table = 'job_role_kompetensi';
-
     protected $primaryKey = null;
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['frekuensi' => 'integer', 'bobot' => 'float'];

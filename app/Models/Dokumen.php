@@ -12,9 +12,7 @@ use Illuminate\Http\UploadedFile;
 class Dokumen extends Model
 {
     protected $table = 'dokumen';
-
     protected $primaryKey = 'id_dokumen';
-
     public $timestamps = false;
 
     protected function casts(): array

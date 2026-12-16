@@ -16,17 +16,11 @@ use InvalidArgumentException;
 class KegiatanNonAkademik extends Model
 {
     public const MENUNGGU = 'MENUNGGU';
-
     public const DIVERIFIKASI = 'DIVERIFIKASI';
-
     public const DITOLAK = 'DITOLAK';
-
     protected $table = 'kegiatan_non_akademik';
-
     protected $primaryKey = 'id_kegiatan';
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['skor' => 'integer', 'tanggal_mulai' => 'date', 'tanggal_selesai' => 'date', 'relevan' => 'boolean'];

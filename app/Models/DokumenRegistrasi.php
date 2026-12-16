@@ -9,13 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 class DokumenRegistrasi extends Model
 {
     protected $table = 'dokumen_registrasi';
-
     protected $primaryKey = 'id_user';
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['ukuran_file' => 'float', 'tanggal_unggah' => 'datetime'];

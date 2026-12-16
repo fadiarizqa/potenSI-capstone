@@ -10,11 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class LowonganReferensi extends Model
 {
     protected $table = 'lowongan_referensi';
-
     protected $primaryKey = 'id_lowongan';
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return ['tanggal_diambil' => 'date'];

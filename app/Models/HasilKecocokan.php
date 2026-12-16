@@ -10,13 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HasilKecocokan extends Model
 {
     protected $table = 'hasil_kecocokan';
-
     protected $primaryKey = null;
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return [

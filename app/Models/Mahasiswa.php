@@ -17,13 +17,9 @@ use Illuminate\Support\Collection;
 class Mahasiswa extends Model
 {
     protected $table = 'mahasiswa';
-
     protected $primaryKey = 'id_user';
-
     public $incrementing = false;
-
     public $timestamps = false;
-
     protected function casts(): array
     {
         return [
