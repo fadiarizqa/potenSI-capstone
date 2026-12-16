@@ -367,8 +367,17 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($this->mahasiswa->user);
         $gapSe = $se->gapPrioritas()->with('kompetensi')->get();
         $this->assertCount(6, $gapSe, '3 hard + 3 soft yang belum terpenuhi');
+        // Dashboard hanya menampilkan gap yang punya bukti (MK terpetakan sudah diambil atau kegiatan pendukung),
+        // tetap urut gap terbesar dan maks. 3 per jenis.
+        $rinci = $profil->skorKompetensi()->get()->keyBy('kode_kompetensi');
+        $gapRelevan = collect($se->getCompetencyGaps())
+            ->filter(fn ($g) => isset($rinci[$g['kode_kompetensi']]) && ($rinci[$g['kode_kompetensi']]->skor_akademik !== null || $rinci[$g['kode_kompetensi']]->skor_kegiatan > 0))
+            ->groupBy('jenis')->flatMap(fn ($d) => $d->take(3))->values();
+        $namaKompetensi = \App\Models\Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
+        $this->assertLessThan(count($se->getCompetencyGaps()), $gapRelevan->count(), 'ada gap tanpa bukti yang disembunyikan');
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('24%')
-            ->assertSeeInOrder(['Gap prioritas', ...$gapSe->filter(fn ($g) => $g->kompetensi->jenis->value === 'HARD_SKILL')->pluck('kompetensi.nama_kompetensi')->all()])
+            ->assertSeeInOrder(['Gap prioritas', 'Belum terpenuhi', ...$gapRelevan->map(fn ($g) => $namaKompetensi[$g['kode_kompetensi']])->all(), 'Sudah terpenuhi'])
+            ->assertViewHas('kecocokan', fn (array $k) => array_column($k['gap'], 'skill') === $gapRelevan->map(fn ($g) => $namaKompetensi[$g['kode_kompetensi']])->all())
             ->assertSee('Kuat 1 · Terpenuhi 5 · Belum 15');
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()->assertSeeInOrder(['Pengajuan #1', '24%', 'peringkat #'.$se->peringkat]);
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()

@@ -185,8 +185,8 @@
             @if ($kecocokan)
                 <p class="mt-1 text-xs text-muted">Skor tiap kompetensi job profile ini. Terpenuhi mulai {{ config('bobot_potensi.ambang_terpenuhi') * 100 }}%, kuat mulai {{ config('bobot_potensi.ambang_kuat') * 100 }}%.</p>
 
-                <h3 class="mt-5 flex items-center gap-2 text-sm font-medium text-ink"><span class="size-2 rounded-full bg-[#c62828]"></span>Belum terpenuhi
-                    <span class="text-xs font-normal text-muted">bobot terbesar, maks. 3 hard skill dan 3 soft skill</span></h3>
+                <h3 class="mt-5 flex items-center gap-2 text-sm font-medium text-ink"><span class="size-2 rounded-full bg-[#c62828]"></span>Belum terpenuhi</h3>
+                <p class="mt-1 text-xs text-muted">Hanya kompetensi yang sudah punya bukti dari mata kuliah atau kegiatan{{ $untukProdi ? ' mahasiswa' : 'mu' }}. Urut gap terbesar, maks. {{ config('bobot_potensi.gap_maks_per_jenis') }} per jenis.</p>
                 @if ($kecocokan['gap'])
                     <ul class="mt-3 space-y-4">
                         @foreach ($kecocokan['gap'] as $baris)
@@ -202,8 +202,10 @@
                             </li>
                         @endforeach
                     </ul>
-                @else
+                @elseif ($kecocokan['kompetensi']['status']['BELUM'] === 0)
                     <p class="mt-3 rounded-xl bg-[#e6f4ec] px-4 py-3 text-sm text-[#1e7f4f]">Tidak ada gap. Semua kompetensi job profile ini sudah terpenuhi.</p>
+                @else
+                    <p class="mt-3 rounded-xl bg-surface px-4 py-3 text-sm text-muted">Kompetensi yang belum terpenuhi belum punya bukti dari mata kuliah atau kegiatan{{ $untukProdi ? ' mahasiswa' : 'mu' }}, jadi tidak ditampilkan di sini.</p>
                 @endif
 
                 <h3 class="mt-6 flex items-center gap-2 text-sm font-medium text-ink"><span class="size-2 rounded-full bg-[#1e7f4f]"></span>Sudah terpenuhi
