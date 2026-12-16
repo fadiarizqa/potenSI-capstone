@@ -195,6 +195,10 @@ class AlurPengajuanTest extends TestCase
         $dashboard->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Cybersecurity Engineer', ((int) round($v2[11]->nilai_preferensi * 100)).'%']);
         $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Gap prioritas']);
         $dashboard->assertSee('Lihat hasil kecocokan setiap pengajuan');
+        // Kompetensi yang sudah terpenuhi ikut tampil di kartu gap prioritas, tidak hanya yang belum.
+        $dashboard->assertSeeInOrder(['Gap prioritas', 'Belum terpenuhi', 'Sudah terpenuhi']);
+        $dashboard->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === $k['kompetensi']['status']['KUAT'] + $k['kompetensi']['status']['TERPENUHI']
+            && collect($k['terpenuhi'])->every(fn ($t) => $t['persen'] >= 50));
         $this->assertSame($top2->where('id_job_profile', '!=', 11)->count(), substr_count($dashboard->getContent(), '>Rekomendasi</span>'));
 
         $this->actingAs($admin)->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()

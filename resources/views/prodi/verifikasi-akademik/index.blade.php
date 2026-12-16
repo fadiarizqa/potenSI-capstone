@@ -12,7 +12,7 @@
     <div class="space-y-6">
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Verifikasi data akademik</h2>
-            <p class="mt-1 text-sm text-muted">Cocokkan indeks mata kuliah dengan KHS mahasiswa (IPK dan jumlah SKS dihitung otomatis dari indeks). Mahasiswa baru bisa mengajukan tes kecocokan job profile (<a href="{{ route('prodi.approval.index') }}" class="text-brand hover:underline">Approval Kecocokan</a>) setelah data akademiknya disetujui.</p>
+            <p class="mt-1 text-sm text-muted">Periksa indeks mata kuliah terhadap KHS mahasiswa (IPK dan jumlah SKS dihitung otomatis dari indeks). Mahasiswa baru bisa mengajukan tes kecocokan job profile (<a href="{{ route('prodi.approval.index') }}" class="text-brand hover:underline">Approval Kecocokan</a>) setelah data akademiknya disetujui.</p>
         </div>
 
         <section class="card space-y-4">
@@ -80,7 +80,7 @@
                     </li>
                 @empty
                     <li class="rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
-                        {{ $cari !== '' ? 'Tidak ada mahasiswa yang cocok dengan pencarian ini.' : ($statusAktif === \App\Enums\StatusPengajuan::Menunggu ? 'Semua data akademik sudah diperiksa.' : 'Belum ada data.') }}
+                        {{ $cari !== '' ? 'Tidak ada mahasiswa yang sesuai dengan pencarian ini.' : ($statusAktif === \App\Enums\StatusPengajuan::Menunggu ? 'Semua data akademik sudah diperiksa.' : 'Belum ada data.') }}
                     </li>
                 @endforelse
             </ul>

@@ -33,7 +33,7 @@
             </section>
 
             <section class="flex min-h-[176px] flex-col justify-between rounded-3xl bg-white p-6 shadow-soft min-[75rem]:col-start-1 min-[75rem]:row-start-2">
-                <p class="text-sm text-muted">Layak ≥ 1 job role</p>
+                <p class="text-sm text-muted">Skor ≥ {{ config('bobot_potensi.ambang_kelayakan') * 100 }}% di minimal 1 job role</p>
                 <p class="text-[52px] leading-none font-medium tracking-[-0.05em] text-ink" data-hitung>{{ $angka($layak['jumlah']) }}</p>
                 <div>
                     <div class="h-1 rounded-full bg-[#eef0f5]"><div class="h-full rounded-full bg-brand bilah-tumbuh" style="width: {{ $layak['persen'] }}%"></div></div>
@@ -185,7 +185,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <nav aria-label="Jenis data" class="flex gap-1 rounded-[10px] bg-surface p-1">
-                        @foreach (['cocok' => 'Paling cocok', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
+                        @foreach (['cocok' => 'Skor tertinggi', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
                             <a href="{{ request()->fullUrlWithQuery(['job_mode' => $mode]) }}" data-jaga-scroll @if ($jobMode === $mode) aria-current="page" @endif
                                 @class(['rounded-lg px-3 py-1.5 text-sm transition', 'bg-white font-medium text-ink shadow-soft' => $jobMode === $mode, 'text-muted hover:text-ink' => $jobMode !== $mode])>{{ $label }}</a>
                         @endforeach

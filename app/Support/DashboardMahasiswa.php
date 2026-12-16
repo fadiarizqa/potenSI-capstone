@@ -172,6 +172,26 @@ class DashboardMahasiswa
         $gap = $tujuan ? $tujuan->gapPrioritas()->get()
             ->sortBy(fn ($g) => [$kompetensi[$g->kode_kompetensi]->jenis->value, $g->urutan])->values() : collect();
 
+        // Kompetensi job profile yang sudah Terpenuhi/Kuat (status tersimpan saat perhitungan),
+        // urut hard skill lalu soft skill, masing-masing dari bobot terbesar.
+        $terpenuhi = [];
+        foreach ([Perhitungan::HARD_SKILL, Perhitungan::SOFT_SKILL] as $jenis) {
+            $bobot = Perhitungan::bobot($frekuensi[$jenis] ?? []);
+            arsort($bobot);
+            foreach (array_keys($bobot) as $kode) {
+                $st = $status[$kode] ?? Perhitungan::BELUM;
+                if ($st === Perhitungan::BELUM || ! isset($kompetensi[$kode])) {
+                    continue;
+                }
+                $terpenuhi[] = [
+                    'skill' => $kompetensi[$kode]->nama_kompetensi,
+                    'jenis' => $kompetensi[$kode]->jenis->label(),
+                    'persen' => self::persen($skor[$kode] ?? 0),
+                    'kuat' => $st === Perhitungan::KUAT,
+                ];
+            }
+        }
+
         return [
             'persen' => self::persen($tujuan?->nilai_preferensi ?? 0),
             'layak' => (bool) $tujuan?->layak,
@@ -186,6 +206,7 @@ class DashboardMahasiswa
                 'persen' => self::persen($skor[$g->kode_kompetensi] ?? 0),
                 'gap' => $g->gap,
             ])->all(),
+            'terpenuhi' => $terpenuhi,
             'skorPeminatan' => array_map(fn ($v) => self::persen($v), $talenta->calculateMajorFitScores()),
         ];
     }

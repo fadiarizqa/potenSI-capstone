@@ -81,7 +81,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-10 text-center text-muted">Tidak ada mahasiswa yang cocok dengan pencarian / filter ini.</td></tr>
+                            <tr><td colspan="8" class="p-10 text-center text-muted">Tidak ada mahasiswa yang sesuai dengan pencarian / filter ini.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
