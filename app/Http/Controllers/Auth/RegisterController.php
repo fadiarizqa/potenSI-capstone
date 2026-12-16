@@ -77,9 +77,10 @@ class RegisterController extends Controller
     {
         $nomor = config('potensi.kelas.acuan_nomor') + ($angkatan - config('potensi.kelas.acuan_angkatan'));
 
-        return array_map(
-            fn (int $urut) => sprintf('SI-%d-%02d', $nomor, $urut),
-            range(1, config('potensi.kelas.jumlah_per_angkatan')),
-        );
+        // Kelas reguler SI-NN-01 s.d. SI-NN-10, ditambah satu kelas internasional SI-NN-INT per angkatan.
+        return [
+            ...array_map(fn (int $urut) => sprintf('SI-%d-%02d', $nomor, $urut), range(1, config('potensi.kelas.jumlah_per_angkatan'))),
+            sprintf('SI-%d-%s', $nomor, config('potensi.kelas.kode_internasional')),
+        ];
     }
 }

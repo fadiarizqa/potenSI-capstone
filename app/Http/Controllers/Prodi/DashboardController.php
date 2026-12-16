@@ -141,7 +141,7 @@ class DashboardController extends Controller
                 $p->kode_peminatan => (int) ($data->first(fn ($r) => $r->kelas === $k && $r->kode_peminatan === $p->kode_peminatan)?->total ?? 0),
             ])->all();
 
-            return ['label' => substr($k, -2), 'total' => array_sum($per), 'per' => $per];
+            return ['label' => $k, 'pendek' => substr($k, strrpos($k, '-') + 1), 'total' => array_sum($per), 'per' => $per];
         })->all();
 
         $skalaMaks = max(10, (int) ceil(max(array_column($kolom, 'total') ?: [0]) / 10) * 10);

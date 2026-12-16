@@ -152,7 +152,8 @@
                             @endforeach
                             <div class="relative flex h-full items-end justify-around gap-2">
                                 @foreach ($perKelas['kolom'] as $kolom)
-                                    <div class="flex h-full w-full max-w-9 flex-col items-center justify-end" role="img"
+                                    <div class="flex h-full w-full max-w-9 flex-col items-center justify-end" role="img" tabindex="0"
+                                        data-tip="{{ $kolom['label'] }} · {{ $kolom['total'] }} mahasiswa{{ $kolom['total'] ? ': '.collect($kolom['per'])->filter()->map(fn ($n, $k) => "$k $n")->implode(', ') : '' }}"
                                         aria-label="Kelas {{ $kolom['label'] }}: {{ collect($kolom['per'])->map(fn ($n, $k) => "$k $n")->implode(', ') }}">
                                         <span class="mb-1 text-xs font-medium text-ink">{{ $kolom['total'] ?: '' }}</span>
                                         <div class="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px]" style="height: {{ $kolom['total'] / $skala * 100 }}%">
@@ -166,12 +167,11 @@
                         </div>
                         <div class="mt-2 flex justify-around gap-2 text-xs text-muted">
                             @foreach ($perKelas['kolom'] as $kolom)
-                                <span class="w-full max-w-9 text-center">{{ $kolom['label'] }}</span>
+                                <span class="w-full max-w-9 text-center leading-tight"><span class="block text-[10px]">{{ substr($kolom['label'], 0, strrpos($kolom['label'], '-')) }}</span>{{ $kolom['pendek'] }}</span>
                             @endforeach
                         </div>
                     </div>
                 </div>
-                <p class="mt-6 text-xs text-muted">Label sumbu: nomor kelas SI-{{ substr($perKelas['kelasTersedia'][0] ?? 'SI-00-01', 3, 2) }}-xx</p>
             </section>
         </div>
 
