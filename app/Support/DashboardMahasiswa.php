@@ -168,17 +168,6 @@ class DashboardMahasiswa
         $jumlahStatus = array_merge([Perhitungan::KUAT => 0, Perhitungan::TERPENUHI => 0, Perhitungan::BELUM => 0],
             array_count_values(array_map(fn ($kode) => $status[$kode] ?? Perhitungan::BELUM, $kodeJob)));
 
-        // Gap yang ditampilkan hanya kompetensi yang punya bukti di data mahasiswa: ada MK terpetakan
-        // yang sudah diambil (skor akademik tersedia) atau kegiatan yang mendukung (skor kegiatan > 0).
-        // Urutan dan batas per jenis sama dengan gap prioritas (bobot × (1 − skor), maks. per jenis).
-        $rinci = $talenta->skorKompetensi()->get()->keyBy('kode_kompetensi');
-        $relevan = fn (string $kode) => isset($rinci[$kode])
-            && ($rinci[$kode]->skor_akademik !== null || $rinci[$kode]->skor_kegiatan > 0);
-        $maksGap = (int) config('bobot_potensi.gap_maks_per_jenis');
-        $gap = collect($tujuan ? $tujuan->getCompetencyGaps() : [])
-            ->filter(fn ($g) => $relevan($g['kode_kompetensi']))
-            ->groupBy('jenis')->flatMap(fn ($daftar) => $daftar->take($maksGap))->values();
-
         // Kompetensi job profile yang sudah Terpenuhi/Kuat (status tersimpan saat perhitungan),
         // urut hard skill lalu soft skill, masing-masing dari bobot terbesar.
         $terpenuhi = [];
@@ -207,12 +196,6 @@ class DashboardMahasiswa
                 ->mapWithKeys(fn (HasilKecocokan $h) => [$h->jobProfile->nama_job_profile => self::persen($h->nilai_preferensi)])->all(),
             'peringkatDituju' => $tujuan?->peringkat,
             'teratas' => $hasil->first()?->jobProfile->nama_job_profile,
-            'gap' => $gap->map(fn ($g) => [
-                'skill' => $kompetensi[$g['kode_kompetensi']]->nama_kompetensi ?? $g['kode_kompetensi'],
-                'jenis' => $kompetensi[$g['kode_kompetensi']]->jenis->label(),
-                'persen' => self::persen($g['skor']),
-                'gap' => $g['gap'],
-            ])->all(),
             'terpenuhi' => $terpenuhi,
             'skorPeminatan' => array_map(fn ($v) => self::persen($v), $talenta->calculateMajorFitScores()),
         ];

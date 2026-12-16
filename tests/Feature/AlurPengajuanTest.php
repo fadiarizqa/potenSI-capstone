@@ -193,16 +193,16 @@ class AlurPengajuanTest extends TestCase
 
         $dashboard = $this->actingAs($this->mahasiswa->user)->get(route('mahasiswa.dashboard'))->assertOk();
         $dashboard->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Cybersecurity Engineer', ((int) round($v2[11]->nilai_preferensi * 100)).'%']);
-        $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Gap prioritas']);
+        $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Kompetensi terpenuhi ·']);
         $dashboard->assertSee('Lihat hasil kecocokan setiap pengajuan');
-        // Kompetensi yang sudah terpenuhi ikut tampil di kartu gap prioritas, tidak hanya yang belum.
-        $dashboard->assertSeeInOrder(['Gap prioritas', 'Belum terpenuhi', 'Sudah terpenuhi']);
+        // Kartu kompetensi hanya berisi kompetensi yang sudah terpenuhi (Terpenuhi/Kuat), tanpa gap.
+        $dashboard->assertSee('Kompetensi terpenuhi ·')->assertDontSee('Belum terpenuhi');
         $dashboard->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === $k['kompetensi']['status']['KUAT'] + $k['kompetensi']['status']['TERPENUHI']
             && collect($k['terpenuhi'])->every(fn ($t) => $t['persen'] >= 50));
         $this->assertSame($top2->where('id_job_profile', '!=', 11)->count(), substr_count($dashboard->getContent(), '>Rekomendasi</span>'));
 
         $this->actingAs($admin)->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
-            ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Gap prioritas']);
+            ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Kompetensi terpenuhi ·']);
 
         // Radar: default skor Pengajuan #2; dropdown pengajuan bisa beralih ke #1 (hard dan soft terpisah).
         $skor = fn ($p) => $p->profilTalenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s);
@@ -367,17 +367,14 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($this->mahasiswa->user);
         $gapSe = $se->gapPrioritas()->with('kompetensi')->get();
         $this->assertCount(6, $gapSe, '3 hard + 3 soft yang belum terpenuhi');
-        // Dashboard hanya menampilkan gap yang punya bukti (MK terpetakan sudah diambil atau kegiatan pendukung),
-        // tetap urut gap terbesar dan maks. 3 per jenis.
-        $rinci = $profil->skorKompetensi()->get()->keyBy('kode_kompetensi');
-        $gapRelevan = collect($se->getCompetencyGaps())
-            ->filter(fn ($g) => isset($rinci[$g['kode_kompetensi']]) && ($rinci[$g['kode_kompetensi']]->skor_akademik !== null || $rinci[$g['kode_kompetensi']]->skor_kegiatan > 0))
-            ->groupBy('jenis')->flatMap(fn ($d) => $d->take(3))->values();
+        // Kartu kompetensi hanya menampilkan yang sudah terpenuhi (Kuat 1 + Terpenuhi 5); gap tidak ditampilkan.
         $namaKompetensi = \App\Models\Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
-        $this->assertLessThan(count($se->getCompetencyGaps()), $gapRelevan->count(), 'ada gap tanpa bukti yang disembunyikan');
+        $namaGap = $gapSe->map(fn ($g) => $namaKompetensi[$g->kode_kompetensi])->all();
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('24%')
-            ->assertSeeInOrder(['Gap prioritas', 'Belum terpenuhi', ...$gapRelevan->map(fn ($g) => $namaKompetensi[$g['kode_kompetensi']])->all(), 'Sudah terpenuhi'])
-            ->assertViewHas('kecocokan', fn (array $k) => array_column($k['gap'], 'skill') === $gapRelevan->map(fn ($g) => $namaKompetensi[$g['kode_kompetensi']])->all())
+            ->assertSee('Kompetensi terpenuhi · Software Engineer')->assertDontSee('Belum terpenuhi')
+            ->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === 6
+                && ! array_intersect(array_column($k['terpenuhi'], 'skill'), $namaGap)
+                && ! array_key_exists('gap', $k))
             ->assertSee('Kuat 1 · Terpenuhi 5 · Belum 15');
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()->assertSeeInOrder(['Pengajuan #1', '24%', 'peringkat #'.$se->peringkat]);
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()
