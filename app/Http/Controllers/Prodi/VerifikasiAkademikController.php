@@ -6,6 +6,7 @@ use App\Enums\StatusPengajuan;
 use App\Http\Controllers\Controller;
 use App\Models\Mahasiswa;
 use App\Models\Peminatan;
+use App\Support\AsalHalaman;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -25,11 +26,14 @@ class VerifikasiAkademikController extends Controller
         $semua = $request->query('status') === 'semua';
         $status = $semua ? null : (StatusPengajuan::tryFrom((string) $request->query('status')) ?? StatusPengajuan::Menunggu);
         $cari = trim((string) $request->query('q'));
+        $angkatan = $request->integer('angkatan') ?: null;
+        $urutan = array_key_exists((string) $request->query('urutan'), ApprovalController::URUTAN) ? $request->query('urutan') : 'terbaru';
 
         $dasar = Mahasiswa::query()
             ->when($cari !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
                 ->where('nama_lengkap', 'like', "%{$cari}%")
-                ->orWhere('nim', 'like', "%{$cari}%")));
+                ->orWhere('nim', 'like', "%{$cari}%")))
+            ->when($angkatan, fn (Builder $q) => $q->where('angkatan', $angkatan));
 
         $jumlah = (clone $dasar)->selectRaw('status_akademik, count(*) as total')->groupBy('status_akademik')->pluck('total', 'status_akademik');
 
@@ -37,8 +41,10 @@ class VerifikasiAkademikController extends Controller
             ->when($status, fn (Builder $q) => $q->where('status_akademik', $status))
             ->withCount(['nilaiRegistrasi as jumlah_mk' => fn ($q) => $q->where('sudah_diambil', true)])
             ->with('khsRegistrasi')
-            ->orderByRaw('tanggal_pengajuan_akademik is null')
-            ->orderBy($status === StatusPengajuan::Menunggu ? 'tanggal_pengajuan_akademik' : 'nama_lengkap')
+            ->when($urutan !== 'nama', fn (Builder $q) => $q->orderByRaw('tanggal_pengajuan_akademik is null')
+                ->orderBy('tanggal_pengajuan_akademik', $urutan === 'terlama' ? 'asc' : 'desc'))
+            ->orderBy('nama_lengkap')
+            ->orderBy('id_user')
             ->paginate(self::PER_HALAMAN)
             ->withQueryString();
 
@@ -48,10 +54,13 @@ class VerifikasiAkademikController extends Controller
             'totalSemua' => $jumlah->sum(),
             'statusAktif' => $status,
             'cari' => $cari,
+            'filter' => compact('angkatan', 'urutan'),
+            'pilihanAngkatan' => range(config('potensi.angkatan.dari'), config('potensi.angkatan.sampai')),
+            'pilihanUrutan' => ApprovalController::URUTAN,
         ]);
     }
 
-    public function show(Mahasiswa $mahasiswa): View
+    public function show(Request $request, Mahasiswa $mahasiswa): View
     {
         $mahasiswa->load('khsRegistrasi');
 
@@ -59,6 +68,7 @@ class VerifikasiAkademikController extends Controller
             'mahasiswa' => $mahasiswa,
             'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
             'peminatan' => Peminatan::terurut(['mataKuliah']),
+            'kembali' => AsalHalaman::untukDetail($request, $mahasiswa, 'prodi.verifikasi-akademik.index', 'Approval Akademik'),
         ]);
     }
 
@@ -66,11 +76,13 @@ class VerifikasiAkademikController extends Controller
     {
         $this->jalankan(fn () => $mahasiswa->setujuiAkademik($request->user()));
 
-        return redirect()->route('prodi.verifikasi-akademik.show', $mahasiswa)->with('popup', [
+        $kembali = AsalHalaman::untukDetail($request, $mahasiswa, 'prodi.verifikasi-akademik.index', 'daftar');
+
+        return redirect()->route('prodi.verifikasi-akademik.show', [$mahasiswa, ...$kembali['query']])->with('popup', [
             'judul' => 'Data akademik disetujui',
             'pesan' => "{$mahasiswa->nama_lengkap} sekarang bisa mengajukan profil karier untuk tes kecocokan job profile.",
-            'tombol' => 'Kembali ke daftar',
-            'link' => route('prodi.verifikasi-akademik.index'),
+            'tombol' => $kembali['label'],
+            'link' => $kembali['url'],
         ]);
     }
 
@@ -91,11 +103,13 @@ class VerifikasiAkademikController extends Controller
 
         $this->jalankan(fn () => $mahasiswa->tolakAkademik($request->user(), $data['catatan_akademik']));
 
-        return redirect()->route('prodi.verifikasi-akademik.show', $mahasiswa)->with('popup', [
+        $kembali = AsalHalaman::untukDetail($request, $mahasiswa, 'prodi.verifikasi-akademik.index', 'daftar');
+
+        return redirect()->route('prodi.verifikasi-akademik.show', [$mahasiswa, ...$kembali['query']])->with('popup', [
             'judul' => 'Data akademik ditolak',
             'pesan' => "Catatan sudah dikirim ke {$mahasiswa->nama_lengkap}. Mahasiswa bisa memperbaikinya di halaman Profil.",
-            'tombol' => 'Kembali ke daftar',
-            'link' => route('prodi.verifikasi-akademik.index'),
+            'tombol' => $kembali['label'],
+            'link' => $kembali['url'],
         ]);
     }
 

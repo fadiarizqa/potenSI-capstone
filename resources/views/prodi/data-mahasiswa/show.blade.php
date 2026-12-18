@@ -7,7 +7,7 @@
     @endphp
 
     <div class="space-y-6">
-        <a href="{{ route('prodi.data-mahasiswa.index') }}" class="inline-block text-sm font-medium text-brand hover:underline">←&nbsp;&nbsp;Kembali ke data mahasiswa</a>
+        <a href="{{ $kembali['url'] }}" class="inline-block text-sm font-medium text-brand hover:underline">←&nbsp;&nbsp;{{ $kembali['label'] }}</a>
 
         <section class="flex flex-wrap items-center gap-5 rounded-3xl bg-white p-6 shadow-soft">
             <span @class([
@@ -56,7 +56,7 @@
                         Profil talenta di bawah tetap memakai data akademik pengajuan yang sudah diverifikasi.
                     @endunless
                 </p>
-                <a href="{{ route('prodi.verifikasi-akademik.show', $mahasiswa) }}" class="shrink-0 rounded-full border border-current px-3.5 py-1.5 text-xs font-medium hover:bg-white/60">Buka Approval Akademik</a>
+                <a href="{{ route('prodi.verifikasi-akademik.show', [$mahasiswa, ...\App\Support\AsalHalaman::DARI_PROFIL]) }}" class="shrink-0 rounded-full border border-current px-3.5 py-1.5 text-xs font-medium hover:bg-white/60">Buka Approval Akademik</a>
             </div>
         @endunless
 
@@ -67,7 +67,7 @@
                 <p class="mt-2 text-sm text-muted">Pengajuan #{{ $menungguVerifikasi->nomor_pengajuan }} milik {{ $mahasiswa->nama_lengkap }} masih menunggu verifikasi Prodi.</p>
                 <div class="mt-8 flex justify-end gap-4">
                     <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Nanti saja</button>
-                    <a href="{{ route('prodi.approval.show', $menungguVerifikasi) }}" class="inline-flex h-[34px] items-center rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Tinjau pengajuan</a>
+                    <a href="{{ route('prodi.approval.show', [$menungguVerifikasi, ...\App\Support\AsalHalaman::DARI_PROFIL]) }}" class="inline-flex h-[34px] items-center rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Tinjau pengajuan</a>
                 </div>
             </dialog>
         @endif
@@ -83,9 +83,9 @@
                 </div>
             </section>
         @else
-            <nav aria-label="Bagian data mahasiswa" class="flex gap-7 overflow-x-auto border-b border-[#e7e8ec]">
+            <nav aria-label="Bagian data mahasiswa" class="flex gap-7 overflow-x-auto border-b border-garis">
                 @foreach ($tabs as $kunci => $label)
-                    <a href="{{ route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => $kunci]) }}" data-jaga-scroll @if ($tab === $kunci) aria-current="page" @endif
+                    <a href="{{ route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => $kunci, ...$kembali['query']]) }}" data-jaga-scroll @if ($tab === $kunci) aria-current="page" @endif
                         @class([
                             '-mb-px border-b-2 pb-3 text-base whitespace-nowrap transition',
                             'border-brand font-medium text-brand' => $tab === $kunci,
@@ -115,7 +115,7 @@
                 </section>
                 @include('pengajuan._daftar-kegiatan', ['daftarKegiatan' => $acuan->kegiatan, 'dokumenRoute' => 'prodi.dokumen', 'bagian' => 'modal'])
             @elseif ($tab === 'riwayat')
-                @include('pengajuan._riwayat', ['riwayat' => $riwayatPengajuan, 'linkDetail' => fn ($p) => route('prodi.approval.show', $p)])
+                @include('pengajuan._riwayat', ['riwayat' => $riwayatPengajuan, 'linkDetail' => fn ($p) => route('prodi.approval.show', [$p, ...\App\Support\AsalHalaman::DARI_PROFIL])])
             @endif
         @endif
     </div>

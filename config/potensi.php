@@ -6,7 +6,10 @@ return [
         'acuan_nomor' => 46,
         'jumlah_per_angkatan' => 10,
         'kode_internasional' => 'INT',
-],
+    ],
+
+    // Revisi registrasi: email mahasiswa wajib email SSO Telkom University.
+    'domain_email_sso' => env('POTENSI_DOMAIN_EMAIL_SSO', 'student.telkomuniversity.ac.id'),
 
     'angkatan' => [
         'dari' => 2022,

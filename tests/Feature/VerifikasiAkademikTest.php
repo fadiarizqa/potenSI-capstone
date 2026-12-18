@@ -26,7 +26,7 @@ class VerifikasiAkademikTest extends TestCase
     private function registrasi(): Mahasiswa
     {
         $this->post(route('register.store'), [
-            'nim' => '1202241234', 'name' => 'Sari Uji', 'email' => 'sari@potensi.test', 'phone' => '081234567890',
+            'nim' => '1202241234', 'name' => 'Sari Uji', 'email' => 'sari@student.telkomuniversity.ac.id', 'phone' => '081234567890',
             'angkatan' => 2024, 'kelas' => 'SI-48-01', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
         ])->assertRedirect(route('register.akademik'));
 
@@ -46,7 +46,12 @@ class VerifikasiAkademikTest extends TestCase
         $this->assertNotNull($m->tanggal_pengajuan_akademik);
 
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('Data akademikmu sedang diverifikasi Prodi');
-        $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()->assertSee('Data akademikmu sedang diverifikasi Prodi');
+        // Revisi M3: Profil Karier menampilkan panel terkunci (bukan form nonaktif) selama data akademik belum disetujui.
+        $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()
+            ->assertSee('Profil Karier belum bisa diisi')->assertSeeText('Data akademikmu sedang diverifikasi Prodi')
+            ->assertDontSee('Diverifikasi Prodi')->assertDontSee('name="kode_peminatan"', false)
+            ->assertSee('(terkunci: Terbuka setelah data akademik disetujui Prodi)');
+        $this->get(route('mahasiswa.dashboard'))->assertSee('Profil Karier terbuka setelah data akademik disetujui');
         $this->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
             ->assertSessionHasErrors(['pengajuan' => 'Data akademikmu masih menunggu verifikasi Prodi. Kamu bisa mengajukan profil karier setelah data akademik disetujui.']);
     }
@@ -72,8 +77,10 @@ class VerifikasiAkademikTest extends TestCase
         $this->post(route('prodi.verifikasi-akademik.tolak', $m), ['catatan_akademik' => 'Catatan yang cukup panjang.'])->assertSessionHasErrors('akademik');
 
         $this->actingAs($m->user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
-            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil-karier.akademik'));
-        $this->get(route('mahasiswa.profil-karier.akademik'))->assertOk()->assertSee('Perbarui di Profil');
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
+        // Revisi M5: data akademik tampil sebagai ringkasan di langkah 1.
+        $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()
+            ->assertSee('Data akademik yang ikut dikirim')->assertSee('Perbarui di Profil Saya')->assertSee('BBK1AAB4');
     }
 
     public function test_ditolak_dengan_catatan_lalu_diperbaiki_di_profil(): void
@@ -90,6 +97,9 @@ class VerifikasiAkademikTest extends TestCase
 
         $this->actingAs($m->user)->get(route('mahasiswa.dashboard'))->assertOk()
             ->assertSee('Data akademikmu ditolak Prodi')->assertSee('Indeks Alpro tidak sesuai KHS.');
+        $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()
+            ->assertSee('Profil Karier belum bisa diisi')->assertDontSee('Perlu kamu perbaiki')->assertSee('Catatan Prodi')
+            ->assertSee('Indeks Alpro tidak sesuai KHS.')->assertSee(route('mahasiswa.profil.akademik'));
         $this->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
             ->assertSessionHasErrors('pengajuan');
 
@@ -154,5 +164,26 @@ class VerifikasiAkademikTest extends TestCase
         $this->post(route('prodi.verifikasi-akademik.setujui', $m))->assertSessionHasNoErrors();
         $this->get(route('prodi.data-mahasiswa.show', $m))->assertOk()
             ->assertDontSee('Data akademik terbaru menunggu verifikasi.');
+    }
+
+    public function test_filter_angkatan_dan_urutan_di_approval_akademik(): void
+    {
+        $m = $this->registrasi();
+        auth()->logout();
+        $this->actingAs($this->admin());
+
+        $nama = fn (array $query) => $this->get(route('prodi.verifikasi-akademik.index', $query))->assertOk()
+            ->viewData('mahasiswa')->pluck('nama_lengkap')->all();
+
+        $this->assertContains('Sari Uji', $nama(['angkatan' => 2024]));
+        $this->assertNotContains('Sari Uji', $nama(['angkatan' => 2023]));
+        $this->assertNotContains('Sari Uji', $nama(['status' => 'semua', 'angkatan' => 2023]));
+
+        $this->get(route('prodi.verifikasi-akademik.index', ['angkatan' => 2024, 'urutan' => 'nama']))->assertOk()
+            ->assertViewHas('filter', ['angkatan' => 2024, 'urutan' => 'nama'])
+            ->assertSee('status=TERVERIFIKASI&amp;angkatan=2024&amp;urutan=nama', false);
+
+        $this->assertSame(['angkatan' => null, 'urutan' => 'terbaru'],
+            $this->get(route('prodi.verifikasi-akademik.index', ['urutan' => 'asal']))->viewData('filter'));
     }
 }

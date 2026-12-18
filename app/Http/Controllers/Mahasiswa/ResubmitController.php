@@ -42,7 +42,7 @@ class ResubmitController extends Controller
             'pesanAkademik' => ProfilKarierController::pesanAkademik($mahasiswa),
             'blok' => old('kegiatan', $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => ["e{$k->id_kegiatan}" => $this->isianKegiatan($k)])->all()),
             'buktiLama' => $pengajuan->kegiatan->mapWithKeys(fn (KegiatanNonAkademik $k) => [
-                $k->id_kegiatan => $k->dokumen ? ['nama' => $k->dokumen->nama_file, 'ukuran' => $k->dokumen->ukuranLabel()] : null,
+                $k->id_kegiatan => $k->dokumen ? ['nama' => $k->dokumen->nama_file, 'ukuran' => $k->dokumen->ukuranLabel(), 'url' => route('mahasiswa.dokumen', $k->dokumen)] : null,
             ]),
         ]);
     }

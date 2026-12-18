@@ -3,7 +3,7 @@
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('prodi.approval.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Approval Kecocokan</a>
+            <a href="{{ $kembali['url'] }}" class="text-sm text-brand hover:underline">← {{ $kembali['label'] }}</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
                 <x-status-badge :status="$pengajuan->status" />
@@ -28,7 +28,7 @@
             </div>
         @endif
 
-        @include('pengajuan._hasil-kecocokan', ['linkProfil' => route('prodi.data-mahasiswa.show', $mahasiswa)])
+        @include('pengajuan._hasil-kecocokan', ['linkProfil' => route('prodi.data-mahasiswa.show', [$mahasiswa, ...\App\Support\AsalHalaman::dariPengajuan($pengajuan)])])
 
         @include('pengajuan._detail', ['dokumenRoute' => 'prodi.dokumen', 'formPersetujuan' => $menunggu ? 'form-verifikasi' : null])
 
@@ -44,6 +44,7 @@
                 class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <form id="form-verifikasi" method="POST" action="{{ route('prodi.approval.verifikasi', $pengajuan) }}" class="flex gap-6">
                     @csrf
+                    @foreach ($kembali['query'] as $nama => $nilai) <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}"> @endforeach
                     <input type="hidden" name="persetujuan_dikirim" value="1">
                     <span class="grid size-12 shrink-0 place-items-center rounded-full border-8 border-[#edfaef] bg-[#c7f1cd]">
                         <x-icon name="check-circle" size="24" />
@@ -57,7 +58,7 @@
                             @endif
                         </div>
                         <div class="flex justify-end gap-4">
-                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
+                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-garis px-6 text-sm font-medium text-ink hover:bg-surface">Batalkan</button>
                             <button type="submit" class="h-[34px] rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Lanjutkan</button>
                         </div>
                     </div>
@@ -68,6 +69,7 @@
                 class="m-auto w-[530px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white p-6 shadow-[0_20px_24px_-4px_rgba(16,24,40,0.08),0_8px_8px_-4px_rgba(16,24,40,0.03)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
                 <form method="POST" action="{{ route('prodi.approval.tolak', $pengajuan) }}" class="flex gap-6" novalidate>
                     @csrf
+                    @foreach ($kembali['query'] as $nama => $nilai) <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}"> @endforeach
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fdecec] text-[30px] leading-none font-semibold text-[#c62828]" aria-hidden="true">!</span>
                     <div class="flex-1 space-y-12">
                         <div class="space-y-4">
@@ -79,7 +81,7 @@
                                 <label for="catatan_prodi" class="text-sm font-semibold text-ink">Catatan Prodi <span class="text-[#c62828]">*</span></label>
                                 <textarea id="catatan_prodi" name="catatan_prodi" rows="4" required minlength="10" maxlength="2000"
                                     placeholder="Jelaskan apa yang perlu diperbaiki mahasiswa, mis. nilai yang tidak sesuai KHS atau bukti yang kurang."
-                                    class="block w-full resize-y rounded-[10px] border border-[#eee] p-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                                    class="block w-full resize-y rounded-[10px] border border-garis p-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
                                     @if ($errors->tolak->has('catatan_prodi')) aria-invalid="true" aria-describedby="catatan-error" @endif>{{ old('catatan_prodi') }}</textarea>
                                 @if ($errors->tolak->has('catatan_prodi'))
                                     <p id="catatan-error" class="field-error">{{ $errors->tolak->first('catatan_prodi') }}</p>
@@ -89,8 +91,8 @@
                             </div>
                         </div>
                         <div class="flex justify-end gap-4">
-                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
-                            <button type="submit" class="h-[34px] rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Lanjutkan</button>
+                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-garis px-6 text-sm font-medium text-ink hover:bg-surface">Batalkan</button>
+                            <button type="submit" class="h-[34px] rounded-lg bg-[#c62828] px-6 text-sm font-medium text-white hover:bg-[#a82020]">Lanjutkan</button>
                         </div>
                     </div>
                 </form>

@@ -15,6 +15,8 @@
     --color-subtle: #7a7d8d;
     --color-surface: #fafafa;
     --color-line: #e7e8ec;
+    /* Warna outline border abu-abu (kartu, input, tombol netral). */
+    --color-garis: #cfcfcf;
 
     --shadow-card: 0 12px 32px -4px rgba(15, 18, 26, 0.06), 0 1px 2px 0 rgba(15, 18, 26, 0.04);
     --shadow-soft: 0 1px 2px 0 rgba(15, 18, 26, 0.04);
@@ -49,7 +51,12 @@
     }
 
     .field-input {
-        @apply block w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none;
+        @apply block w-full rounded-xl border border-garis bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none;
+    }
+
+    /* Revisi desain Login & Register: field di kartu auth 16px dengan bayangan tipis. */
+    .auth-kartu .field-input {
+        @apply py-3.5 text-base shadow-[0_1px_2px_0_rgba(0,0,0,0.03)];
     }
 
     .field-input[aria-invalid='true'] {
@@ -65,11 +72,20 @@
     }
 
     .select-compact {
-        @apply appearance-none truncate rounded-lg border border-[#eee] bg-white py-2 pr-8 pl-2 text-sm text-[#575b61] focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none;
-        background-image: url('../../public/images/icons/arrow-down.svg');
+        @apply max-w-[180px] appearance-none truncate rounded-[10px] border border-brand bg-white py-2 pr-8 pl-3 text-sm text-brand transition hover:bg-[#eff1ff] focus:ring-2 focus:ring-brand/20 focus:outline-none;
+        background-image: url('../../public/images/icons/arrow-down-brand.svg');
         background-repeat: no-repeat;
-        background-position: right 0.5rem center;
+        background-position: right 0.75rem center;
         background-size: 12px;
+    }
+
+    /* Semua field pencarian: ikon kaca pembesar di kiri. */
+    .input-cari {
+        @apply h-10 w-full rounded-[10px] border border-garis bg-white pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none;
+        background-image: url('../../public/images/icons/search.svg');
+        background-repeat: no-repeat;
+        background-position: left 0.875rem center;
+        background-size: 18px;
     }
 
     .field-error {
@@ -94,6 +110,46 @@
 
     .btn-danger {
         @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl bg-[#c62828] p-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-[#a82020] focus:ring-2 focus:ring-[#c62828]/30 focus:ring-offset-2 focus:outline-none;
+    }
+
+    /* Tombol netral (Batalkan, Tutup, Lihat detail): tidak bersaing dengan aksi utama yang biru. */
+    .btn-netral {
+        @apply inline-flex active:scale-[0.98] w-full items-center justify-center rounded-xl border border-garis bg-white px-4 py-3 text-sm font-medium text-ink transition hover:bg-surface focus:ring-2 focus:ring-ink/15 focus:ring-offset-2 focus:outline-none;
+    }
+
+    /* Tombol X penutup modal/popup: outline seperti tombol netral supaya tidak menyatu dengan latar. */
+    .tombol-x {
+        @apply grid size-9 shrink-0 place-items-center rounded-[10px] border border-garis bg-white text-sm text-ink transition hover:bg-surface focus:ring-2 focus:ring-ink/15 focus:outline-none;
+    }
+
+    /* Tab (status approval, peminatan) — gaya sama dengan toggle di dashboard. Aktif lewat aria-current (link) atau aria-selected (tab JS). */
+    .tab-grup {
+        @apply flex gap-0.5 rounded-[10px] bg-[#eff1ff] p-[3px];
+    }
+
+    .tab-status {
+        @apply flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm whitespace-nowrap text-brand transition hover:bg-white focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none aria-[current=page]:bg-brand aria-[current=page]:font-medium aria-[current=page]:text-white aria-[current=page]:shadow-[0_1px_3px_0_rgba(0,0,0,0.06)] aria-[current=page]:hover:bg-brand aria-selected:bg-brand aria-selected:font-medium aria-selected:text-white aria-selected:shadow-[0_1px_3px_0_rgba(0,0,0,0.06)] aria-selected:hover:bg-brand;
+    }
+
+    /* Revisi M1: langkah per peminatan di registrasi (nomor → ✓ bila semua MK yang bisa diambil sudah diisi). */
+    .langkah-peminatan {
+        @apply relative flex w-16 shrink-0 flex-col items-center gap-2 rounded-lg pb-1 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none sm:w-[72px];
+    }
+
+    .langkah-peminatan-bulat {
+        @apply grid size-8 place-items-center rounded-full border-[1.5px] border-garis bg-white text-base leading-none font-semibold text-[#999ca0] transition;
+    }
+
+    .langkah-peminatan:hover .langkah-peminatan-bulat {
+        @apply border-brand;
+    }
+
+    .langkah-peminatan[data-terisi] .langkah-peminatan-bulat {
+        @apply border-brand bg-[#eff1ff] text-brand;
+    }
+
+    .langkah-peminatan[aria-selected='true'] .langkah-peminatan-bulat {
+        @apply border-brand bg-brand text-white;
     }
 
     .card {

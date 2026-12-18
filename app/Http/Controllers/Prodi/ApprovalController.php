@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Dokumen;
 use App\Models\Peminatan;
 use App\Models\PengajuanProfil;
+use App\Support\AsalHalaman;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -20,11 +21,13 @@ class ApprovalController extends Controller
 {
     private const PER_HALAMAN = 10;
 
-    private const URUTAN = ['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'nama' => 'Nama A-Z'];
+    /** Pilihan urutan daftar, dipakai juga oleh Approval Akademik. */
+    public const URUTAN = ['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'nama' => 'Nama A-Z'];
 
     public function index(Request $request): View
     {
-        $status = StatusPengajuan::tryFrom((string) $request->query('status'));
+        // Sama seperti Approval Akademik: tab default Menunggu Verifikasi, 'semua' untuk semua status.
+        $status = $request->query('status') === 'semua' ? null : (StatusPengajuan::tryFrom((string) $request->query('status')) ?? StatusPengajuan::Menunggu);
         $cari = trim((string) $request->query('q'));
         $angkatan = $request->integer('angkatan') ?: null;
         $peminatan = Peminatan::find((string) $request->query('peminatan'))?->kode_peminatan;
@@ -62,7 +65,7 @@ class ApprovalController extends Controller
         ]);
     }
 
-    public function show(PengajuanProfil $pengajuan): View
+    public function show(Request $request, PengajuanProfil $pengajuan): View
     {
         $pengajuan->load(['mahasiswa', 'peminatan', 'jobProfile', 'kegiatan.kategori.rubrik', 'kegiatan.kompetensi', 'kegiatan.dokumen',
             'nilaiMataKuliah', 'dokumen', 'profilTalenta.parameter', 'profilTalenta.hasilKecocokan.jobProfile']);
@@ -71,6 +74,7 @@ class ApprovalController extends Controller
             'pengajuan' => $pengajuan,
             'mahasiswa' => $pengajuan->mahasiswa,
             'peminatan' => Peminatan::terurut(['mataKuliah']),
+            'kembali' => AsalHalaman::untukDetail($request, $pengajuan->mahasiswa, 'prodi.approval.index', 'Approval Kecocokan'),
         ]);
     }
 
@@ -78,12 +82,14 @@ class ApprovalController extends Controller
     {
         $this->jalankan(fn () => $pengajuan->approve($request->user(), $this->persetujuanKegiatan($request, $pengajuan)));
 
-        return redirect()->route('prodi.approval.show', $pengajuan)->with('popup', [
+        $kembali = AsalHalaman::untukDetail($request, $pengajuan->mahasiswa, 'prodi.approval.index', 'Approval Kecocokan');
+
+        return redirect()->route('prodi.approval.show', [$pengajuan, ...$kembali['query']])->with('popup', [
             'judul' => 'Pengajuan berhasil diverifikasi',
             'pesan' => "Profil talenta {$pengajuan->mahasiswa->nama_lengkap} sudah dihitung dari Pengajuan #{$pengajuan->nomor_pengajuan} dan tercatat di data mahasiswa.",
             'tombol' => 'Tutup',
             'tombolKedua' => 'Lihat profil talenta',
-            'linkKedua' => route('prodi.data-mahasiswa.show', $pengajuan->mahasiswa),
+            'linkKedua' => route('prodi.data-mahasiswa.show', [$pengajuan->mahasiswa, ...AsalHalaman::dariPengajuan($pengajuan)]),
         ]);
     }
 
@@ -100,11 +106,13 @@ class ApprovalController extends Controller
 
         $this->jalankan(fn () => $pengajuan->reject($request->user(), $data['catatan_prodi']));
 
-        return redirect()->route('prodi.approval.show', $pengajuan)->with('popup', [
+        $kembali = AsalHalaman::untukDetail($request, $pengajuan->mahasiswa, 'prodi.approval.index', 'daftar approval');
+
+        return redirect()->route('prodi.approval.show', [$pengajuan, ...$kembali['query']])->with('popup', [
             'judul' => 'Pengajuan ditolak',
             'pesan' => "Catatan sudah dikirim ke {$pengajuan->mahasiswa->nama_lengkap}. Mahasiswa bisa memperbaiki lalu mengajukan ulang.",
-            'tombol' => 'Kembali ke daftar approval',
-            'link' => route('prodi.approval.index'),
+            'tombol' => $kembali['label'],
+            'link' => $kembali['url'],
         ]);
     }
 

@@ -34,10 +34,14 @@ class ProfilKarierController extends Controller
             'id_job_profile' => $terakhir?->id_job_profile,
         ]);
 
-        $peminatan = Peminatan::terurut(['jobProfiles']);
+        $peminatan = Peminatan::terurut(['jobProfiles', 'mataKuliah']);
+        $mahasiswa->load('khsRegistrasi');
 
         return view('mahasiswa.profil-karier.profil', [
             'mahasiswa' => $mahasiswa,
+            // Revisi M5: langkah Akademik (read-only) diringkas ke langkah 1.
+            'khs' => $mahasiswa->khsRegistrasi,
+            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
             'draft' => $draft,
             'peminatan' => $peminatan,
             'jobPerPeminatan' => self::jobPerPeminatan($peminatan),
@@ -58,24 +62,15 @@ class ProfilKarierController extends Controller
 
         $request->session()->put(self::SESSION_KEY, $data);
 
-        return redirect()->route('mahasiswa.profil-karier.akademik');
+        return redirect()->route('mahasiswa.profil-karier.non-akademik');
     }
 
-    public function akademik(Request $request): View|RedirectResponse
+    /** Revisi M5: langkah Akademik digabung ke langkah 1; URL lama diarahkan ke langkah yang sesuai. */
+    public function akademik(Request $request): RedirectResponse
     {
-        if (! $request->session()->has(self::SESSION_KEY)) {
-            return redirect()->route('mahasiswa.profil-karier.profil');
-        }
-
-        $mahasiswa = $this->mahasiswa($request)->load('khsRegistrasi');
-
-        return view('mahasiswa.profil-karier.akademik', [
-            'mahasiswa' => $mahasiswa,
-            'khs' => $mahasiswa->khsRegistrasi,
-            'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
-            'peminatan' => Peminatan::terurut(['mataKuliah']),
-            'peminatanTerpilih' => $request->session()->get(self::SESSION_KEY.'.kode_peminatan'),
-        ]);
+        return redirect()->route($request->session()->has(self::SESSION_KEY)
+            ? 'mahasiswa.profil-karier.non-akademik'
+            : 'mahasiswa.profil-karier.profil');
     }
 
     public function khs(Request $request): StreamedResponse
@@ -200,7 +195,7 @@ class ProfilKarierController extends Controller
         throw ValidationException::withMessages([
             'pengajuan' => $p->masihMenunggu()
                 ? "Pengajuan #{$p->nomor_pengajuan} masih menunggu verifikasi Prodi. Tunggu hasilnya sebelum mengirim pengajuan baru."
-                : "Pengajuan #{$p->nomor_pengajuan} ditolak Prodi. Perbaiki lewat Resubmit di halaman Status Verifikasi.",
+                : "Pengajuan #{$p->nomor_pengajuan} ditolak Prodi. Perbaiki lewat tombol Perbaiki pengajuan di halaman Status Verifikasi.",
         ]);
     }
 }

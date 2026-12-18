@@ -12,7 +12,7 @@
     </button>
 
     <div data-pendukung-panel role="listbox" aria-multiselectable="true" aria-labelledby="{{ $id }}-label"
-        class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-card">
+        class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-xl border border-garis bg-white p-1 shadow-card">
         @foreach ($skills as $skill)
             <label class="flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm text-ink hover:bg-surface has-disabled:cursor-not-allowed has-disabled:opacity-40">
                 <input type="checkbox" name="{{ $name }}" value="{{ $skill->kode_kompetensi }}" data-nama="{{ $skill->nama_kompetensi }}"

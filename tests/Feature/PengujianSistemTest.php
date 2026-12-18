@@ -133,7 +133,7 @@ class PengujianSistemTest extends TestCase
     private function akunBaru(array $ubah = []): array
     {
         return array_replace([
-            'nim' => '1202241111', 'name' => 'Rina Uji', 'email' => 'rina@potensi.test', 'phone' => '081234567890',
+            'nim' => '1202241111', 'name' => 'Rina Uji', 'email' => 'rina@student.telkomuniversity.ac.id', 'phone' => '081234567890',
             'angkatan' => 2024, 'kelas' => 'SI-48-01', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
         ], $ubah);
     }
@@ -162,9 +162,9 @@ class PengujianSistemTest extends TestCase
             ->assertSessionHasErrors(['nim', 'phone']);
 
         $this->assertNotSame('', $this->pesanError('nim'));
-        $this->assertSame('Format no. telepon tidak valid (contoh: 081234567890).', $this->pesanError('phone'));
+        $this->assertSame('Nomor telepon harus diawali 08 (contoh: 081234567890).', $this->pesanError('phone'));
         $this->assertSame(1, User::where('username', '1202220000')->count());
-        $this->assertDatabaseMissing('mahasiswa', ['email' => 'rina@potensi.test']);
+        $this->assertDatabaseMissing('mahasiswa', ['email' => 'rina@student.telkomuniversity.ac.id']);
     }
 
     /** Skenario REG-03 diganti (catatan persiapan UAT no. 1): input nilai angka dihapus, jadi yang diuji indeks tidak valid. */
@@ -216,7 +216,7 @@ class PengujianSistemTest extends TestCase
         $this->tolak($p)->assertSessionHasNoErrors();
 
         $this->pilihProfil($m)->assertSessionHasErrors('pengajuan');
-        $this->assertStringContainsString('Perbaiki lewat Resubmit', $this->pesanError('pengajuan'));
+        $this->assertStringContainsString('Perbaiki lewat tombol Perbaiki pengajuan', $this->pesanError('pengajuan'));
         $this->assertSame(1, $m->pengajuan()->count());
         $this->assertSame(StatusPengajuan::Ditolak, $p->refresh()->status);
     }
@@ -307,21 +307,23 @@ class PengujianSistemTest extends TestCase
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Menunggu->value]);
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Ditolak->value]);
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Terverifikasi->value]);
+        // Tanpa parameter status, tab default adalah Menunggu Verifikasi (sama dengan Approval Akademik).
+        $this->assertSame(['Andi Pratama'], $this->daftarApproval());
         $this->assertSame(['Andi Pratama'], $this->daftarApproval(['status' => StatusPengajuan::Menunggu->value]));
         $this->assertSame(['Budi Santoso'], $this->daftarApproval(['status' => StatusPengajuan::Ditolak->value]));
         $this->assertSame(['Citra Lestari'], $this->daftarApproval(['status' => StatusPengajuan::Terverifikasi->value]));
 
-        $this->assertSame(['Budi Santoso'], $this->daftarApproval(['q' => 'budi']));
-        $this->assertSame(['Citra Lestari'], $this->daftarApproval(['q' => '1202220003']));
+        $this->assertSame(['Budi Santoso'], $this->daftarApproval(['status' => 'semua', 'q' => 'budi']));
+        $this->assertSame(['Citra Lestari'], $this->daftarApproval(['status' => 'semua', 'q' => '1202220003']));
         $this->assertSame(1, $this->get(route('prodi.approval.index', ['q' => 'budi']))->viewData('totalSemua'));
 
-        $this->assertSame(['Andi Pratama'], $this->daftarApproval(['angkatan' => 2024]));
-        $this->assertSame(['Citra Lestari'], $this->daftarApproval(['peminatan' => 'EIM']));
-        $this->assertSame([], $this->daftarApproval(['peminatan' => 'ERP']));
+        $this->assertSame(['Andi Pratama'], $this->daftarApproval(['status' => 'semua', 'angkatan' => 2024]));
+        $this->assertSame(['Citra Lestari'], $this->daftarApproval(['status' => 'semua', 'peminatan' => 'EIM']));
+        $this->assertSame([], $this->daftarApproval(['status' => 'semua', 'peminatan' => 'ERP']));
 
-        $this->assertSame(['Citra Lestari', 'Budi Santoso', 'Andi Pratama'], $this->daftarApproval(['urutan' => 'terbaru']));
-        $this->assertSame(['Andi Pratama', 'Budi Santoso', 'Citra Lestari'], $this->daftarApproval(['urutan' => 'terlama']));
-        $this->assertSame(['Andi Pratama', 'Budi Santoso', 'Citra Lestari'], $this->daftarApproval(['urutan' => 'nama']));
+        $this->assertSame(['Citra Lestari', 'Budi Santoso', 'Andi Pratama'], $this->daftarApproval(['status' => 'semua', 'urutan' => 'terbaru']));
+        $this->assertSame(['Andi Pratama', 'Budi Santoso', 'Citra Lestari'], $this->daftarApproval(['status' => 'semua', 'urutan' => 'terlama']));
+        $this->assertSame(['Andi Pratama', 'Budi Santoso', 'Citra Lestari'], $this->daftarApproval(['status' => 'semua', 'urutan' => 'nama']));
     }
 
     public function test_apr_02_tolak_tanpa_catatan_atau_terlalu_pendek(): void

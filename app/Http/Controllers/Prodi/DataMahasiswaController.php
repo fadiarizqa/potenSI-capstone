@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\JobProfile;
 use App\Models\Mahasiswa;
 use App\Models\Peminatan;
+use App\Support\AsalHalaman;
 use App\Support\DashboardMahasiswa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class DataMahasiswaController extends Controller
             'terakhir' => $terakhir,
             'acuan' => $acuan,
             'menungguVerifikasi' => $mahasiswa->pengajuan()->where('status', StatusPengajuan::Menunggu)->first(),
+            'kembali' => AsalHalaman::untukProfil($request, $mahasiswa),
             'peminatan' => Peminatan::terurut(['mataKuliah']),
             ...$dashboard,
         ]);

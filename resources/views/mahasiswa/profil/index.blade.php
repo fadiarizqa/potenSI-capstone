@@ -11,7 +11,7 @@
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <form method="POST" action="{{ route('mahasiswa.profil.foto.simpan') }}" enctype="multipart/form-data">
                             @csrf
-                            <label class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:border-brand hover:text-brand focus-within:ring-2 focus-within:ring-brand/30">
+                            <label class="inline-flex items-center gap-1.5 rounded-lg border border-garis px-3 py-1.5 text-xs font-medium text-ink transition hover:border-brand hover:text-brand focus-within:ring-2 focus-within:ring-brand/30">
                                 <x-icon name="upload" size="14" />
                                 {{ $mahasiswa->foto_profil ? 'Ganti foto' : 'Unggah foto' }}
                                 <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="sr-only" data-kirim-saat-dipilih>
@@ -33,7 +33,7 @@
                 </div>
             </div>
 
-            <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 sm:border-l sm:border-line sm:pl-6">
+            <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 sm:border-l sm:border-garis sm:pl-6">
                 <div class="min-w-0">
                     <dt class="text-xs text-muted">Email</dt>
                     <dd class="mt-0.5 truncate font-medium text-ink" title="{{ $mahasiswa->email }}">{{ $mahasiswa->email }}</dd>

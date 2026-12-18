@@ -4,7 +4,7 @@
 @if ($bagian === 'daftar')
     <ul class="mt-4 space-y-3">
         @forelse ($daftarKegiatan as $k)
-            <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#eee] px-4 py-3.5">
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-garis px-4 py-3.5">
                 <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand">{{ $loop->iteration }}</span>
                 <div class="min-w-[9rem] flex-1">
                     <p class="line-clamp-2 text-sm font-medium text-ink">{{ $k->nama_kegiatan }}</p>
@@ -29,7 +29,7 @@
                 </div>
             </li>
         @empty
-            <li class="rounded-xl border border-dashed border-[#e1e3e6] p-4 text-sm text-muted">Tidak ada kegiatan non-akademik di pengajuan ini.</li>
+            <li class="rounded-xl border border-dashed border-garis p-4 text-sm text-muted">Tidak ada kegiatan non-akademik di pengajuan ini.</li>
         @endforelse
     </ul>
 @else

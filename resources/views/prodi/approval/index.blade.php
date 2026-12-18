@@ -1,17 +1,18 @@
 <x-layouts.app title="Approval Kecocokan">
     @php
         $tab = [
-            ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
             ['label' => 'Menunggu Verifikasi', 'status' => \App\Enums\StatusPengajuan::Menunggu, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Menunggu->value] ?? 0],
             ['label' => 'Terverifikasi', 'status' => \App\Enums\StatusPengajuan::Terverifikasi, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Terverifikasi->value] ?? 0],
             ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Ditolak->value] ?? 0],
+            ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
         ];
+        // Nilai query string tab aktif; tanpa parameter berarti Menunggu Verifikasi (default di controller).
+        $statusParam = $filter['status']?->value ?? 'semua';
         $param = array_filter([
             'q' => $filter['cari'], 'angkatan' => $filter['angkatan'], 'peminatan' => $filter['peminatan'],
             'urutan' => $filter['urutan'] !== 'terbaru' ? $filter['urutan'] : null,
         ]);
         $adaFilter = $filter['angkatan'] || $filter['peminatan'] || $filter['urutan'] !== 'terbaru';
-        $chip = 'cursor-pointer rounded-full border border-[#e1e3e6] px-3 py-1.5 text-sm text-ink transition hover:border-brand has-checked:border-brand has-checked:bg-brand/[0.07] has-checked:text-brand';
     @endphp
 
     <div class="space-y-6">
@@ -22,88 +23,43 @@
 
         <section class="card space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-4">
-                <nav aria-label="Filter status" class="flex flex-wrap gap-1 rounded-xl bg-surface p-1">
+                <nav aria-label="Filter status" class="tab-grup flex-wrap">
                     @foreach ($tab as $t)
                         @php($aktif = $filter['status'] === $t['status'])
-                        <a href="{{ route('prodi.approval.index', $param + array_filter(['status' => $t['status']?->value])) }}"
-                            @if ($aktif) aria-current="page" @endif
-                            @class([
-                                'flex items-center gap-1.5 rounded-[9px] px-3.5 py-2 text-sm font-medium whitespace-nowrap transition',
-                                'bg-brand text-white' => $aktif,
-                                'text-ink hover:bg-white' => ! $aktif,
-                            ])>
+                        <a href="{{ route('prodi.approval.index', $param + ['status' => $t['status']?->value ?? 'semua']) }}"
+                            @if ($aktif) aria-current="page" @endif class="tab-status">
                             {{ $t['label'] }}
-                            <span @class(['text-xs font-normal', 'opacity-75' => $aktif, 'text-muted' => ! $aktif])>{{ $t['jumlah'] }}</span>
+                            <span @class(['text-xs font-normal', 'opacity-75' => $aktif, 'text-brand/70' => ! $aktif])>{{ $t['jumlah'] }}</span>
                         </a>
                     @endforeach
                 </nav>
 
                 <div class="flex w-full items-center gap-2 sm:w-auto">
                     <form method="GET" action="{{ route('prodi.approval.index') }}" role="search" class="flex-1 sm:w-[245px] sm:flex-none">
-                        @foreach (array_filter(['status' => $filter['status']?->value] + $param) as $nama => $nilai)
+                        @foreach (['status' => $statusParam] + $param as $nama => $nilai)
                             @if ($nama !== 'q') <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}"> @endif
                         @endforeach
                         <label for="cari" class="sr-only">Cari nama atau NIM</label>
                         <input id="cari" name="q" type="search" value="{{ $filter['cari'] }}" placeholder="Cari nama atau NIM…"
-                            class="h-10 w-full rounded-[10px] border border-[#eee] bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none">
+                            class="input-cari">
                     </form>
 
-                    <details class="relative" data-popover>
-                        <summary class="flex h-10 cursor-pointer list-none items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover [&::-webkit-details-marker]:hidden">
-                            <x-icon name="sort" size="20" />
-                            Filter
-                            @if ($adaFilter) <span class="size-1.5 rounded-full bg-white" aria-label="filter aktif"></span> @endif
-                        </summary>
-                        <form method="GET" action="{{ route('prodi.approval.index') }}"
-                            class="absolute top-12 right-0 z-30 w-[256px] rounded-2xl border border-line bg-white shadow-card">
-                            @if ($filter['status']) <input type="hidden" name="status" value="{{ $filter['status']->value }}"> @endif
-                            @if ($filter['cari'] !== '') <input type="hidden" name="q" value="{{ $filter['cari'] }}"> @endif
-
-                            <div class="flex items-center justify-between px-4 pt-4 pb-1">
-                                <p class="text-sm font-semibold text-ink">Filter</p>
-                                <a href="{{ route('prodi.approval.index', array_filter(['status' => $filter['status']?->value, 'q' => $filter['cari']])) }}" class="text-xs font-medium text-brand hover:underline">Reset</a>
-                            </div>
-
-                            <div class="space-y-4 px-4 py-3">
-                                <fieldset>
-                                    <legend class="mb-2 text-xs text-muted">Angkatan</legend>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @foreach ($pilihanAngkatan as $tahun)
-                                            <label class="{{ $chip }}"><input type="radio" name="angkatan" value="{{ $tahun }}" class="sr-only" @checked($filter['angkatan'] === $tahun)>{{ $tahun }}</label>
-                                        @endforeach
-                                    </div>
-                                </fieldset>
-                                <fieldset>
-                                    <legend class="mb-2 text-xs text-muted">Peminatan</legend>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        <label class="{{ $chip }}"><input type="radio" name="peminatan" value="" class="sr-only" @checked(! $filter['peminatan'])>Semua</label>
-                                        @foreach ($pilihanPeminatan as $p)
-                                            <label class="{{ $chip }}"><input type="radio" name="peminatan" value="{{ $p->kode_peminatan }}" class="sr-only" @checked($filter['peminatan'] === $p->kode_peminatan)>{{ $p->kode_peminatan }}</label>
-                                        @endforeach
-                                    </div>
-                                </fieldset>
-                                <fieldset>
-                                    <legend class="mb-2 text-xs text-muted">Urutkan</legend>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @foreach ($pilihanUrutan as $nilai => $label)
-                                            <label class="{{ $chip }}"><input type="radio" name="urutan" value="{{ $nilai }}" class="sr-only" @checked($filter['urutan'] === $nilai)>{{ $label }}</label>
-                                        @endforeach
-                                    </div>
-                                </fieldset>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3 border-t border-[#f0f0f0] p-4">
-                                <button type="button" data-tutup-popover class="rounded-xl border border-[#e1e3e6] py-2.5 text-sm font-medium text-ink hover:bg-surface">Batal</button>
-                                <button type="submit" class="rounded-xl bg-brand py-2.5 text-sm font-medium text-white hover:bg-brand-hover">Terapkan</button>
-                            </div>
-                        </form>
-                    </details>
+                    @include('prodi._filter-popover', [
+                        'action' => route('prodi.approval.index'),
+                        'tetap' => ['status' => $statusParam, 'q' => $filter['cari']],
+                        'adaFilter' => $adaFilter,
+                        'kelompok' => [
+                            ['label' => 'Angkatan', 'name' => 'angkatan', 'semua' => 'Semua', 'dipilih' => $filter['angkatan'], 'pilihan' => array_combine($pilihanAngkatan, $pilihanAngkatan)],
+                            ['label' => 'Peminatan', 'name' => 'peminatan', 'semua' => 'Semua', 'dipilih' => $filter['peminatan'], 'pilihan' => $pilihanPeminatan->pluck('kode_peminatan', 'kode_peminatan')->all()],
+                            ['label' => 'Urutkan', 'name' => 'urutan', 'dipilih' => $filter['urutan'], 'pilihan' => $pilihanUrutan],
+                        ],
+                    ])
                 </div>
             </div>
 
             <ul class="space-y-3">
                 @forelse ($pengajuan as $p)
-                    <li class="kartu-interaktif rounded-2xl border border-[#eee] p-4">
+                    <li class="kartu-interaktif rounded-2xl border border-garis p-4">
                         <div class="flex items-start gap-3">
                             <span class="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-xs font-medium text-muted">{{ $p->mahasiswa->initials() }}</span>
                             <div class="min-w-0 flex-1">
@@ -144,13 +100,17 @@
                                             </dd>
                                         </div>
                                     </dl>
-                                    <a href="{{ route('prodi.approval.show', $p) }}" class="btn-primary w-auto px-4 py-2.5">Lihat detail</a>
+                                    @if ($p->status === \App\Enums\StatusPengajuan::Menunggu)
+                                        <a href="{{ route('prodi.approval.show', $p) }}" class="btn-primary w-auto px-4 py-2.5">Periksa</a>
+                                    @else
+                                        <a href="{{ route('prodi.approval.show', $p) }}" class="btn-netral w-auto px-4 py-2.5">Lihat detail</a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
                     </li>
                 @empty
-                    <li class="rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
+                    <li class="rounded-2xl border border-dashed border-garis p-10 text-center text-sm text-muted">
                         {{ $totalSemua === 0 && ! $adaFilter && $filter['cari'] === '' ? 'Belum ada pengajuan dari mahasiswa.' : 'Tidak ada pengajuan yang sesuai dengan pencarian / filter ini.' }}
                     </li>
                 @endforelse
