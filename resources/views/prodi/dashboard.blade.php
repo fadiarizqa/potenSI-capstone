@@ -8,22 +8,34 @@
     @endphp
 
     <div class="space-y-6">
-        <x-sapaan :nama="auth()->user()->name">
-            @if ($menungguAkademik || $menungguPengajuan)
-                <div class="flex flex-wrap gap-2 text-sm">
+        <x-sapaan :nama="auth()->user()->name" />
+
+        {{-- Revisi UAT: banner aksi tinjau di bawah sapaan (frame Figma "Dashboard Prodi - revisi"). Tombol hanya muncul untuk jenis data yang menunggu; banner hilang kalau tidak ada. --}}
+        @php
+            $totalMenunggu = $menungguAkademik + $menungguPengajuan;
+            $rincianMenunggu = collect([
+                $menungguAkademik ? $angka($menungguAkademik).' data akademik' : null,
+                $menungguPengajuan ? $angka($menungguPengajuan).' data pengajuan kecocokan' : null,
+            ])->filter()->implode(' · ');
+        @endphp
+        @if ($totalMenunggu)
+            <section aria-label="Perlu ditinjau" class="flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-2xl border border-[#f2ddb0] bg-[#fff8ec] px-5 py-3.5">
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-[#d3a74f] text-base font-semibold text-white" aria-hidden="true">!</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-ink">{{ $angka($totalMenunggu) }} data menunggu verifikasi</p>
+                    <p class="mt-0.5 text-xs text-muted">{{ $rincianMenunggu }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
                     @if ($menungguAkademik)
-                        <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
-                            <span class="size-2 rounded-full bg-[#e0a325]"></span>{{ $menungguAkademik }} data akademik menunggu
-                        </a>
+                        <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="btn-primary w-auto px-4 py-2">Tinjau Data Akademik ({{ $angka($menungguAkademik) }})</a>
                     @endif
                     @if ($menungguPengajuan)
-                        <a href="{{ route('prodi.approval.index', ['status' => \App\Enums\StatusPengajuan::Menunggu->value]) }}" class="kartu-interaktif inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 font-medium text-ink">
-                            <span class="size-2 rounded-full bg-brand"></span>{{ $menungguPengajuan }} pengajuan menunggu
-                        </a>
+                        <a href="{{ route('prodi.approval.index', ['status' => \App\Enums\StatusPengajuan::Menunggu->value]) }}"
+                            class="inline-flex items-center justify-center rounded-xl bg-[#121c38] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#0b1226] focus:ring-2 focus:ring-[#121c38]/30 focus:ring-offset-2 focus:outline-none active:scale-[0.98]">Tinjau Data Kecocokan ({{ $angka($menungguPengajuan) }})</a>
                     @endif
                 </div>
-            @endif
-        </x-sapaan>
+            </section>
+        @endif
 
         <div class="grid gap-6 md:grid-cols-2 min-[75rem]:grid-cols-[260px_1fr]">
             <section class="flex min-h-[176px] flex-col justify-between rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-6 text-white min-[75rem]:col-start-1 min-[75rem]:row-start-1">
@@ -44,14 +56,14 @@
             <section class="rounded-3xl bg-white p-6 shadow-soft md:col-span-2 min-[75rem]:col-span-1 min-[75rem]:col-start-2 min-[75rem]:row-span-2 min-[75rem]:row-start-1">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h2 class="{{ $judul }}">Status data mahasiswa</h2>
+                        <h2 class="{{ $judul }}">Status approval data mahasiswa</h2>
                         <p class="text-xs text-muted">{{ $angka($status['total']) }} mahasiswa aktif</p>
                     </div>
                     <x-filter-select name="status_angkatan" :value="$status['angkatan']" :options="$opsiAngkatan" semua="Semua angkatan" label="Angkatan untuk status pengisian" />
                 </div>
                 @foreach ([
-                    ['judul' => 'Data akademik', 'baris' => $status['barisAkademik'], 'tinjau' => route('prodi.verifikasi-akademik.index')],
-                    ['judul' => 'Pengajuan kecocokan job profile', 'baris' => $status['baris'], 'tinjau' => route('prodi.approval.index', array_filter(['status' => \App\Enums\StatusPengajuan::Menunggu->value, 'angkatan' => $status['angkatan']]))],
+                    ['judul' => 'Data akademik', 'baris' => $status['barisAkademik']],
+                    ['judul' => 'Pengajuan kecocokan job profile', 'baris' => $status['baris']],
                 ] as $grup)
                     <div @class(['mt-5', 'border-t border-[#eef0f5] pt-5' => ! $loop->first])>
                         <h3 class="text-sm font-medium text-ink">{{ $grup['judul'] }}</h3>
@@ -70,9 +82,6 @@
                                     <dd class="mt-1 flex flex-wrap items-baseline gap-x-1.5">
                                         <span class="text-xl font-medium text-ink">{{ $angka($b['jumlah']) }}</span>
                                         <span class="text-xs text-muted">{{ $persen($b['persen']) }}</span>
-                                        @if ($b['status'] === \App\Enums\StatusPengajuan::Menunggu->value && $b['jumlah'] > 0)
-                                            <a href="{{ $grup['tinjau'] }}" class="text-xs font-medium text-brand hover:underline">Tinjau →</a>
-                                        @endif
                                     </dd>
                                 </div>
                             @endforeach
@@ -183,11 +192,11 @@
                         {{ $jobMode === 'cocok' ? 'Skor kecocokan tertinggi' : 'Job profile yang dituju di pengajuan terakhir' }} · {{ $angka($jobRole['total']) }} mahasiswa
                     </p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <nav aria-label="Jenis data" class="flex gap-1 rounded-[10px] bg-surface p-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <nav aria-label="Jenis data" class="flex h-[38px] gap-0.5 rounded-[10px] bg-[#eff1ff] p-[3px]">
                         @foreach (['cocok' => 'Skor tertinggi', 'dituju' => 'Dituju mahasiswa'] as $mode => $label)
                             <a href="{{ request()->fullUrlWithQuery(['job_mode' => $mode]) }}" data-jaga-scroll @if ($jobMode === $mode) aria-current="page" @endif
-                                @class(['rounded-lg px-3 py-1.5 text-sm transition', 'bg-white font-medium text-ink shadow-soft' => $jobMode === $mode, 'text-muted hover:text-ink' => $jobMode !== $mode])>{{ $label }}</a>
+                                @class(['flex items-center rounded-lg px-3 text-sm transition focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none', 'bg-brand font-medium text-white shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]' => $jobMode === $mode, 'text-brand hover:bg-white' => $jobMode !== $mode])>{{ $label }}</a>
                         @endforeach
                     </nav>
                     <x-filter-select name="job_angkatan" :value="$jobRole['angkatan']" :options="$opsiAngkatan" semua="Semua angkatan" label="Angkatan untuk kecenderungan job role" />
@@ -202,7 +211,7 @@
             </div>
 
             @if ($jobRole['baris'] === [])
-                <p class="mt-6 rounded-2xl border border-dashed border-[#e1e3e6] p-10 text-center text-sm text-muted">
+                <p class="mt-6 rounded-2xl border border-dashed border-garis p-10 text-center text-sm text-muted">
                     {{ $jobMode === 'cocok' ? 'Belum ada profil talenta terverifikasi untuk filter ini.' : 'Belum ada pengajuan untuk filter ini.' }}
                 </p>
             @else

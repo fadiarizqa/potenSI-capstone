@@ -39,6 +39,7 @@ class StatusVerifikasiController extends Controller
             'statusAktif' => $status,
             'cari' => $cari,
             'profilAktifId' => $semua->firstWhere('status', StatusPengajuan::Terverifikasi)?->id_pengajuan,
+            'pengajuanDitolak' => $semua->firstWhere('status', StatusPengajuan::Ditolak),
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\NomorTelepon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +28,8 @@ class RegisterController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['phone' => NomorTelepon::normalisasi($request->input('phone'))]);
+
         $data = $request->validate(
             [...self::rules($request->integer('angkatan')), 'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()]],
             self::messages(),
@@ -44,8 +47,8 @@ class RegisterController extends Controller
         return [
             'nim' => ['required', 'digits_between:8,15', 'unique:mahasiswa,nim', 'unique:users,username'],
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:100', 'unique:mahasiswa,email'],
-            'phone' => ['required', 'string', 'max:20', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:100', 'ends_with:@'.config('potensi.domain_email_sso'), 'unique:mahasiswa,email'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^08[0-9]{7,12}$/'],
             'angkatan' => ['required', 'integer', Rule::in(self::angkatanOptions())],
             'kelas' => ['required', 'string', Rule::in($angkatan ? self::kelasUntuk($angkatan) : [])],
         ];
@@ -54,8 +57,9 @@ class RegisterController extends Controller
     public static function messages(): array
     {
         return [
-            'phone.regex' => 'Format no. telepon tidak valid (contoh: 081234567890).',
+            'phone.regex' => 'Nomor telepon harus diawali 08 (contoh: 081234567890).',
             'kelas.in' => 'Kelas tidak sesuai dengan angkatan yang dipilih.',
+            'email.ends_with' => 'Gunakan email SSO Telkom University (@'.config('potensi.domain_email_sso').').',
         ];
     }
 

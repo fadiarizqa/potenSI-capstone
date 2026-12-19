@@ -17,9 +17,13 @@ use Illuminate\Support\Collection;
 class Mahasiswa extends Model
 {
     protected $table = 'mahasiswa';
+
     protected $primaryKey = 'id_user';
+
     public $incrementing = false;
+
     public $timestamps = false;
+
     protected function casts(): array
     {
         return [
@@ -60,6 +64,12 @@ class Mahasiswa extends Model
     public function canSubmit(): bool
     {
         return ! $this->pengajuan()->whereIn('status', [StatusPengajuan::Menunggu, StatusPengajuan::Ditolak])->exists();
+    }
+
+    /** Pengajuan ditolak terbaru yang perlu diperbaiki (revisi M4). */
+    public function pengajuanDitolak(): ?PengajuanProfil
+    {
+        return $this->pengajuan()->where('status', StatusPengajuan::Ditolak)->first();
     }
 
     public function pengajuanPenghalang(): ?PengajuanProfil

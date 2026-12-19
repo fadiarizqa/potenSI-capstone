@@ -1,35 +1,29 @@
-<x-layouts.auth title="Daftar akun" width="max-w-2xl">
-    <div class="mb-6 grid grid-cols-2 gap-2" aria-hidden="true">
-        <span class="h-1 rounded-full bg-brand"></span>
-        <span class="h-1 rounded-full bg-line"></span>
-    </div>
+<x-layouts.auth title="Daftar akun" width="lg:w-[704px]" kartu-lebar>
+    @include('auth._langkah', ['langkah' => 1])
 
-    <div class="flex items-center justify-between gap-4">
-        <p class="text-sm text-muted">Selamat Datang, Mahasiswa!</p>
-        <span class="shrink-0 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">Langkah 1/2</span>
-    </div>
-    <h1 class="mt-2 text-4xl font-medium tracking-tight">Daftar akun PotenSI</h1>
-    <p class="mt-4 text-sm text-muted">Lengkapi identitas dan buat password untuk akun mahasiswamu. Kolom bertanda <x-wajib /> wajib diisi.</p>
+    <h1 class="mt-3 text-4xl font-medium tracking-[-0.04em] text-ink sm:text-[44px]">Daftar akun PotenSI</h1>
+    <p class="mt-3 text-base text-muted">Lengkapi identitas dan buat password untuk akun mahasiswamu. Kolom bertanda <x-wajib /> wajib diisi.</p>
 
     @php
         $text = [
             ['nim', 'NIM', 'Masukkan NIM', 'text', 'off', 'NIM akan jadi username saat masuk.'],
             ['name', 'Nama lengkap', 'Masukkan nama lengkap', 'text', 'name', null],
-            ['email', 'Email', 'Masukkan email', 'email', 'email', null],
-            ['phone', 'No. telepon', 'Masukkan no. telepon', 'tel', 'tel', null],
+            ['email', 'Email SSO', 'nama@'.config('potensi.domain_email_sso'), 'email', 'email', 'Gunakan email SSO Telkom University'],
+            ['phone', 'No. telepon', 'Contoh: 081234567890', 'tel', 'tel', 'Isi nomor HP aktif dengan format 08, contoh 081234567890.'],
         ];
     @endphp
 
-    <form method="POST" action="{{ route('register.store') }}" class="mt-6 space-y-5" novalidate>
+    <form method="POST" action="{{ route('register.store') }}" class="mt-4 space-y-4" novalidate>
         @csrf
 
-        <div class="grid gap-5 sm:grid-cols-2">
+        <div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             @foreach ($text as [$field, $label, $placeholder, $type, $autocomplete, $hint])
                 <div>
                     <label for="{{ $field }}" class="field-label">{{ $label }} <x-wajib /></label>
                     <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ old($field, $akun[$field] ?? '') }}" required
                         placeholder="{{ $placeholder }}" autocomplete="{{ $autocomplete }}" class="field-input"
                         @if ($field === 'nim') inputmode="numeric" @endif
+                        @if ($field === 'phone') inputmode="tel" data-nomor-telepon @endif
                         @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
                     @error($field)
                         <p id="{{ $field }}-error" class="field-error">{{ $message }}</p>
@@ -85,10 +79,10 @@
             </div>
         </div>
 
-        <button type="submit" class="btn-primary">Lanjut ke nilai akademik</button>
+        <button type="submit" class="btn-primary p-4">Lanjut ke nilai akademik</button>
     </form>
 
-    <p class="mt-6 text-center text-sm text-muted">
+    <p class="mt-4 text-center text-sm text-muted">
         Sudah punya akun? <a href="{{ route('login') }}" class="font-medium text-navy hover:underline">Masuk</a>
     </p>
 </x-layouts.auth>

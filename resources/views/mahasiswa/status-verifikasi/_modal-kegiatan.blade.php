@@ -17,14 +17,14 @@
 <dialog id="modal-kegiatan-{{ $k->id_kegiatan }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id_kegiatan }}-judul"
     class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
     <div class="flex items-start gap-3 px-6 pt-6 pb-5">
-        <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-                <span class="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand">{{ $k->kategori->nama_kategori }}</span>
-                <span class="text-xs text-muted">Kegiatan {{ $nomor }} dari {{ $total }}</span>
-            </div>
-            <h3 id="modal-kegiatan-{{ $k->id_kegiatan }}-judul" class="mt-1.5 text-xl font-semibold">{{ $k->nama_kegiatan }}</h3>
+        {{-- Nomor sama dengan bulatan di daftar kegiatan; kategori sudah ada di rincian di bawah. --}}
+        <div class="flex min-w-0 flex-1 items-start gap-3">
+            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand" aria-hidden="true">{{ $nomor }}</span>
+            <h3 id="modal-kegiatan-{{ $k->id_kegiatan }}-judul" class="min-w-0 pt-0.5 text-xl font-semibold">
+                <span class="sr-only">Kegiatan {{ $nomor }} dari {{ $total }}: </span>{{ $k->nama_kegiatan }}
+            </h3>
         </div>
-        <button type="button" data-tutup-modal aria-label="Tutup" class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface text-sm text-muted hover:bg-[#eef0f5]">✕</button>
+        <button type="button" data-tutup-modal aria-label="Tutup" class="tombol-x">✕</button>
     </div>
 
     <div class="max-h-[60vh] space-y-5 overflow-y-auto px-6 pt-5 pb-6">
@@ -78,13 +78,15 @@
         <section class="space-y-2.5">
             <h4 class="text-sm font-semibold">Bukti kegiatan</h4>
             @if ($bukti)
-                <div class="flex items-center gap-2 rounded-xl border border-[#eee] p-3">
+                <div class="flex items-center gap-2 rounded-xl border border-garis p-3">
                     <x-icon name="file-pdf" size="46" />
                     <div class="min-w-0 flex-1 text-xs">
                         <p class="truncate font-semibold text-[#1f1f1f]">{{ $bukti->nama_file }}</p>
                         <p class="mt-1 text-muted">Diunggah {{ $bukti->tanggal_unggah->locale('id')->translatedFormat('j M Y') }} · {{ $bukti->ukuranLabel() }}</p>
                     </div>
-                    <a href="{{ route($dokumenRoute, $bukti) }}" target="_blank" rel="noopener" aria-label="Buka file bukti {{ $k->nama_kegiatan }}" class="rounded-full p-1 hover:bg-brand/5">
+                    {{-- Revisi M6: pratinjau bukti langsung di halaman (mahasiswa & Prodi), tanpa pindah tab. --}}
+                    <a href="{{ route($dokumenRoute, $bukti) }}" target="_blank" rel="noopener" aria-label="Pratinjau file bukti {{ $k->nama_kegiatan }}" title="Pratinjau"
+                        data-pratinjau data-pratinjau-url="{{ route($dokumenRoute, $bukti) }}" data-pratinjau-nama="{{ $bukti->nama_file }}" class="rounded-full p-1 hover:bg-brand/5">
                         <x-icon name="eye-blue" size="24" />
                     </a>
                 </div>
@@ -94,13 +96,12 @@
         </section>
     </div>
 
-    <div class="flex items-center justify-between bg-surface px-6 py-4">
+    <div class="flex items-center bg-surface px-6 py-4">
         <div class="flex gap-4 text-sm font-medium">
             <button type="button" @if ($idSebelum) data-modal-ke="{{ $idSebelum }}" @else disabled @endif
                 class="text-brand hover:underline disabled:cursor-not-allowed disabled:text-[#9a9ca3] disabled:no-underline">‹&nbsp;&nbsp;Sebelumnya</button>
             <button type="button" @if ($idBerikut) data-modal-ke="{{ $idBerikut }}" @else disabled @endif
                 class="text-brand hover:underline disabled:cursor-not-allowed disabled:text-[#9a9ca3] disabled:no-underline">Berikutnya&nbsp;&nbsp;›</button>
         </div>
-        <button type="button" data-tutup-modal class="btn-primary w-auto p-4">Tutup</button>
     </div>
 </dialog>

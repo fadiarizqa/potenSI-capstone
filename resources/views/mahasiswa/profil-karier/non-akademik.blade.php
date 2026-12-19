@@ -2,11 +2,11 @@
     @php
         $daftarLama = old('kegiatan');
         $blok = is_array($daftarLama) ? $daftarLama : [];
-        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung');
+        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung') + ['tombolSelesai' => true];
     @endphp
 
     <div class="space-y-6">
-        <x-stepper :steps="['Profil dan Peminatan', 'Akademik', 'Non-Akademik']" :current="3" />
+        <x-stepper :steps="['Profil dan Peminatan', 'Kegiatan Non-Akademik']" :current="2" />
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Input data non-akademik</h2>
@@ -28,29 +28,20 @@
             </div>
         @endif
 
-        <section class="card space-y-4">
-            <h3 class="text-base font-medium text-ink">Perhitungan Bobot Skor yang Didapatkan</h3>
-            <div class="overflow-hidden rounded-2xl border border-[#eee]">
-                <table class="w-full text-sm" data-tabel-skor>
-                    <caption class="sr-only">Jumlah skor rubrik per kategori, dibatasi batas per kompetensi</caption>
-                    <thead class="bg-surface text-muted">
-                        <tr class="divide-x divide-[#f5f5f5]">
-                            <th scope="col" class="p-2.5 font-medium">Kategori Kegiatan</th>
-                            <th scope="col" class="w-[321px] p-2.5 font-medium">Perhitungan Skor yang Didapatkan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#f5f5f5] border-t border-[#f5f5f5]">
-                        @foreach ($kategori as $kat)
-                            <tr class="divide-x divide-[#f5f5f5]">
-                                <td class="p-3 font-medium text-ink">{{ $kat->nama_kategori }}</td>
-                                <td class="p-3 text-center font-medium text-ink" data-skor-kategori="{{ $kat->kode_kategori }}" data-maks="{{ $kat->batas_per_kompetensi }}">
-                                    {{ $skor[$kat->kode_kategori]['skor'] }}/{{ $skor[$kat->kode_kategori]['maks'] }}
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        {{-- Revisi M5: ringkasan skor per kategori dibuat ringkas (chip), skor juga tampil di judul tiap kelompok kegiatan. --}}
+        <section aria-labelledby="judul-skor" class="card space-y-3">
+            <h3 id="judul-skor" class="text-base font-medium text-ink">Skor yang didapatkan per kategori</h3>
+            <ul class="grid gap-2 sm:grid-cols-3 lg:grid-cols-5" data-tabel-skor>
+                @foreach ($kategori as $kat)
+                    <li class="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2.5 text-sm">
+                        <span class="text-muted">{{ $kat->nama_kategori }}</span>
+                        <span class="font-semibold text-ink" data-skor-kategori="{{ $kat->kode_kategori }}" data-maks="{{ $kat->batas_per_kompetensi }}">
+                            {{ $skor[$kat->kode_kategori]['skor'] }}/{{ $skor[$kat->kode_kategori]['maks'] }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+            <p class="text-xs text-muted">Skor tiap kategori dibatasi nilai maksimal di kanan garis miring.</p>
         </section>
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan data-rubrik='@json($rubrikPerKategori)'>
@@ -68,7 +59,7 @@
                 @endforeach
             </div>
 
-            <p data-kegiatan-kosong class="hidden rounded-xl border border-dashed border-[#e1e3e6] p-4 text-center text-sm text-muted">
+            <p data-kegiatan-kosong class="hidden rounded-xl border border-dashed border-garis p-4 text-center text-sm text-muted">
                 Belum ada kegiatan. Kamu tetap bisa submit tanpa kegiatan, atau tambahkan lewat tombol di bawah.
                 Profil talenta tetap dihitung dari nilai mata kuliah.
             </p>
@@ -80,7 +71,7 @@
 
             <div class="flex justify-end pt-2">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
-                    <a href="{{ route('mahasiswa.profil-karier.akademik') }}" class="btn-secondary">Kembali</a>
+                    <a href="{{ route('mahasiswa.profil-karier.profil') }}" class="btn-secondary">Kembali</a>
                     <button type="submit" class="btn-primary p-4">Submit</button>
                 </div>
             </div>

@@ -1,9 +1,11 @@
 <x-layouts.auth title="Masuk">
-    <p class="text-sm text-muted">Selamat datang kembali</p>
-    <h1 class="mt-2 text-4xl font-medium tracking-tight">Masuk ke <span class="text-navy">PotenSI</span></h1>
-    <p class="mt-4 text-sm text-muted">Gunakan NIM (mahasiswa) atau username (admin Prodi). Kamu otomatis diarahkan sesuai peran akun.</p>
+    <div class="space-y-3">
+        <p class="text-sm text-muted">Selamat datang kembali</p>
+        <h1 class="text-[40px] leading-tight font-medium tracking-[-0.04em] text-ink">Masuk ke <span class="text-navy">PotenSI</span></h1>
+        <p class="text-sm leading-normal text-muted">Gunakan NIM (mahasiswa) atau username (admin Prodi). Kamu otomatis diarahkan sesuai peran akun.</p>
+    </div>
 
-    <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-5" novalidate>
+    <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-6" novalidate>
         @csrf
 
         <div>
@@ -21,8 +23,7 @@
             <x-password-input name="password" placeholder="Masukkan password" required />
         </div>
 
-
-        <button type="submit" class="btn-primary">Masuk</button>
+        <button type="submit" class="btn-primary p-4">Masuk</button>
     </form>
 
     <p class="mt-6 text-center text-sm text-muted">

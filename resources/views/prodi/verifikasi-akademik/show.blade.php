@@ -4,7 +4,7 @@
 
     <div class="space-y-6">
         <div>
-            <a href="{{ route('prodi.verifikasi-akademik.index') }}" class="text-sm text-brand hover:underline">← Kembali ke Approval Akademik</a>
+            <a href="{{ $kembali['url'] }}" class="text-sm text-brand hover:underline">← {{ $kembali['label'] }}</a>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">{{ $mahasiswa->nama_lengkap }} · Data akademik</h2>
                 <x-status-badge :status="$mahasiswa->status_akademik" />
@@ -49,6 +49,7 @@
             <dialog id="modal-setujui" data-modal aria-labelledby="modal-setujui-judul" class="{{ $kartuModal }}">
                 <form method="POST" action="{{ route('prodi.verifikasi-akademik.setujui', $mahasiswa) }}" class="flex gap-6">
                     @csrf
+                    @foreach ($kembali['query'] as $nama => $nilai) <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}"> @endforeach
                     <span class="grid size-12 shrink-0 place-items-center rounded-full border-8 border-[#edfaef] bg-[#c7f1cd]">
                         <x-icon name="check-circle" size="24" />
                     </span>
@@ -58,7 +59,7 @@
                             <p class="text-sm leading-[1.2] text-muted">Indeks mata kuliah sudah sesuai dengan KHS. Mahasiswa bisa langsung mengajukan profil karier.</p>
                         </div>
                         <div class="flex justify-end gap-4">
-                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
+                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-garis px-6 text-sm font-medium text-ink hover:bg-surface">Batalkan</button>
                             <button type="submit" class="h-[34px] rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Setujui</button>
                         </div>
                     </div>
@@ -68,6 +69,7 @@
             <dialog id="modal-tolak" data-modal aria-labelledby="modal-tolak-judul" @if ($errors->tolak->any()) data-buka-otomatis @endif class="{{ $kartuModal }}">
                 <form method="POST" action="{{ route('prodi.verifikasi-akademik.tolak', $mahasiswa) }}" class="flex gap-6" novalidate>
                     @csrf
+                    @foreach ($kembali['query'] as $nama => $nilai) <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}"> @endforeach
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#fdecec] text-[30px] leading-none font-semibold text-[#c62828]" aria-hidden="true">!</span>
                     <div class="flex-1 space-y-12">
                         <div class="space-y-4">
@@ -79,7 +81,7 @@
                                 <label for="catatan_akademik" class="text-sm font-semibold text-ink">Catatan Prodi <span class="text-[#c62828]">*</span></label>
                                 <textarea id="catatan_akademik" name="catatan_akademik" rows="4" required minlength="10" maxlength="2000"
                                     placeholder="Jelaskan apa yang perlu diperbaiki, mis. indeks PBO tidak sesuai KHS atau KHS tidak terbaca."
-                                    class="block w-full resize-y rounded-[10px] border border-[#eee] p-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                                    class="block w-full resize-y rounded-[10px] border border-garis p-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
                                     @if ($errors->tolak->has('catatan_akademik')) aria-invalid="true" aria-describedby="catatan-error" @endif>{{ old('catatan_akademik') }}</textarea>
                                 @if ($errors->tolak->has('catatan_akademik'))
                                     <p id="catatan-error" class="field-error">{{ $errors->tolak->first('catatan_akademik') }}</p>
@@ -89,8 +91,8 @@
                             </div>
                         </div>
                         <div class="flex justify-end gap-4">
-                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-brand px-6 text-sm font-medium text-brand hover:bg-brand/5">Batalkan</button>
-                            <button type="submit" class="h-[34px] rounded-lg bg-brand px-6 text-sm font-medium text-white hover:bg-brand-hover">Tolak</button>
+                            <button type="button" data-tutup-modal class="h-[34px] rounded-lg border border-garis px-6 text-sm font-medium text-ink hover:bg-surface">Batalkan</button>
+                            <button type="submit" class="h-[34px] rounded-lg bg-[#c62828] px-6 text-sm font-medium text-white hover:bg-[#a82020]">Tolak</button>
                         </div>
                     </div>
                 </form>

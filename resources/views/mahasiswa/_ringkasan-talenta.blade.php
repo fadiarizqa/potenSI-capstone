@@ -4,7 +4,7 @@
     $labelStatus = ['terverifikasi' => 'Terverifikasi', 'menunggu' => 'Menunggu', 'ditolak' => 'Ditolak'];
     $totalAjuan = array_sum($statusAjuan);
     $acuan = $profil ?? $pengajuanTerakhir;
-    $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e1e3e6] p-6 text-center text-sm text-muted';
+    $kosong = 'flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-garis p-6 text-center text-sm text-muted';
 @endphp
     <div class="grid gap-6 md:grid-cols-2 min-[84rem]:grid-cols-[minmax(0,1.3fr)_minmax(200px,0.6fr)_minmax(0,1fr)]">
         <section class="relative h-[280px] overflow-hidden rounded-3xl bg-[linear-gradient(152.5deg,#0851bf_7.14%,#111111_78.57%)] p-7 text-white md:col-span-2 min-[84rem]:col-span-1">
@@ -13,8 +13,22 @@
             <div class="relative flex h-full flex-col">
                 <p class="text-sm text-white/80">{{ $untukProdi ? 'Kecocokan dengan job profile tujuan' : 'Kecocokan kamu dengan job profile' }}</p>
                 <h2 class="mt-6 w-[200px] text-[36px] leading-[34px] font-medium tracking-[-0.03em]">{{ $acuan?->jobProfile->nama_job_profile ?? 'Belum dipilih' }}</h2>
-                <span class="mt-auto w-fit rounded-full bg-white/10 px-3.5 py-2 text-xs font-medium">
-                    Peminatan Terpilih: {{ $acuan?->kode_peminatan ?? '–' }}{{ $acuan && ! $profil ? ' · belum terverifikasi' : '' }}
+                {{-- Revisi M8: jelaskan bahwa ini peminatan yang DIPILIH di pengajuan, bukan hasil hitung nilai. --}}
+                @php
+                    $siapa = $untukProdi ? 'dipilih mahasiswa' : 'kamu pilih';
+                    $tipPeminatan = $acuan
+                        ? "Peminatan pilihan\nPeminatan yang {$siapa} saat mengisi Profil Karier di Pengajuan #{$acuan->nomor_pengajuan}. Ini bukan hasil perhitungan nilai; persentase kecocokan dihitung untuk job profile pilihan ini."
+                        : "Peminatan pilihan\nAkan terisi dengan peminatan yang {$siapa} saat mengajukan Profil Karier. Ini bukan hasil perhitungan nilai.";
+                @endphp
+                <span class="mt-auto flex w-fit max-w-full items-center gap-1.5 rounded-full bg-white/10 py-2 pr-2 pl-3.5 text-xs font-medium">
+                    <span class="truncate">
+                        {{ $untukProdi ? 'Peminatan pilihan' : 'Peminatan pilihanmu' }}: {{ $acuan?->kode_peminatan ?? '–' }}
+                        @if ($acuan)
+                            <span class="font-normal text-white/70">· Pengajuan #{{ $acuan->nomor_pengajuan }}{{ $profil ? '' : ', belum terverifikasi' }}</span>
+                        @endif
+                    </span>
+                    <button type="button" data-tip="{{ $tipPeminatan }}" aria-label="{{ str_replace("\n", ': ', $tipPeminatan) }}"
+                        class="grid size-5 shrink-0 place-items-center rounded-full bg-white/15 text-[11px] font-semibold hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none">i</button>
                 </span>
             </div>
 
@@ -173,7 +187,7 @@
                         </li>
                     @endforeach
                 </ol>
-                @php($linkRiwayat = $untukProdi ? route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => 'riwayat']) : route('mahasiswa.status-verifikasi.index'))
+                @php($linkRiwayat = $untukProdi ? route('prodi.data-mahasiswa.show', [$mahasiswa, 'tab' => 'riwayat', ...($kembali['query'] ?? [])]) : route('mahasiswa.status-verifikasi.index'))
                 <a href="{{ $linkRiwayat }}" class="mt-auto pt-5 text-sm font-medium text-brand hover:underline">Lihat hasil kecocokan setiap pengajuan →</a>
             @else
                 <div class="{{ $kosong }} mt-5">Peringkat kecocokan job role tampil setelah pengajuan diverifikasi Prodi.</div>
