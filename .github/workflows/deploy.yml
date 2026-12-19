@@ -2,11 +2,11 @@ name: Test & Deploy
 # Nama run di tab Actions tidak lagi memakai pesan commit.
 run-name: "${{ github.event_name == 'workflow_dispatch' && 'Deploy manual' || 'Deploy otomatis' }} ke potensi.online oleh ${{ github.actor }}"
 
-# Setiap push ke branch Fadia: jalankan tes dulu, lalu deploy ke server Azure kalau tes lolos.
+# Setiap push ke branch main: jalankan tes dulu, lalu deploy ke server Azure kalau tes lolos.
 # Bisa juga dijalankan manual dari tab Actions (Run workflow).
 on:
   push:
-    branches: [Fadia]
+    branches: [main]
   workflow_dispatch:
 
 # Jangan jalankan dua deploy bersamaan; push yang lebih baru menunggu yang lama selesai.
@@ -85,7 +85,7 @@ jobs:
           php artisan down --retry=15 || true
           trap 'php artisan up' EXIT
 
-          git pull --ff-only origin Fadia
+          git pull --ff-only origin main
           composer install --no-dev --optimize-autoloader --no-interaction --no-progress
           npm ci --no-audit --no-fund
           npm run build
