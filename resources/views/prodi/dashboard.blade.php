@@ -10,7 +10,6 @@
     <div class="space-y-6">
         <x-sapaan :nama="auth()->user()->name" />
 
-        {{-- Revisi UAT: banner aksi tinjau di bawah sapaan (frame Figma "Dashboard Prodi - revisi"). Tombol hanya muncul untuk jenis data yang menunggu; banner hilang kalau tidak ada. --}}
         @php
             $totalMenunggu = $menungguAkademik + $menungguPengajuan;
             $rincianMenunggu = collect([

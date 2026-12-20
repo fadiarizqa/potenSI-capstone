@@ -10,7 +10,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Catatan persiapan UAT no. 2 & 3: data akademik diverifikasi Prodi dan diperbarui lewat halaman Profil. */
 class VerifikasiAkademikTest extends TestCase
 {
     use RefreshDatabase;
@@ -46,7 +45,6 @@ class VerifikasiAkademikTest extends TestCase
         $this->assertNotNull($m->tanggal_pengajuan_akademik);
 
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('Data akademikmu sedang diverifikasi Prodi');
-        // Revisi M3: Profil Karier menampilkan panel terkunci (bukan form nonaktif) selama data akademik belum disetujui.
         $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()
             ->assertSee('Profil Karier belum bisa diisi')->assertSeeText('Data akademikmu sedang diverifikasi Prodi')
             ->assertDontSee('Diverifikasi Prodi')->assertDontSee('name="kode_peminatan"', false)
@@ -72,13 +70,11 @@ class VerifikasiAkademikTest extends TestCase
         $this->assertTrue($m->akademikTerverifikasi());
         $this->assertNotNull($m->tanggal_verifikasi_akademik);
 
-        // Sudah disetujui: tidak bisa disetujui atau ditolak lagi.
         $this->post(route('prodi.verifikasi-akademik.setujui', $m))->assertSessionHasErrors('akademik');
         $this->post(route('prodi.verifikasi-akademik.tolak', $m), ['catatan_akademik' => 'Catatan yang cukup panjang.'])->assertSessionHasErrors('akademik');
 
         $this->actingAs($m->user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
             ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
-        // Revisi M5: data akademik tampil sebagai ringkasan di langkah 1.
         $this->get(route('mahasiswa.profil-karier.profil'))->assertOk()
             ->assertSee('Data akademik yang ikut dikirim')->assertSee('Perbarui di Profil Saya')->assertSee('BBK1AAB4');
     }
@@ -104,7 +100,6 @@ class VerifikasiAkademikTest extends TestCase
             ->assertSessionHasErrors('pengajuan');
 
         $this->get(route('mahasiswa.profil'))->assertOk()->assertSee('Perbaiki data akademik');
-        // Catatan persiapan UAT lanjutan no. 3: KHS yang sudah dikirim tetap dipakai kecuali diganti.
         $khsAwal = $m->khsRegistrasi;
         $this->get(route('mahasiswa.profil.akademik'))->assertOk()
             ->assertSee($khsAwal->nama_file)->assertSee('tetap dipakai')->assertSee('Ganti file');
@@ -140,7 +135,6 @@ class VerifikasiAkademikTest extends TestCase
         $this->actingAs($this->admin())->get(route('prodi.dashboard'))->assertOk()->assertSee(route('prodi.verifikasi-akademik.index'));
     }
 
-    /** Catatan persiapan UAT lanjutan no. 5: grafik status akademik di dashboard dan data belum disetujui tidak tampil. */
     public function test_dashboard_menghitung_status_akademik_dan_data_mahasiswa_menyembunyikan_yang_menunggu(): void
     {
         $m = $this->registrasi();

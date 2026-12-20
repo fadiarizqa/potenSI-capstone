@@ -20,7 +20,6 @@
                     @endif
                 </p>
                 @if (! $pengajuanTerakhir && ! $mahasiswa->akademikTerverifikasi())
-                    {{-- Revisi M3: Profil Karier masih terkunci, jadi tombol diganti keterangan. --}}
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-muted ring-1 ring-garis">
                         <x-icon name="lock" size="14" /> Profil Karier terbuka setelah data akademik disetujui
                     </span>

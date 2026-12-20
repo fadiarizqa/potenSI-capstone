@@ -1,7 +1,3 @@
-{{--
-    Revisi M3: Profil Karier terkunci selama data akademik belum disetujui Prodi.
-    Panel ini menggantikan form yang dinonaktifkan supaya alasannya jelas dan langsung ada langkah berikutnya.
---}}
 @php
     $ditolak = $mahasiswa->status_akademik === \App\Enums\StatusPengajuan::Ditolak;
 @endphp

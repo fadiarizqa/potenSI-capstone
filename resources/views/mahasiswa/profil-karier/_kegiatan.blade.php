@@ -37,11 +37,7 @@
                     <option value="{{ $kat->kode_kategori }}" @selected($v('kategori') === $kat->kode_kategori)>{{ $kat->nama_kategori }}</option>
                 @endforeach
             </select>
-            @error($e('kategori'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="field-hint">Magang, sertifikasi, lomba, pelatihan/bootcamp, atau seminar/webinar.</p>
-            @enderror
+            @error($e('kategori')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         <div>
@@ -53,11 +49,7 @@
                     <option value="{{ $r['id'] }}" @selected((int) $v('skor') === $r['id'])>{{ $r['nama'] }}</option>
                 @endforeach
             </select>
-            @error($e('skor'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="field-hint">Skor sesuai rubrik kategori, diverifikasi Prodi lewat bukti kegiatan.</p>
-            @enderror
+            @error($e('skor')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
@@ -136,22 +128,16 @@
                     <p data-bukti-nama class="truncate font-semibold text-[#1f1f1f]">{{ $buktiLama['nama'] ?? '' }}</p>
                     <p data-bukti-ukuran class="mt-1 text-muted">{{ $buktiLama ? $buktiLama['ukuran'].' · sudah diunggah' : '' }}</p>
                 </div>
-                {{-- Revisi M6: pratinjau bukti (file baru dari perangkat, atau file lama dari server). --}}
                 <button type="button" data-pratinjau data-pratinjau-input="k-{{ $key }}-bukti" aria-label="Pratinjau bukti" title="Pratinjau"
                     @if ($buktiLama['url'] ?? null) data-pratinjau-url="{{ $buktiLama['url'] }}" data-pratinjau-nama="{{ $buktiLama['nama'] }}" @endif
                     class="rounded-md p-0.5 hover:bg-brand/5"><x-icon name="eye-blue" size="24" /></button>
                 <label for="k-{{ $key }}-bukti" aria-label="Ganti file bukti" title="Ganti file" class="cursor-pointer rounded-md p-0.5 hover:bg-brand/5"><x-icon name="edit-broken" size="24" /></label>
             </div>
             <input id="k-{{ $key }}-bukti" name="{{ $n }}[bukti]" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($buktiLama) required @endunless class="sr-only" data-bukti-input>
-            @error($e('bukti'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="mt-2 text-[10px] text-muted">Unggah sertifikat, surat keterangan, atau dokumentasi kegiatan untuk diverifikasi Prodi.</p>
-            @enderror
+            @error($e('bukti')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         @if ($tombolSelesai)
-            {{-- Simpan = cek kolom wajib lalu ringkas jadi kartu. Sisa kolom wajib ditampilkan langsung di sebelahnya. --}}
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-garis pt-4">
                 <p data-status-lengkap class="text-xs text-muted" aria-live="polite"></p>
                 <button type="button" data-selesai-kegiatan class="btn-primary w-auto gap-1.5 px-4 py-2.5">

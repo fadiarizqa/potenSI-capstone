@@ -47,7 +47,6 @@
                             @elseif ($n)
                                 <td class="text-center text-muted">Belum diambil</td>
                             @else
-                                {{-- Pengajuan lama hanya menyalin MK peminatan yang dipilih; MK lain tidak ikut dihitung. --}}
                                 <td class="text-center text-xs text-muted" title="Pengajuan ini dibuat sebelum semua mata kuliah ikut dihitung">Tidak dihitung di pengajuan ini</td>
                             @endif
                         </tr>

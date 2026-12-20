@@ -24,10 +24,6 @@ class DashboardMahasiswa
 
     public const PARAM_RADAR_PENGAJUAN = ['hard' => 'radar_hard_pengajuan', 'soft' => 'radar_soft_pengajuan'];
 
-    /**
-     * Semua angka di dashboard mengacu ke pengajuan yang terakhir diverifikasi (bukan akumulasi).
-     * Radar hard/soft skill bisa dialihkan ke pengajuan terverifikasi lain lewat dropdown.
-     */
     public static function untuk(Mahasiswa $mahasiswa, array $radarJob = [], array $radarPengajuan = []): array
     {
         $terverifikasi = self::pengajuanTerverifikasi($mahasiswa);
@@ -66,7 +62,6 @@ class DashboardMahasiswa
         ];
     }
 
-    /** Pengajuan terverifikasi, yang paling akhir diverifikasi lebih dulu. */
     private static function pengajuanTerverifikasi(Mahasiswa $mahasiswa)
     {
         return $mahasiswa->pengajuan()
@@ -93,7 +88,6 @@ class DashboardMahasiswa
         ])->values()->all();
     }
 
-    /** Hasil kecocokan setiap pengajuan: job dipilih dan job teratas. */
     private static function riwayat(Mahasiswa $mahasiswa): array
     {
         return $mahasiswa->pengajuan()->with(['jobProfile', 'profilTalenta.hasilKecocokan.jobProfile'])->get()
@@ -168,8 +162,6 @@ class DashboardMahasiswa
         $jumlahStatus = array_merge([Perhitungan::KUAT => 0, Perhitungan::TERPENUHI => 0, Perhitungan::BELUM => 0],
             array_count_values(array_map(fn ($kode) => $status[$kode] ?? Perhitungan::BELUM, $kodeJob)));
 
-        // Kompetensi job profile yang sudah Terpenuhi/Kuat (status tersimpan saat perhitungan),
-        // urut hard skill lalu soft skill, masing-masing dari bobot terbesar.
         $terpenuhi = [];
         foreach ([Perhitungan::HARD_SKILL, Perhitungan::SOFT_SKILL] as $jenis) {
             $bobot = Perhitungan::bobot($frekuensi[$jenis] ?? []);

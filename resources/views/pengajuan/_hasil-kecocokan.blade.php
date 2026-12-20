@@ -49,7 +49,7 @@
                             'bg-surface text-muted' => $h->id_job_profile !== $pengajuan->id_job_profile])>{{ $h->peringkat }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $h->jobProfile->nama_job_profile }}
                             <span class="ml-1 text-xs text-muted">{{ $h->jobProfile->kode_peminatan }}</span></span>
-                        <span class="w-24 shrink-0"><span class="block h-1.5 rounded-[3px] bg-surface"><span class="block h-full rounded-[3px] bg-brand bilah-tumbuh" style="width: {{ $persen }}%"></span></span></span>
+                        <span class="hidden w-24 shrink-0 sm:block"><span class="block h-1.5 rounded-[3px] bg-surface"><span class="block h-full rounded-[3px] bg-brand bilah-tumbuh" style="width: {{ $persen }}%"></span></span></span>
                         <span class="w-10 shrink-0 text-right font-medium">{{ $persen }}%</span>
                     </li>
                 @endforeach

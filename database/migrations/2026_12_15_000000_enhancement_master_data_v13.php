@@ -5,17 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Tambahan schema untuk Master Data v1.3 / ERD v4 (docs/diagrams/PotenSI_ERD_ClassDiagram.md bagian 1).
- * Bersifat tambahan: tabel dan kolom lama tetap, data yang ada tidak dihapus.
- */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('parameter_perhitungan', function (Blueprint $table) {
-            // Default = perilaku rumus lama (porsi akademik 0,5, tag pendukung dihitung penuh),
-            // supaya baris parameter lama tetap menggambarkan perhitungan yang pernah dipakai.
             $table->decimal('alpha', 3, 2)->default(0.50)->after('id_parameter');
             $table->decimal('ambang_kuat', 3, 2)->default(0.75)->after('ambang_kelayakan');
             $table->decimal('ambang_terpenuhi', 3, 2)->default(0.50)->after('ambang_kuat');
@@ -108,13 +102,10 @@ return new class extends Migration
             $table->foreign('kode_kompetensi', 'fk_lowongan_kompetensi_kompetensi')->references('kode_kompetensi')->on('kompetensi');
         });
 
-        // Data lama: kegiatan di pengajuan yang sudah terverifikasi dianggap disetujui seluruhnya.
         DB::table('kegiatan_non_akademik')
             ->whereIn('id_pengajuan', DB::table('pengajuan_profil')->where('status', 'TERVERIFIKASI')->select('id_pengajuan'))
             ->update(['status_verifikasi' => 'DIVERIFIKASI', 'relevan' => true]);
 
-        // Data lama tidak menyimpan peran tag. Form resubmit selama ini menampilkan tag pertama
-        // (urut kode) sebagai skill utama, jadi aturan yang sama dipakai di sini.
         $tag = DB::table('kegiatan_kompetensi')
             ->join('kompetensi', 'kompetensi.kode_kompetensi', '=', 'kegiatan_kompetensi.kode_kompetensi')
             ->orderBy('kegiatan_kompetensi.id_kegiatan')->orderBy('kegiatan_kompetensi.kode_kompetensi')

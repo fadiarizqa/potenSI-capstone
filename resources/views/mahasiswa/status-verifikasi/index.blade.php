@@ -14,18 +14,18 @@
 
     <section class="card space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
-            <nav aria-label="Filter status" class="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-surface p-1">
+            <nav aria-label="Filter status" class="flex flex-wrap gap-2">
                 @foreach ($tab as $t)
                     @php($aktif = $statusAktif === $t['status'])
                     <a href="{{ route('mahasiswa.status-verifikasi.index', array_filter(['status' => $t['status']?->value, 'q' => $cari])) }}"
                         @if ($aktif) aria-current="page" @endif
                         @class([
-                            'flex items-center gap-1.5 rounded-[9px] px-3.5 py-2 text-sm font-medium whitespace-nowrap transition',
-                            'bg-brand text-white' => $aktif,
-                            'text-ink hover:bg-white' => ! $aktif,
+                            'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium whitespace-nowrap transition active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none',
+                            'border-brand bg-brand text-white shadow-[0_2px_6px_0_rgba(1,45,254,0.25)]' => $aktif,
+                            'border-garis bg-white text-ink shadow-[0_1px_2px_0_rgba(0,0,0,0.06)] hover:border-brand hover:bg-brand/5 hover:text-brand' => ! $aktif,
                         ])>
                         {{ $t['label'] }}
-                        <span @class(['text-xs font-normal', 'opacity-75' => $aktif, 'text-muted' => ! $aktif])>{{ $t['jumlah'] }}</span>
+                        <span @class(['min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold', 'bg-white/20 text-white' => $aktif, 'bg-surface text-muted' => ! $aktif])>{{ $t['jumlah'] }}</span>
                     </a>
                 @endforeach
             </nav>

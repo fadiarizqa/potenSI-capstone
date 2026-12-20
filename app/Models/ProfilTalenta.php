@@ -58,13 +58,8 @@ class ProfilTalenta extends Model
         return $this->hasMany(GapPrioritas::class, 'id_profil', 'id_profil');
     }
 
-    /** Peringatan perhitungan terakhir (mis. kegiatan yang dilewati), tidak disimpan. */
     public array $peringatan = [];
 
-    /**
-     * Hitung seluruh profil satu pengajuan dengan parameter aktif (Master Data v1.3 bagian 4.8,
-     * docs/bobot_potensi.py hitung_profil). Profil lama pengajuan ini diganti.
-     */
     public static function calculate(PengajuanProfil $pengajuan): self
     {
         if ($pengajuan->status !== StatusPengajuan::Terverifikasi) {
@@ -87,7 +82,6 @@ class ProfilTalenta extends Model
         });
     }
 
-    /** @return array<string, float> S_k per kode kompetensi */
     public function calculateCompetencyScores(PengajuanProfil $pengajuan, ?ParameterPerhitungan $parameter = null): array
     {
         $parameter ??= $this->parameter;
@@ -218,7 +212,7 @@ class ProfilTalenta extends Model
         return $this->hasilKecocokan()->with('jobProfile')->where('peringkat', 1)->first();
     }
 
-    /** Skor per peminatan = V tertinggi job role-nya (v1.3), urut peringkat. @return array<string, float> */
+    /** Skor per peminatan = V tertinggi job role-nya. */
     public function calculateMajorFitScores(): array
     {
         return $this->skorPeminatan()->pluck('skor', 'kode_peminatan')->map(fn ($v) => (float) $v)->all();

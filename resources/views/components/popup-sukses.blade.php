@@ -3,7 +3,6 @@
 <dialog data-popup aria-labelledby="popup-judul" @if ($pesan) aria-describedby="popup-pesan" @endif
     class="m-auto w-[420px] max-w-[calc(100%-2rem)] rounded-[20px] bg-white px-6 pt-8 pb-6 text-gray-900 shadow-xl backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
     <form method="dialog" class="relative flex flex-col items-center gap-4 text-center">
-        {{-- Tombol X hanya bila tombol utama berupa link (mis. "Kembali ke daftar"); kalau tombol utama sudah menutup popup, X redundan. --}}
         @if ($link)
             <button type="submit" aria-label="Tutup" class="tombol-x absolute -top-4 -right-2">✕</button>
         @endif

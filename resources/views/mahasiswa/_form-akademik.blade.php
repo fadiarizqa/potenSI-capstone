@@ -1,10 +1,3 @@
-{{--
-    Form indeks mata kuliah per peminatan (registrasi & Perbarui data akademik).
-    $registrasi: true di halaman registrasi (judul & teks bantuan menyesuaikan; deskripsi halaman sudah menjelaskan MK nonaktif)
-    Navigasi peminatan berupa stepper (revisi M1); nomor berubah jadi ✓ setelah peminatan lengkap.
-    $denganKhs : sertakan unggah KHS di bawah form (default true; registrasi menaruhnya di langkah terpisah)
-    Revisi M1: setiap peminatan diberi penanda sudah/belum lengkap (dihitung di JS dari indeks yang dipilih).
---}}
 @php
     $nilaiAwal ??= collect();
     $khsLama ??= null;

@@ -51,7 +51,6 @@ class HasilKecocokan extends Model
         return $beta * $this->nilai_hard + (1 - $beta) * $this->nilai_soft;
     }
 
-    /** Gap prioritas tersimpan (maks 3 hard + 3 soft), urut jenis lalu urutan. */
     public function gapPrioritas(): HasMany
     {
         return $this->hasMany(GapPrioritas::class, 'id_profil', 'id_profil')
@@ -63,7 +62,6 @@ class HasilKecocokan extends Model
         return (bool) $this->layak;
     }
 
-    /** Semua kompetensi job ini yang belum terpenuhi, urut gap terbesar per jenis. */
     public function getCompetencyGaps(): array
     {
         return Perhitungan::gap(

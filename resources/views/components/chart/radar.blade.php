@@ -35,7 +35,6 @@
     @endif
     <polygon points="{{ $poligon($profil) }}" fill="#1b2a4e" fill-opacity="0.18" stroke="#1b2a4e" stroke-width="1.94" stroke-linejoin="round" />
 
-    {{-- Titik tiap sumbu: sorot atau ketuk untuk melihat skor dan kebutuhan job profile. --}}
     @foreach ($labels as $i => $label)
         @php
             [$px, $py] = $titik($i, $profil[$i] / $max);

@@ -2,10 +2,6 @@
 
 namespace App\Support;
 
-/**
- * Revisi M9: nomor telepon disimpan seragam dalam format 08xxxxxxxxxx.
- * Spasi, tanda hubung, titik, dan kurung diabaikan; awalan +62 / 62 diubah menjadi 0.
- */
 class NomorTelepon
 {
     public static function normalisasi(?string $nomor): ?string

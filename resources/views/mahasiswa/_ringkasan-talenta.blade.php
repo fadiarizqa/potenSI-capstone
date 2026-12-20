@@ -13,7 +13,6 @@
             <div class="relative flex h-full flex-col">
                 <p class="text-sm text-white/80">{{ $untukProdi ? 'Kecocokan dengan job profile tujuan' : 'Kecocokan kamu dengan job profile' }}</p>
                 <h2 class="mt-6 w-[200px] text-[36px] leading-[34px] font-medium tracking-[-0.03em]">{{ $acuan?->jobProfile->nama_job_profile ?? 'Belum dipilih' }}</h2>
-                {{-- Revisi M8: jelaskan bahwa ini peminatan yang DIPILIH di pengajuan, bukan hasil hitung nilai. --}}
                 @php
                     $siapa = $untukProdi ? 'dipilih mahasiswa' : 'kamu pilih';
                     $tipPeminatan = $acuan
@@ -41,21 +40,27 @@
             </div>
         </section>
 
-        <section class="flex h-[280px] flex-col rounded-3xl bg-white px-[22px] py-6 shadow-soft">
+        <section class="flex min-h-[280px] min-w-0 flex-col rounded-3xl bg-white px-[22px] py-6 shadow-soft">
             <p class="text-sm text-muted">Kompetensi terpenuhi</p>
             @if ($kecocokan)
                 @php($k = $kecocokan['kompetensi'])
+                @php($warnaKompetensi = ['KUAT' => 'bg-brand', 'TERPENUHI' => 'bg-[#9db0ff]', 'BELUM' => 'bg-[#dfe3ec]'])
                 <p class="mt-2 flex items-baseline gap-1.5">
-                    <span class="text-[68px] leading-none font-medium tracking-[-0.05em] text-ink">{{ $k['terpenuhi'] }}</span>
+                    <span class="text-[56px] leading-none font-medium tracking-[-0.05em] text-ink sm:text-[68px]">{{ $k['terpenuhi'] }}</span>
                     <span class="text-2xl text-muted">/{{ $k['total'] }}</span>
                 </p>
-                <div class="mt-auto grid w-fit grid-cols-7 gap-2.5" role="img" aria-label="{{ $k['terpenuhi'] }} dari {{ $k['total'] }} kompetensi terpenuhi">
-                    @for ($i = 0; $i < $k['total']; $i++)
-                        <span @class(['size-3.5 rounded-full', 'bg-brand' => $i < $k['terpenuhi'], 'bg-[#eef0f5]' => $i >= $k['terpenuhi']])></span>
-                    @endfor
+                <div class="mt-auto flex max-w-[230px] flex-wrap gap-2 pt-4" role="img" aria-label="{{ $k['terpenuhi'] }} dari {{ $k['total'] }} kompetensi terpenuhi">
+                    @foreach ($k['status'] as $status => $jumlah)
+                        @for ($i = 0; $i < $jumlah; $i++)
+                            <span class="size-3.5 rounded-full {{ $warnaKompetensi[$status] }}"></span>
+                        @endfor
+                    @endforeach
                 </div>
-                <p class="mt-5 text-sm text-muted">dari {{ $k['total'] }} kompetensi job profile tujuan (S ≥ 0,5)</p>
-                <p class="mt-1 text-xs text-muted">Kuat {{ $k['status']['KUAT'] }} · Terpenuhi {{ $k['status']['TERPENUHI'] }} · Belum {{ $k['status']['BELUM'] }}</p>
+                <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink">
+                    @foreach (['KUAT' => 'Kuat', 'TERPENUHI' => 'Terpenuhi', 'BELUM' => 'Belum'] as $status => $label)
+                        <li class="flex items-center gap-1.5 whitespace-nowrap"><span class="size-2.5 rounded-full {{ $warnaKompetensi[$status] }}"></span>{{ $label }} <span class="font-medium">{{ $k['status'][$status] }}</span></li>
+                    @endforeach
+                </ul>
             @else
                 <p class="mt-2 text-[68px] leading-none font-medium tracking-[-0.05em] text-[#c9cdd6]">–</p>
                 <p class="mt-auto text-sm text-muted">Dihitung setelah pengajuan diverifikasi</p>
@@ -197,7 +202,7 @@
         <section class="flex min-h-[300px] flex-col rounded-3xl bg-white p-6 shadow-soft">
             <h2 class="text-lg font-medium text-ink">Kompetensi terpenuhi{{ $acuan ? ' · '.$acuan->jobProfile->nama_job_profile : '' }}</h2>
             @if ($kecocokan)
-                <p class="mt-1 text-xs text-muted">Kompetensi job profile ini dengan skor minimal {{ config('bobot_potensi.ambang_terpenuhi') * 100 }}% (kuat mulai {{ config('bobot_potensi.ambang_kuat') * 100 }}%), urut dari bobot terbesar.</p>
+                <p class="mt-1 text-sm text-muted">Terpenuhi mulai {{ config('bobot_potensi.ambang_terpenuhi') * 100 }}%, kuat mulai {{ config('bobot_potensi.ambang_kuat') * 100 }}%.</p>
                 @if ($kecocokan['terpenuhi'])
                     @php($tampil = array_slice($kecocokan['terpenuhi'], 0, 6))
                     @php($sisa = array_slice($kecocokan['terpenuhi'], 6))
@@ -206,12 +211,15 @@
                         @if ($i === 1) <details class="group mt-4"><summary class="cursor-pointer list-none text-sm font-medium text-brand hover:underline"><span class="group-open:hidden">Lihat {{ count($sisa) }} lainnya</span><span class="hidden group-open:inline">Sembunyikan</span></summary> @endif
                         <ul @class(['space-y-4', 'mt-5' => $i === 0, 'mt-4' => $i === 1])>
                             @foreach ($daftar as $baris)
-                                <li class="grid grid-cols-[1fr_120px_auto] items-center gap-4 text-sm text-ink">
+                                <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-sm text-ink sm:grid-cols-[minmax(0,1fr)_120px_auto]">
                                     <span class="min-w-0">
-                                        <span class="block truncate">{{ $baris['skill'] }}</span>
-                                        <span class="text-xs text-muted">{{ $baris['jenis'] }} · {{ $baris['kuat'] ? 'Kuat' : 'Terpenuhi' }}</span>
+                                        <span class="block [overflow-wrap:anywhere]">{{ $baris['skill'] }}</span>
+                                        <span class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                            {{ $baris['jenis'] }}
+                                            <span @class(['rounded-full px-2 py-0.5 font-medium whitespace-nowrap', 'bg-brand/10 text-brand' => $baris['kuat'], 'bg-surface text-muted' => ! $baris['kuat']])>{{ $baris['kuat'] ? 'Kuat' : 'Terpenuhi' }}</span>
+                                        </span>
                                     </span>
-                                    <span class="h-1.5 rounded-[3px] bg-surface" role="img" aria-label="Skor {{ $baris['persen'] }}%">
+                                    <span class="order-last col-span-2 h-1.5 rounded-[3px] bg-surface sm:order-none sm:col-span-1" role="img" aria-label="Skor {{ $baris['persen'] }}%">
                                         <span class="block h-full rounded-[3px] bg-[#1e7f4f] bilah-tumbuh" style="width: {{ $baris['persen'] }}%"></span>
                                     </span>
                                     <span class="justify-self-end rounded-full bg-[#e6f4ec] px-2.5 py-1 text-xs font-medium text-[#1e7f4f]">{{ $baris['persen'] }}%</span>

@@ -68,7 +68,6 @@
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
                     <div class="mt-4">
-                        {{-- Catatan persiapan UAT no. 3: resubmit hanya menampilkan data akademik; perubahan lewat halaman Profil. --}}
                         <div class="mb-4 space-y-3">
                             @include('mahasiswa._status-akademik')
                             <p class="rounded-xl bg-surface px-4 py-3 text-sm text-muted">
@@ -94,10 +93,9 @@
                                 @include('mahasiswa.profil-karier._kegiatan', ['key' => $key, 'data' => $data, 'buktiLama' => isset($data['id']) ? ($buktiLama[$data['id']] ?? null) : null] + $partial)
                             @endforeach
                         </div>
-                        <p data-kegiatan-kosong class="hidden rounded-xl border border-dashed border-garis p-4 text-center text-sm text-muted">Belum ada kegiatan.</p>
-                        <button type="button" data-tambah-kegiatan
-                            class="flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-dashed border-brand bg-[#f2f4ff] text-sm font-medium text-brand transition hover:bg-brand/10">
-                            +&nbsp;&nbsp;Tambah kegiatan lain
+                        <p data-kegiatan-kosong class="hidden rounded-xl bg-surface p-4 text-center text-sm text-muted">Belum ada kegiatan.</p>
+                        <button type="button" data-tambah-kegiatan class="btn-secondary w-auto gap-2 px-4 py-2.5">
+                            <span aria-hidden="true" class="text-lg leading-none">+</span> Tambah kegiatan lain
                         </button>
                     </div>
                 </details>

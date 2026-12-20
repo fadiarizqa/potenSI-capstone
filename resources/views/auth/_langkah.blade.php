@@ -1,4 +1,3 @@
-{{-- Penanda langkah registrasi: garis progres + badge "Langkah x/3". --}}
 @php($total = 3)
 <div class="space-y-4">
     <div class="grid grid-cols-3 gap-2" aria-hidden="true">

@@ -91,7 +91,6 @@ class DashboardController extends Controller
         ];
         $baris[] = ['label' => 'Belum mengisi', 'jumlah' => max(0, $total - array_sum(array_column($baris, 'jumlah'))), 'warna' => '#e3e5e8', 'status' => null];
 
-        // Catatan persiapan UAT lanjutan no. 5: status data akademik (verifikasi terpisah dari pengajuan).
         $akademik = Mahasiswa::when($angkatan, fn ($q) => $q->where('angkatan', $angkatan))
             ->selectRaw('status_akademik, count(*) as total')->groupBy('status_akademik')->pluck('total', 'status_akademik');
         $barisAkademik = [

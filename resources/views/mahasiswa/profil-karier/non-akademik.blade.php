@@ -10,8 +10,7 @@
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Input data non-akademik</h2>
-            <p class="mt-1 text-sm text-muted">Tambahkan kegiatan seperti magang, lomba, sertifikasi, atau pelatihan. Data akan diverifikasi Prodi sebelum dihitung ke profil talenta.
-                Bagian ini <strong class="font-medium text-ink">tidak wajib</strong>: kalau belum punya kegiatan (misalnya mahasiswa baru), langsung klik Submit.</p>
+            <p class="mt-1 text-sm text-muted">Bagian ini <strong class="font-medium text-ink">tidak wajib</strong>. Kalau belum punya kegiatan, langsung klik Submit.</p>
         </div>
 
         @include('mahasiswa.profil-karier._menunggu')
@@ -28,29 +27,36 @@
             </div>
         @endif
 
-        {{-- Revisi M5: ringkasan skor per kategori dibuat ringkas (chip), skor juga tampil di judul tiap kelompok kegiatan. --}}
-        <section aria-labelledby="judul-skor" class="card space-y-3">
-            <h3 id="judul-skor" class="text-base font-medium text-ink">Skor yang didapatkan per kategori</h3>
-            <ul class="grid gap-2 sm:grid-cols-3 lg:grid-cols-5" data-tabel-skor>
+        <section class="card space-y-4">
+            <h3 class="text-base font-medium text-ink">Skor yang bisa kamu dapatkan</h3>
+            <ul class="divide-y divide-garis overflow-hidden rounded-2xl border border-garis" data-tabel-skor>
                 @foreach ($kategori as $kat)
-                    <li class="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2.5 text-sm">
-                        <span class="text-muted">{{ $kat->nama_kategori }}</span>
-                        <span class="font-semibold text-ink" data-skor-kategori="{{ $kat->kode_kategori }}" data-maks="{{ $kat->batas_per_kompetensi }}">
-                            {{ $skor[$kat->kode_kategori]['skor'] }}/{{ $skor[$kat->kode_kategori]['maks'] }}
-                        </span>
+                    <li class="grid gap-3 p-4 sm:grid-cols-[170px_minmax(0,1fr)_auto] sm:items-center">
+                        <p class="font-medium text-ink">{{ $kat->nama_kategori }}</p>
+                        <ul class="flex flex-wrap gap-2" aria-label="Skor per kegiatan {{ $kat->nama_kategori }}">
+                            @foreach ($kat->rubrik as $r)
+                                <li class="inline-flex items-center gap-2 rounded-lg bg-surface py-1 pr-3 pl-1 text-sm text-ink">
+                                    <span class="grid size-6 shrink-0 place-items-center rounded-md bg-brand text-xs font-semibold text-white">{{ $r->skor }}</span>{{ $r->kriteria }}
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="text-sm text-muted sm:text-right">Terkumpul
+                            <span class="ml-1 text-base font-semibold text-ink" data-skor-kategori="{{ $kat->kode_kategori }}" data-maks="{{ $kat->batas_per_kompetensi }}">{{ $skor[$kat->kode_kategori]['skor'] }}/{{ $skor[$kat->kode_kategori]['maks'] }}</span>
+                        </p>
                     </li>
                 @endforeach
             </ul>
-            <p class="text-xs text-muted">Skor tiap kategori dibatasi nilai maksimal di kanan garis miring.</p>
         </section>
 
         <form method="POST" action="{{ route('mahasiswa.profil-karier.submit') }}" enctype="multipart/form-data" class="card space-y-4" novalidate data-form-kegiatan data-rubrik='@json($rubrikPerKategori)'>
             @csrf
             <fieldset class="space-y-4" @disabled($menunggu || ! $mahasiswa->akademikTerverifikasi())>
 
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <h3 class="text-base font-medium text-ink">Kegiatan yang ditambahkan <span class="text-sm font-normal text-muted">(opsional)</span></h3>
-                <p class="text-xs text-muted"><x-wajib /> wajib diisi untuk setiap kegiatan yang ditambahkan</p>
+                <button type="button" data-tambah-kegiatan class="btn-secondary w-auto gap-2 px-4 py-2.5">
+                    <span aria-hidden="true" class="text-lg leading-none">+</span> Tambah kegiatan
+                </button>
             </div>
 
             <div data-daftar-kegiatan class="space-y-4">
@@ -59,15 +65,9 @@
                 @endforeach
             </div>
 
-            <p data-kegiatan-kosong class="hidden rounded-xl border border-dashed border-garis p-4 text-center text-sm text-muted">
-                Belum ada kegiatan. Kamu tetap bisa submit tanpa kegiatan, atau tambahkan lewat tombol di bawah.
-                Profil talenta tetap dihitung dari nilai mata kuliah.
+            <p data-kegiatan-kosong class="hidden rounded-xl bg-surface p-4 text-center text-sm text-muted">
+                Belum ada kegiatan. Kamu tetap bisa langsung submit.
             </p>
-
-            <button type="button" data-tambah-kegiatan
-                class="flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-dashed border-brand bg-[#f2f4ff] text-sm font-medium text-brand transition hover:bg-brand/10">
-                +&nbsp;&nbsp;Tambah kegiatan
-            </button>
 
             <div class="flex justify-end pt-2">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">

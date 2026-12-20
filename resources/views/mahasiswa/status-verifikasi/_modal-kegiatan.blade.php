@@ -17,7 +17,6 @@
 <dialog id="modal-kegiatan-{{ $k->id_kegiatan }}" data-modal aria-labelledby="modal-kegiatan-{{ $k->id_kegiatan }}-judul"
     class="m-auto w-[640px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[20px] bg-white p-0 text-ink shadow-[0_16px_40px_rgba(0,0,0,0.16)] backdrop:bg-[#0f121a]/35 backdrop:backdrop-blur-[2px]">
     <div class="flex items-start gap-3 px-6 pt-6 pb-5">
-        {{-- Nomor sama dengan bulatan di daftar kegiatan; kategori sudah ada di rincian di bawah. --}}
         <div class="flex min-w-0 flex-1 items-start gap-3">
             <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand" aria-hidden="true">{{ $nomor }}</span>
             <h3 id="modal-kegiatan-{{ $k->id_kegiatan }}-judul" class="min-w-0 pt-0.5 text-xl font-semibold">
@@ -84,7 +83,6 @@
                         <p class="truncate font-semibold text-[#1f1f1f]">{{ $bukti->nama_file }}</p>
                         <p class="mt-1 text-muted">Diunggah {{ $bukti->tanggal_unggah->locale('id')->translatedFormat('j M Y') }} · {{ $bukti->ukuranLabel() }}</p>
                     </div>
-                    {{-- Revisi M6: pratinjau bukti langsung di halaman (mahasiswa & Prodi), tanpa pindah tab. --}}
                     <a href="{{ route($dokumenRoute, $bukti) }}" target="_blank" rel="noopener" aria-label="Pratinjau file bukti {{ $k->nama_kegiatan }}" title="Pratinjau"
                         data-pratinjau data-pratinjau-url="{{ route($dokumenRoute, $bukti) }}" data-pratinjau-nama="{{ $bukti->nama_file }}" class="rounded-full p-1 hover:bg-brand/5">
                         <x-icon name="eye-blue" size="24" />

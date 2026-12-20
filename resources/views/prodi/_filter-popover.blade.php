@@ -1,10 +1,3 @@
-{{--
-    Popover filter yang dipakai bersama Approval Akademik & Approval Kecocokan.
-    $action    : URL halaman daftar
-    $tetap     : parameter yang dibawa saat filter diterapkan/di-reset (status, q)
-    $adaFilter : tampilkan titik penanda bila ada filter aktif
-    $kelompok  : [['label' => ..., 'name' => ..., 'pilihan' => [nilai => teks], 'dipilih' => ..., 'semua' => 'Semua' | null], ...]
---}}
 @php($chip = 'cursor-pointer rounded-full border border-garis px-3 py-1.5 text-sm text-ink transition hover:border-brand has-checked:border-brand has-checked:bg-brand/[0.07] has-checked:text-brand has-focus-visible:ring-2 has-focus-visible:ring-brand/30')
 @php($tetap = array_filter($tetap, fn ($v) => $v !== null && $v !== ''))
 

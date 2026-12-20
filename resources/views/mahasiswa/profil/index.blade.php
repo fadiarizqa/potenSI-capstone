@@ -4,32 +4,10 @@
     <div class="space-y-6">
         <section class="card flex flex-col gap-6 sm:flex-row sm:items-center">
             <div class="flex items-center gap-4">
-                <x-avatar :url="$mahasiswa->fotoUrl()" :inisial="$mahasiswa->initials()" :nama="$mahasiswa->nama_lengkap" class="size-20 text-2xl shadow-card" />
+                <x-avatar :inisial="$mahasiswa->initials()" class="size-20 text-2xl shadow-card" />
                 <div class="min-w-0">
                     <h2 class="truncate text-2xl font-medium tracking-[-0.03em] text-ink">{{ $mahasiswa->nama_lengkap }}</h2>
                     <p class="mt-0.5 text-sm text-muted">{{ $mahasiswa->nim }} · {{ $mahasiswa->kelas ?? '–' }}</p>
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                        <form method="POST" action="{{ route('mahasiswa.profil.foto.simpan') }}" enctype="multipart/form-data">
-                            @csrf
-                            <label class="inline-flex items-center gap-1.5 rounded-lg border border-garis px-3 py-1.5 text-xs font-medium text-ink transition hover:border-brand hover:text-brand focus-within:ring-2 focus-within:ring-brand/30">
-                                <x-icon name="upload" size="14" />
-                                {{ $mahasiswa->foto_profil ? 'Ganti foto' : 'Unggah foto' }}
-                                <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="sr-only" data-kirim-saat-dipilih>
-                            </label>
-                        </form>
-                        @if ($mahasiswa->foto_profil)
-                            <form method="POST" action="{{ route('mahasiswa.profil.foto.hapus') }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="rounded-lg px-2 py-1.5 text-xs font-medium text-muted transition hover:bg-red-50 hover:text-[#c62828]">Hapus</button>
-                            </form>
-                        @endif
-                    </div>
-                    @error('foto')
-                        <p class="field-error">{{ $message }}</p>
-                    @else
-                        <p class="mt-1 text-[11px] text-muted">JPG, PNG, atau WEBP · maks. 2 MB</p>
-                    @enderror
                 </div>
             </div>
 

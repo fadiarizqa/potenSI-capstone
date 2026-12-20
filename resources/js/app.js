@@ -23,7 +23,6 @@ document.addEventListener('click', (event) => {
     });
 });
 
-// Revisi M9: rapikan nomor telepon saat kolom ditinggalkan (server tetap menormalisasi ulang).
 document.querySelectorAll('[data-nomor-telepon]').forEach((input) => {
     input.addEventListener('blur', () => {
         let angka = input.value.trim().replace(/[\s\-.()]/g, '');
@@ -149,7 +148,6 @@ document.addEventListener('change', (event) => {
     }
 });
 
-// Catatan persiapan UAT no. 9: angka besar di dashboard menghitung naik dari 0 (format id-ID: 1.234 atau 12,5%).
 const hitungNaik = (el) => {
     const teks = el.textContent.trim();
     const cocok = teks.match(/^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?(.*)$/);
@@ -172,7 +170,6 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.querySelectorAll('[data-hitung]').forEach(hitungNaik);
 }
 
-// Tooltip grafik: sorot, fokus, atau ketuk elemen ber-data-tip. Baris pertama jadi judul (tebal).
 const tooltip = document.createElement('div');
 tooltip.className = 'tooltip-grafik';
 tooltip.setAttribute('role', 'tooltip');
@@ -215,7 +212,6 @@ document.addEventListener('focusin', (e) => {
 document.addEventListener('focusout', sembunyikanTip);
 window.addEventListener('scroll', sembunyikanTip, { passive: true });
 
-// KHS lama tetap dipakai; kotak unggah baru hanya muncul setelah "Ganti file".
 document.querySelector('[data-ganti-khs]')?.addEventListener('click', () => {
     document.querySelector('[data-khs-lama]').classList.add('hidden');
     document.querySelector('[data-khs-baru]').classList.remove('hidden');
@@ -229,13 +225,6 @@ document.querySelector('[data-batal-ganti-khs]')?.addEventListener('click', () =
     document.querySelector('[data-khs-lama]').classList.remove('hidden');
 });
 
-// Foto profil: langsung kirim begitu file dipilih.
-document.addEventListener('change', (event) => {
-    if (event.target.matches('input[type="file"][data-kirim-saat-dipilih]') && event.target.files.length) {
-        event.target.form.requestSubmit();
-    }
-});
-
 document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
     const lingkup = wadah.closest('form') ?? document;
@@ -243,7 +232,6 @@ document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     const sksTotal = wadah.querySelector('[data-sks-total]');
     const khs = lingkup.querySelector('[data-khs]');
 
-    // Revisi M1: peminatan "lengkap" bila semua mata kuliah yang bisa diambil sudah diberi indeks.
     const tandaiPeminatan = () => {
         wadah.querySelectorAll('[data-panel-peminatan]').forEach((panel) => {
             const kode = panel.dataset.panelPeminatan;
@@ -256,7 +244,6 @@ document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
         });
     };
 
-    // Revisi M2: unggah KHS baru aktif setelah ada indeks yang diisi (KHS hanya bukti, bukan pengisi nilai).
     const kunciKhs = (adaIndeks) => {
         if (!khs) return;
         khs.querySelector('[data-khs-wajib]')?.classList.toggle('hidden', !adaIndeks);
@@ -294,7 +281,6 @@ document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     hitung();
 });
 
-// Registrasi langkah 2 (nilai per peminatan) → 3 (KHS) dalam satu form.
 document.querySelectorAll('[data-wizard-registrasi]').forEach((form) => {
     const tab = [...form.querySelectorAll('[role="tab"][data-peminatan]')];
     const langkah = (nama) => form.querySelector(`[data-langkah="${nama}"]`);
@@ -373,7 +359,6 @@ if (formKegiatan) {
             .join(' · ');
     };
 
-    // Kolom wajib di satu kegiatan: elemen [required] yang aktif. Bukti dicek dari file terpilih atau bukti lama.
     const labelKolom = (el) =>
         (labelUntuk(el)?.textContent ?? 'Kolom ini').replace('*', '').replace(/\(.*\)/, '').trim();
     const labelUntuk = (el) =>
@@ -403,7 +388,6 @@ if (formKegiatan) {
         pesan.textContent = el.matches('[data-bukti-input]') ? 'Bukti kegiatan wajib diunggah.' : `${labelKolom(el)} wajib diisi.`;
         wadah?.append(pesan);
     };
-    // Tampilkan semua kolom yang belum diisi, gulir ke yang pertama. Mengembalikan true kalau kegiatan sudah lengkap.
     const validasiBlok = (blok) => {
         blok.querySelectorAll('[data-editor] [required]').forEach((el) => tandaiKolom(el, false));
         const kosong = kolomKosong(blok);
@@ -417,7 +401,6 @@ if (formKegiatan) {
     };
     const blokTerbuka = () => blokSemua().find((b) => !b.querySelector('[data-editor]').classList.contains('hidden'));
 
-    // Tombol tambah hanya aktif kalau tidak ada kegiatan terbuka yang belum lengkap.
     const tombolTambah = formKegiatan.querySelector('[data-tambah-kegiatan]');
     const hintTambah = document.createElement('p');
     hintTambah.className = 'hidden text-center text-xs text-muted';
@@ -480,7 +463,6 @@ if (formKegiatan) {
         pilihan.disabled = opsi.length === 0;
     };
 
-    // Petunjuk durasi magang: cocokkan tanggal mulai-selesai dengan tingkat yang dipilih (aturan sama dengan server).
     const cekDurasi = (blok) => {
         const info = blok.querySelector('[data-durasi-magang]');
         if (!info) return;
@@ -530,8 +512,6 @@ if (formKegiatan) {
         info.classList.toggle('text-red-600', salah);
     };
 
-    // Revisi M5: kegiatan yang sudah disimpan dikelompokkan per kategori (urutan sesuai daftar kategori),
-    // dengan judul kelompok berisi jumlah kegiatan dan skornya. Urutan tidak diubah saat ada kegiatan yang sedang diedit.
     const urutanKategori = [...(template.content.querySelector('[data-field="kategori"]')?.options ?? [])]
         .filter((o) => o.value)
         .map((o) => [o.value, o.textContent.trim()]);
@@ -593,7 +573,6 @@ if (formKegiatan) {
         baru.querySelectorAll('[data-pendukung]').forEach(siapkanPendukung);
         kelompokkan();
         segarkanStatus();
-        // Langsung bawa pengguna ke form baru supaya tidak perlu menggulir sendiri.
         baru.scrollIntoView({ behavior: 'smooth', block: 'start' });
         baru.querySelector('[data-field="kategori"]').focus({ preventScroll: true });
     });
@@ -629,7 +608,6 @@ if (formKegiatan) {
         }
     });
 
-    // Kolom yang sudah diisi langsung hilang tanda merahnya; sisa kolom wajib & tombol tambah ikut diperbarui.
     const saatDiisi = (event) => {
         const el = event.target;
         if (el.matches?.('[data-editor] [required]') && el.checkValidity()) tandaiKolom(el, false);
@@ -638,7 +616,6 @@ if (formKegiatan) {
     formKegiatan.addEventListener('input', saatDiisi);
     formKegiatan.addEventListener('change', saatDiisi);
 
-    // Jangan kirim kalau kegiatan yang sedang terbuka belum lengkap; tunjukkan kolomnya.
     formKegiatan.addEventListener('submit', (event) => {
         const terbuka = blokTerbuka();
         if (terbuka && !validasiBlok(terbuka)) event.preventDefault();
@@ -772,7 +749,6 @@ document.addEventListener('click', (event) => {
 
 document.querySelectorAll('dialog[data-buka-otomatis]').forEach((dialog) => dialog.showModal());
 
-// Revisi M6: pratinjau KHS / bukti kegiatan. File baru dibaca langsung dari perangkat (belum dikirim ke server).
 const dialogPratinjau = document.querySelector('[data-pratinjau-dialog]');
 let urlPratinjau = null;
 const segarkanTombolPratinjau = (input) => {
@@ -811,7 +787,6 @@ document.addEventListener('click', (event) => {
     const el = document.createElement(gambar ? 'img' : 'iframe');
     el.src = url;
     if (gambar) {
-        // Gambar selalu muat utuh di jendela; klik untuk lihat selebar jendela (bisa digulir), klik lagi untuk kembali.
         el.alt = `Pratinjau ${nama}`;
         const muat = 'absolute inset-0 size-full cursor-zoom-in object-contain p-4';
         const lebar = 'block h-auto w-full cursor-zoom-out';

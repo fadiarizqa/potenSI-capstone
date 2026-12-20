@@ -39,7 +39,6 @@ class ProfilKarierController extends Controller
 
         return view('mahasiswa.profil-karier.profil', [
             'mahasiswa' => $mahasiswa,
-            // Revisi M5: langkah Akademik (read-only) diringkas ke langkah 1.
             'khs' => $mahasiswa->khsRegistrasi,
             'nilai' => $mahasiswa->nilaiRegistrasi()->get()->keyBy('kode_mk'),
             'draft' => $draft,
@@ -65,7 +64,6 @@ class ProfilKarierController extends Controller
         return redirect()->route('mahasiswa.profil-karier.non-akademik');
     }
 
-    /** Revisi M5: langkah Akademik digabung ke langkah 1; URL lama diarahkan ke langkah yang sesuai. */
     public function akademik(Request $request): RedirectResponse
     {
         return redirect()->route($request->session()->has(self::SESSION_KEY)
@@ -146,7 +144,6 @@ class ProfilKarierController extends Controller
         ]);
     }
 
-    /** Catatan persiapan UAT no. 2: tes kecocokan job profile hanya memakai data akademik yang sudah disetujui Prodi. */
     public static function tolakJikaAkademikBelumDisetujui(Mahasiswa $mahasiswa): void
     {
         if ($mahasiswa->akademikTerverifikasi()) {

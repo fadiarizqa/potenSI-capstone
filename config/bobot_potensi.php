@@ -1,10 +1,5 @@
 <?php
 
-/*
- * Konstanta perhitungan PotenSI, Master Data v1.3 (docs/PotenSI_Master_Data.md bagian 4,
- * docs/bobot_potensi.py). Nilai yang dipakai saat menghitung diambil dari baris
- * parameter_perhitungan yang aktif; nilai di sini adalah default dan acuan uji.
- */
 return [
     'alpha' => 0.6,
     'beta' => 0.6,

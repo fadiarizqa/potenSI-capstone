@@ -2,10 +2,7 @@
 
 namespace App\Support;
 
-/**
- * Rumus SAW PotenSI, Master Data v1.3 bagian 4. Fungsi murni (tanpa database) yang
- * mengikuti docs/bobot_potensi.py; nama fungsi Python dicantumkan di tiap komentar.
- */
+/** Rumus SAW PotenSI (Master Data v1.3 bagian 4), padanan docs/bobot_potensi.py. */
 class Perhitungan
 {
     public const HARD_SKILL = 'HARD_SKILL';
@@ -22,7 +19,6 @@ class Perhitungan
 
     public const BELUM = 'BELUM';
 
-    /** Presisi simpan skor dan V (DECIMAL(5,4) di ERD v4). */
     public const DESIMAL = 4;
 
     public const INDEKS_MAKS = 4.0;
@@ -31,7 +27,7 @@ class Perhitungan
 
     public const SKOR_MAGANG_TIDAK_RELEVAN = 2;
 
-    /** hitung_bobot: w_k = F_k / ΣF untuk satu jenis. */
+    /** w_k = F_k / ΣF per jenis kompetensi. */
     public static function bobot(array $frekuensi): array
     {
         $frekuensi = array_filter($frekuensi, fn ($f) => $f > 0);
@@ -40,15 +36,7 @@ class Perhitungan
         return $total > 0 ? array_map(fn ($f) => $f / $total, $frekuensi) : [];
     }
 
-    /**
-     * hitung_skor_akademik untuk semua kompetensi sekaligus.
-     * A_k = [Σ indeks·SKS·f / Σ SKS·f] / 4, hanya MK yang sudah diambil dan punya nilai huruf.
-     *
-     * @param  iterable<array{kode_mk:string, sks:int, indeks:?string, sudah_diambil:bool}>  $nilai
-     * @param  array<string, array<string, float>>  $pemetaan  [kode_mk][kode_kompetensi] = f_m
-     * @param  array<string, float>  $skalaIndeks  huruf → indeks 0–4
-     * @return array<string, float> hanya kompetensi yang punya minimal satu MK terhitung
-     */
+    /** A_k = [Σ indeks·SKS·f / Σ SKS·f] / 4, hanya MK yang sudah diambil dan punya nilai huruf. */
     public static function skorAkademik(iterable $nilai, array $pemetaan, array $skalaIndeks): array
     {
         $pembilang = [];
@@ -81,7 +69,6 @@ class Perhitungan
         return $hasil;
     }
 
-    /** Kegiatan.relevan: minimal satu tag hard skill disetujui. */
     public static function relevan(array $tag): bool
     {
         foreach ($tag as $t) {
@@ -93,12 +80,6 @@ class Perhitungan
         return false;
     }
 
-    /**
-     * validasi_kegiatan: daftar pelanggaran aturan (kosong = valid). Kegiatan yang tidak
-     * valid dilewati saat menghitung.
-     *
-     * @param  array{kode_kategori:string, skor:int, dihitung:bool, tag:list<array{kode:string, jenis:string, peran:string, disetujui:bool}>}  $k
-     */
     public static function validasiKegiatan(array $k, int $skorMaks): array
     {
         $galat = [];
@@ -131,13 +112,8 @@ class Perhitungan
     }
 
     /**
-     * hitung_skor_kegiatan untuk semua kompetensi sekaligus.
      * N_k = min(Σ_kategori min(Σ skor·f_tag, batas) / T, 1). Hanya kegiatan diverifikasi dan tag
      * disetujui; kegiatan tidak relevan hanya menyumbang soft skill.
-     *
-     * @param  array<string, int>  $batasPerKategori
-     * @param  array<string, float>  $fTag  peran → f_tag
-     * @return array<string, float>
      */
     public static function skorKegiatan(iterable $kegiatan, array $batasPerKategori, float $pembagi, array $fTag): array
     {
@@ -167,13 +143,12 @@ class Perhitungan
         return array_map(fn ($s) => min($s / $pembagi, 1.0), $total);
     }
 
-    /** skor_gabungan: S_k = α·A_k + (1−α)·N_k, atau N_k bila A_k tidak tersedia. */
+    /** S_k = α·A_k + (1−α)·N_k, atau N_k bila A_k tidak tersedia. */
     public static function skorGabungan(?float $a, float $n, float $alpha): float
     {
         return $a === null ? $n : $alpha * $a + (1 - $alpha) * $n;
     }
 
-    /** status_kompetensi. */
     public static function status(float $s, float $ambangKuat, float $ambangTerpenuhi): string
     {
         return match (true) {
@@ -183,11 +158,6 @@ class Perhitungan
         };
     }
 
-    /**
-     * hitung_skor_kompetensi untuk daftar kompetensi.
-     *
-     * @return array<string, array{akademik:?float, kegiatan:float, gabungan:float, status:string}>
-     */
     public static function skorKompetensi(array $semuaKode, array $akademik, array $kegiatan, float $alpha, float $ambangKuat, float $ambangTerpenuhi): array
     {
         $hasil = [];
@@ -201,13 +171,7 @@ class Perhitungan
         return $hasil;
     }
 
-    /**
-     * Gap prioritas satu job role: hanya kompetensi dengan S < ambang_terpenuhi, urut
-     * (−gap, kode), maksimal $maks per jenis. $maks = null untuk semua kompetensi belum terpenuhi.
-     *
-     * @param  array<string, array<string, int>>  $frekuensiJob  [jenis][kode] = F
-     * @return list<array{kode_kompetensi:string, jenis:string, bobot:float, skor:float, gap:float}>
-     */
+    /** Gap prioritas: kompetensi dengan S < ambang_terpenuhi, urut gap terbesar, maks $maks per jenis. */
     public static function gap(array $skor, array $frekuensiJob, float $ambangTerpenuhi, ?int $maks = null): array
     {
         $hasil = [];
@@ -226,13 +190,6 @@ class Perhitungan
         return $hasil;
     }
 
-    /**
-     * hitung_kecocokan + urutkan_hasil untuk semua job role.
-     *
-     * @param  array<string, float>  $skor  S_k
-     * @param  array<int, array<string, array<string, int>>>  $frekuensi  [idJob][jenis][kode] = F
-     * @param  array<int, string>  $kodeJob  idJob → kode job role (pemecah seri peringkat)
-     */
     public static function kecocokan(array $skor, array $frekuensi, array $kodeJob, float $beta, float $ambangKelayakan, float $ambangTerpenuhi, int $gapMaks): array
     {
         $hasil = [];
@@ -277,11 +234,7 @@ class Perhitungan
         return $hasil;
     }
 
-    /**
-     * hitung_skor_peminatan: skor = V tertinggi; seri dipecah rata-rata V lalu kode.
-     *
-     * @return array<string, array{skor:float, rata_rata_v:float, peringkat:int}> urut peringkat
-     */
+    /** Skor peminatan = V tertinggi; seri dipecah rata-rata V lalu kode. */
     public static function skorPeminatan(array $preferensi, array $peminatanJob): array
     {
         $kelompok = [];
