@@ -3,7 +3,6 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterAcademicController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\FotoProfilController;
 use App\Http\Controllers\Mahasiswa\DashboardController as MahasiswaDashboardController;
 use App\Http\Controllers\Mahasiswa\ProfilController;
 use App\Http\Controllers\Mahasiswa\ProfilKarierController;
@@ -34,8 +33,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/foto-profil/{mahasiswa}', FotoProfilController::class)->whereNumber('mahasiswa')->name('foto-profil');
-
     Route::middleware('role:MAHASISWA')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/dashboard', MahasiswaDashboardController::class)->name('dashboard');
         Route::get('/khs', [ProfilKarierController::class, 'khs'])->name('khs');
@@ -44,8 +41,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'show');
             Route::get('/akademik', 'editAkademik')->name('.akademik');
             Route::post('/akademik', 'simpanAkademik')->name('.akademik.simpan');
-            Route::post('/foto', 'simpanFoto')->name('.foto.simpan');
-            Route::delete('/foto', 'hapusFoto')->name('.foto.hapus');
         });
 
         Route::controller(StatusVerifikasiController::class)->group(function () {

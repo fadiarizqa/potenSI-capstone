@@ -4,7 +4,7 @@
     <div class="space-y-6">
         <section class="card flex flex-col gap-6 sm:flex-row sm:items-center">
             <div class="flex items-center gap-4">
-                <x-avatar :url="$mahasiswa->fotoUrl()" :inisial="$mahasiswa->initials()" :nama="$mahasiswa->nama_lengkap" class="size-20 text-2xl shadow-card" />
+                <x-avatar :inisial="$mahasiswa->initials()" class="size-20 text-2xl shadow-card" />
                 <div class="min-w-0">
                     <h2 class="truncate text-2xl font-medium tracking-[-0.03em] text-ink">{{ $mahasiswa->nama_lengkap }}</h2>
                     <p class="mt-0.5 text-sm text-muted">{{ $mahasiswa->nim }} · {{ $mahasiswa->kelas ?? '–' }}</p>

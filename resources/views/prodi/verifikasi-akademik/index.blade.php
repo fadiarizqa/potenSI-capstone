@@ -59,7 +59,7 @@
                 @forelse ($mahasiswa as $m)
                     <li @class(['rounded-2xl border border-garis p-4', 'kartu-interaktif' => $statusAktif === \App\Enums\StatusPengajuan::Menunggu])>
                         <div class="flex items-start gap-3">
-                            <x-avatar :url="$m->fotoUrl()" :inisial="$m->initials()" :nama="$m->nama_lengkap" class="size-9 text-xs" />
+                            <x-avatar :inisial="$m->initials()" class="size-9 text-xs" />
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">

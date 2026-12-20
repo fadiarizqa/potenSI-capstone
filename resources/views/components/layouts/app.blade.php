@@ -85,10 +85,10 @@
                     </div>
                     @if ($user->mahasiswa)
                         <a href="{{ route('mahasiswa.profil') }}" title="Profil Saya" class="rounded-full transition hover:ring-2 hover:ring-brand/30">
-                            <x-avatar :url="$user->mahasiswa->fotoUrl()" :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                            <x-avatar :inisial="$user->initials()" class="size-10 text-sm" />
                         </a>
                     @else
-                        <x-avatar :inisial="$user->initials()" :nama="$user->name" class="size-10 text-sm" />
+                        <x-avatar :inisial="$user->initials()" class="size-10 text-sm" />
                     @endif
                     <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                         @csrf
