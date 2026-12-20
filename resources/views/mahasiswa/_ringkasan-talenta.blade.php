@@ -13,7 +13,6 @@
             <div class="relative flex h-full flex-col">
                 <p class="text-sm text-white/80">{{ $untukProdi ? 'Kecocokan dengan job profile tujuan' : 'Kecocokan kamu dengan job profile' }}</p>
                 <h2 class="mt-6 w-[200px] text-[36px] leading-[34px] font-medium tracking-[-0.03em]">{{ $acuan?->jobProfile->nama_job_profile ?? 'Belum dipilih' }}</h2>
-                {{-- Revisi M8: jelaskan bahwa ini peminatan yang DIPILIH di pengajuan, bukan hasil hitung nilai. --}}
                 @php
                     $siapa = $untukProdi ? 'dipilih mahasiswa' : 'kamu pilih';
                     $tipPeminatan = $acuan

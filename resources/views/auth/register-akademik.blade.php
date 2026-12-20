@@ -1,7 +1,3 @@
-{{--
-    Registrasi langkah 2 (nilai) & 3 (KHS) dalam satu form; JS berpindah langkah tanpa reload.
-    Revisi M1: nilai diisi per peminatan dengan penanda sudah/belum lengkap. Revisi M2: KHS di akhir.
---}}
 @php($mulaiDiKhs = $errors->has('khs') && ! collect($errors->keys())->contains(fn ($k) => str_starts_with($k, 'indeks.')))
 
 <x-layouts.auth title="Nilai akademik" width="lg:w-[704px]" kartu-lebar>

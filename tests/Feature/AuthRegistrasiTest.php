@@ -95,9 +95,11 @@ class AuthRegistrasiTest extends TestCase
 
         $m = $user->mahasiswa;
         $this->assertSame('Rina Uji', $m->nama_lengkap);
-        // IPK dihitung dari indeks × SKS, kiriman 'ipk' diabaikan: ALPRO A (4 SKS) + BASDAT B (3 SKS) = 25/7 = 3,57.
+        // IPK = ALPRO A (4 SKS) + BASDAT B (3 SKS) = 25/7 = 3,57.
+
         $this->assertSame('3.57', $m->ipk);
-        // Catatan persiapan UAT lanjutan no. 2: SKS juga dihitung, kiriman 'sks_diambil' diabaikan: 4 + 3 = 7.
+        // SKS = 4 + 3 = 7.
+
         $this->assertSame(7, $m->jumlah_sks);
         $this->assertSame(20, $m->nilaiRegistrasi()->count());
         $this->assertSame(2, $m->nilaiRegistrasi()->where('sudah_diambil', true)->count());
@@ -110,7 +112,6 @@ class AuthRegistrasiTest extends TestCase
         $this->post(route('login.store'), ['login' => '1202221111', 'password' => 'rahasia123'])->assertRedirect(route('mahasiswa.dashboard'));
     }
 
-    /** Revisi registrasi: email wajib SSO Telkom University. */
     public function test_email_registrasi_wajib_sso_telkom_university(): void
     {
         $data = ['nim' => '1202221113', 'name' => 'Sso Uji', 'phone' => '081234567891',
@@ -123,7 +124,6 @@ class AuthRegistrasiTest extends TestCase
         $this->get(route('register'))->assertOk()->assertSee('Email SSO')->assertSee('Langkah 1/3');
     }
 
-    /** Revisi M9: nomor telepon dinormalisasi ke format 08xxxxxxxxxx. */
     public function test_nomor_telepon_dinormalisasi_dan_diberi_petunjuk(): void
     {
         $data = ['nim' => '1202221114', 'name' => 'Telp Uji', 'email' => 'telp@student.telkomuniversity.ac.id',
@@ -142,7 +142,6 @@ class AuthRegistrasiTest extends TestCase
         $this->assertSame('08123', NomorTelepon::normalisasi('+62 8123'));
     }
 
-    /** Revisi M1 & M2: nilai diisi per peminatan dengan penanda, KHS di langkah terakhir dan hanya sebagai bukti. */
     public function test_halaman_nilai_registrasi_bertahap_dan_khs_di_akhir(): void
     {
         $this->sesiRegistrasi();
@@ -154,7 +153,6 @@ class AuthRegistrasiTest extends TestCase
             ->assertSeeInOrder(['data-langkah="nilai"', 'data-wizard-lanjut', 'data-langkah="khs"', 'name="khs"'], false)
             ->assertSee('tidak</span> terisi otomatis dari KHS', false);
 
-        // Kalau hanya KHS yang bermasalah, halaman langsung dibuka di langkah KHS.
         $this->from(route('register.akademik'))->followingRedirects()
             ->post(route('register.akademik.store'), ['indeks' => ['BBK1AAB4' => 'A']])
             ->assertOk()->assertSee('data-langkah-awal="khs"', false)->assertSee('sebagai bukti indeks mata kuliah');
@@ -168,7 +166,6 @@ class AuthRegistrasiTest extends TestCase
         ]]);
     }
 
-    /** Catatan review no. 2: mahasiswa baru belum punya nilai dan KHS, jadi boleh mendaftar tanpa keduanya. */
     public function test_mahasiswa_baru_boleh_daftar_tanpa_nilai_dan_khs(): void
     {
         Storage::fake('local');
@@ -195,10 +192,6 @@ class AuthRegistrasiTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => '1202223333']);
     }
 
-    /**
-     * Catatan persiapan UAT lanjutan no. 2 (menggantikan catatan review no. 6): jumlah SKS tidak diisi
-     * manual lagi, tetapi dihitung dari SKS mata kuliah yang diisi indeksnya, jadi selalu sesuai.
-     */
     public function test_jumlah_sks_dihitung_dari_mata_kuliah_yang_diisi(): void
     {
         Storage::fake('local');
@@ -230,14 +223,12 @@ class AuthRegistrasiTest extends TestCase
         $this->assertSame(['A' => 4.0, 'AB' => 3.5, 'B' => 3.0, 'BC' => 2.5, 'C' => 2.0, 'D' => 1.0, 'E' => 0.0], DataAkademik::skalaIndeks());
     }
 
-    /** Catatan review no. 3: kolom wajib diberi tanda bintang. */
     public function test_kolom_wajib_bertanda_bintang(): void
     {
         $this->get(route('login'))->assertOk()->assertSeeInOrder(['NIM/Username', '(wajib diisi)', 'Password', '(wajib diisi)']);
         $this->get(route('register'))->assertOk()->assertSeeInOrder(['NIM', '(wajib diisi)', 'Angkatan', '(wajib diisi)', 'Kelas', '(wajib diisi)']);
     }
 
-    /** Catatan persiapan UAT no. 1: nilai angka tidak diminta lagi, jadi yang dicek adalah indeks yang tidak valid. */
     public function test_indeks_tidak_valid_ditolak(): void
     {
         Storage::fake('local');

@@ -167,7 +167,6 @@ class PengujianSistemTest extends TestCase
         $this->assertDatabaseMissing('mahasiswa', ['email' => 'rina@student.telkomuniversity.ac.id']);
     }
 
-    /** Skenario REG-03 diganti (catatan persiapan UAT no. 1): input nilai angka dihapus, jadi yang diuji indeks tidak valid. */
     public function test_reg_03_indeks_tidak_valid(): void
     {
         $this->post(route('register.store'), $this->akunBaru())->assertSessionHasNoErrors();
@@ -307,7 +306,6 @@ class PengujianSistemTest extends TestCase
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Menunggu->value]);
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Ditolak->value]);
         $this->assertSame(1, (int) $jumlah[StatusPengajuan::Terverifikasi->value]);
-        // Tanpa parameter status, tab default adalah Menunggu Verifikasi (sama dengan Approval Akademik).
         $this->assertSame(['Andi Pratama'], $this->daftarApproval());
         $this->assertSame(['Andi Pratama'], $this->daftarApproval(['status' => StatusPengajuan::Menunggu->value]));
         $this->assertSame(['Budi Santoso'], $this->daftarApproval(['status' => StatusPengajuan::Ditolak->value]));
@@ -396,7 +394,6 @@ class PengujianSistemTest extends TestCase
 
         $this->actingAs($m->user)->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertOk();
         $this->post(route('mahasiswa.status-verifikasi.resubmit.simpan', 1), [
-            // Catatan persiapan UAT no. 3: resubmit hanya mengubah profil & kegiatan; data akademik diambil dari Profil.
             'kode_peminatan' => 'EISD', 'id_job_profile' => 2,
             'sks_diambil' => 125, 'indeks' => ['BBK1JAB3' => 'E'],
             'kegiatan' => ['e'.$kegiatan->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatan->id_kegiatan, 'bukti' => null])],

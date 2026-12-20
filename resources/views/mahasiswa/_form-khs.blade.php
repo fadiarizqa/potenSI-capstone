@@ -1,7 +1,3 @@
-{{--
-    Unggah KHS. Revisi M2: KHS hanya bukti untuk Prodi (bukan pengisi nilai otomatis), aktif setelah ada indeks yang diisi.
-    Mahasiswa baru yang belum mengisi indeks boleh tidak mengunggah KHS.
---}}
 @php($khsLama ??= null)
 
 <div data-khs @if (! $khsLama) data-khs-kunci @endif>
@@ -11,7 +7,6 @@
         @endunless
     </label>
     @if ($khsLama)
-        {{-- KHS yang sudah dikirim tetap dipakai, kecuali mahasiswa memilih "Ganti file". --}}
         <div data-khs-lama @class(['flex items-center gap-3 rounded-xl border border-garis p-3', 'hidden' => $errors->has('khs')])>
             <x-icon name="file-pdf" size="40" />
             <div class="min-w-0 flex-1 text-xs">
@@ -28,7 +23,6 @@
             <button type="button" data-ganti-khs class="shrink-0 rounded-full border border-brand px-3.5 py-1.5 text-xs font-medium text-brand transition hover:bg-brand/5">Ganti file</button>
         </div>
     @endif
-    {{-- Revisi M7: mode ganti KHS dibuat jelas: apa yang terjadi pada KHS lama + tombol batal yang terlihat. --}}
     <div data-khs-baru @class(['hidden' => $khsLama && ! $errors->has('khs'), 'space-y-3 rounded-xl border border-brand/40 bg-[#f7f8ff] p-4' => $khsLama])>
         @if ($khsLama)
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -55,7 +49,6 @@
             <input id="khs" name="khs" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" class="sr-only"
                 aria-describedby="khs-hint @error('khs') khs-error @enderror" @error('khs') aria-invalid="true" @enderror>
         </label>
-        {{-- Revisi M6: cek file yang dipilih sebelum dikirim. --}}
         <button type="button" data-pratinjau data-pratinjau-input="khs"
             class="mt-2 hidden items-center gap-1.5 text-sm font-medium text-brand hover:underline">
             <x-icon name="eye-blue" size="18" /> Pratinjau file yang dipilih

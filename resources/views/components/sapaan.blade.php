@@ -1,4 +1,3 @@
-{{-- Catatan persiapan UAT no. 9: sapaan sesuai waktu (WIB) di atas dashboard. --}}
 @props(['nama'])
 
 @php

@@ -41,7 +41,6 @@
             </p>
         </section>
 
-        {{-- Catatan persiapan UAT lanjutan no. 5: data akademik yang belum disetujui tidak ditampilkan di sini. --}}
         @unless ($mahasiswa->akademikTerverifikasi())
             @php($ditolakAkademik = $mahasiswa->status_akademik === \App\Enums\StatusPengajuan::Ditolak)
             <div @class([
@@ -103,7 +102,6 @@
                     @include('mahasiswa._data-akademik', [
                         'tabAktif' => $acuan->kode_peminatan, 'nilai' => $acuan->nilaiMataKuliah->keyBy('kode_mk'),
                         'khs' => $khs, 'khsUrl' => $khs ? route('prodi.dokumen', $khs) : null,
-                        // IPK & SKS tersimpan selalu data terbaru; tampilkan hanya kalau sudah disetujui Prodi.
                         'ipk' => $mahasiswa->akademikTerverifikasi() ? $mahasiswa->ipk : null,
                         'sks' => $mahasiswa->akademikTerverifikasi() ? $mahasiswa->jumlah_sks : null,
                     ])

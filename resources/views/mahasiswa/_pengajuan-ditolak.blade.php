@@ -1,8 +1,3 @@
-{{--
-    Revisi M4: pengajuan yang ditolak langsung bisa diperbaiki dari dashboard, Status Verifikasi, dan Profil Karier.
-    $ditolak      : PengajuanProfil berstatus Ditolak (partial tidak tampil kalau null)
-    $tautanDetail : tampilkan tombol "Lihat detail" (default true; false di halaman detail itu sendiri)
---}}
 @php($tautanDetail ??= true)
 
 @if ($ditolak)

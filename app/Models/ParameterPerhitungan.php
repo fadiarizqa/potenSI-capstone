@@ -29,7 +29,7 @@ class ParameterPerhitungan extends Model
         ];
     }
 
-    /** f_tag per peran tag: utama selalu 1,0 (Master Data v1.3 bagian 4.4). */
+    /** f_tag utama selalu 1,0. */
     public function fTag(): array
     {
         return [Perhitungan::UTAMA => 1.0, Perhitungan::PENDUKUNG => $this->f_tag_pendukung];

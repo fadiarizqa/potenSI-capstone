@@ -7,17 +7,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/**
- * Memperbarui master data ke Master Data v1.3 (database/master_data_v1.3.json = salinan
- * docs/PotenSI_Seed_Master_Data.json). Aman dijalankan ulang dan aman untuk database yang
- * sudah berisi pengajuan: hanya tabel master yang diubah. Profil talenta yang sudah ada
- * dihitung ulang terpisah dengan `php artisan potensi:hitung-ulang`.
- */
 class MasterDataV13Seeder extends Seeder
 {
     public const KETERANGAN_PARAMETER = 'Master Data v1.3 (15 Des 2026): alpha 0,6; beta 0,6; ambang kelayakan 0,5 (disahkan Kaprodi)';
 
-    /** Kode singkat seed → kode_mk resmi Kurikulum 2024 (CLAUDE.md bagian 3). */
     public const KODE_MK = [
         'MK-APSI' => 'BBK2AAB3', 'MK-PBO' => 'BBK1JAB3', 'MK-WAD' => 'BBK2DAB3', 'MK-PPL' => 'BBK3EAB3',
         'MK-ALPRO' => 'BBK1AAB4', 'MK-BD' => 'BBK1LAB3', 'MK-DM' => 'BBK2LAB3', 'MK-DWBI' => 'BBK3BAB3',
@@ -89,7 +82,6 @@ class MasterDataV13Seeder extends Seeder
         ], $seed['mk_kompetensi']));
     }
 
-    /** @return array<string,int> kode job role → id_job_profile */
     private function jobProfile(array $jobRole): array
     {
         $ada = DB::table('job_profile')->orderBy('id_job_profile')->get();

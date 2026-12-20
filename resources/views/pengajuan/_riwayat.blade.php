@@ -1,4 +1,3 @@
-{{-- Hasil kecocokan setiap pengajuan. $riwayat dari DashboardMahasiswa::untuk(), $linkDetail: fn (PengajuanProfil) => url --}}
 <section class="card space-y-4">
     <div>
         <h3 class="text-base font-medium text-ink">Hasil kecocokan setiap pengajuan</h3>

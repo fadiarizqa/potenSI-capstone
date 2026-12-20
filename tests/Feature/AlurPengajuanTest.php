@@ -49,10 +49,8 @@ class AlurPengajuanTest extends TestCase
         $user = $this->mahasiswa->user;
         $this->actingAs($user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
             ->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
-        // Revisi M5: langkah Akademik digabung ke langkah 1; URL lama dialihkan.
         $this->get(route('mahasiswa.profil-karier.akademik'))->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
         $this->get(route('mahasiswa.profil-karier.non-akademik'))->assertOk()->assertSee('Tingkat/capaian kegiatan');
-        // Catatan review no. 4: popup sukses tetap di halaman pengajuan (Profil Karier), bukan dashboard.
         $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => $kegiatan ?? ['k1' => $this->kegiatan()]])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('mahasiswa.profil-karier.profil'))
@@ -68,8 +66,6 @@ class AlurPengajuanTest extends TestCase
 
         $this->assertSame(1, $p->nomor_pengajuan);
         $this->assertSame(StatusPengajuan::Menunggu, $p->status);
-        // Catatan persiapan UAT lanjutan no. 8: semua MK (bukan hanya MK EISD) disalin ke pengajuan,
-        // dengan indeks dan status sudah_diambil yang sama persis dengan data akademik yang disetujui.
         $this->assertSame(20, $this->mahasiswa->nilaiRegistrasi()->count());
         $this->assertSame(
             $this->mahasiswa->nilaiRegistrasi()->orderBy('kode_mk')->get(['kode_mk', 'indeks', 'sudah_diambil'])->toArray(),
@@ -88,7 +84,6 @@ class AlurPengajuanTest extends TestCase
         Storage::disk('local')->assertExists($p->khs()->path_file);
     }
 
-    /** Catatan review no. 2: data non-akademik tidak wajib (misalnya mahasiswa baru). */
     public function test_non_akademik_boleh_kosong(): void
     {
         $this->actingAs($this->mahasiswa->user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1]);
@@ -156,7 +151,6 @@ class AlurPengajuanTest extends TestCase
             'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
         ])->assertSessionHasNoErrors();
 
-        // Ganti peminatan tidak mengubah MK yang dihitung: semua MK yang sudah diambil tetap disalin.
         $this->assertSame('EDM', $p->refresh()->kode_peminatan);
         $this->assertSame(20, $p->nilaiMataKuliah()->count());
         $this->assertSame(
@@ -166,7 +160,6 @@ class AlurPengajuanTest extends TestCase
         $this->assertNotEmpty(array_intersect($mkEdm, $p->nilaiMataKuliah()->where('sudah_diambil', true)->pluck('kode_mk')->all()));
     }
 
-    /** Catatan review no. 5 dan 7: dashboard mengacu ke verifikasi terakhir, bukan akumulasi semua pengajuan. */
     public function test_dashboard_mengacu_ke_pengajuan_terverifikasi_terakhir(): void
     {
         $admin = $this->admin();
@@ -187,7 +180,6 @@ class AlurPengajuanTest extends TestCase
         $this->assertGreaterThan($v2[1]->nilai_preferensi, $v1[1]->nilai_preferensi);
         $this->assertGreaterThan($v2[11]->nilai_preferensi, $v1[1]->nilai_preferensi);
 
-        // Top 5 kecocokan hanya dari Pengajuan #2 (verifikasi terakhir), walaupun #1 punya V lebih tinggi.
         $nama = JobProfile::pluck('nama_job_profile', 'id_job_profile');
         $top2 = $p2->profilTalenta->hasilKecocokan->take(5);
         $urutan = $top2->flatMap(fn ($h) => [$nama[$h->id_job_profile], ((int) round($h->nilai_preferensi * 100)).'%'])->all();
@@ -196,7 +188,6 @@ class AlurPengajuanTest extends TestCase
         $dashboard->assertSeeInOrder(['Kecocokan kamu dengan job profile', 'Cybersecurity Engineer', ((int) round($v2[11]->nilai_preferensi * 100)).'%']);
         $dashboard->assertSeeInOrder(['Kecocokan job role', 'dari Pengajuan #2 · verifikasi terakhir', ...$urutan, 'Kompetensi terpenuhi ·']);
         $dashboard->assertSee('Lihat hasil kecocokan setiap pengajuan');
-        // Kartu kompetensi hanya berisi kompetensi yang sudah terpenuhi (Terpenuhi/Kuat), tanpa gap.
         $dashboard->assertSee('Kompetensi terpenuhi ·')->assertDontSee('Belum terpenuhi');
         $dashboard->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === $k['kompetensi']['status']['KUAT'] + $k['kompetensi']['status']['TERPENUHI']
             && collect($k['terpenuhi'])->every(fn ($t) => $t['persen'] >= 50));
@@ -205,7 +196,6 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($admin)->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
             ->assertSeeInOrder(['Kecocokan job role', ...$urutan, 'Kompetensi terpenuhi ·']);
 
-        // Radar: default skor Pengajuan #2; dropdown pengajuan bisa beralih ke #1 (hard dan soft terpisah).
         $skor = fn ($p) => $p->profilTalenta->skorKompetensi()->pluck('skor', 'kode_kompetensi')->map(fn ($s) => (float) $s);
         $s1 = $skor($p1);
         $s2 = $skor($p2);
@@ -228,7 +218,6 @@ class AlurPengajuanTest extends TestCase
             ->assertSee('Kebutuhan Functional Consultant (bobot relatif)')
             ->assertDontSee('Belum ada skor untuk kompetensi');
 
-        // Catatan no. 8: hasil setiap pengajuan tetap bisa dilihat mahasiswa dan Prodi.
         $teratas = fn ($p) => $nama[$p->profilTalenta->hasilKecocokan->first()->id_job_profile];
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()
             ->assertSeeInOrder(['Pengajuan #2', 'Teratas: '.$teratas($p2), 'Pengajuan #1', 'Teratas: '.$teratas($p1)]);
@@ -241,7 +230,6 @@ class AlurPengajuanTest extends TestCase
 
     public function test_pengajuan_ditolak_bisa_langsung_diperbaiki_dari_dashboard_dan_status_verifikasi(): void
     {
-        // Revisi M4: tombol "Perbaiki pengajuan" langsung ke form resubmit + penjelasan bagian yang bisa diubah.
         $p = $this->submit();
         $this->actingAs($this->admin())->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => 'Bukti magang kurang jelas.']);
         $resubmit = route('mahasiswa.status-verifikasi.resubmit', $p->nomor_pengajuan);
@@ -254,7 +242,6 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('mahasiswa.status-verifikasi.show', $p->nomor_pengajuan))->assertOk()
             ->assertSee($resubmit)->assertDontSee('>Lihat detail</a>', false);
 
-        // Revisi M8: label peminatan menjelaskan asalnya (pengajuan), bukan hasil hitung nilai.
         $this->get(route('mahasiswa.dashboard'))->assertSee('Peminatan pilihanmu: EISD')->assertSee('Pengajuan #1, belum terverifikasi')
             ->assertSee('Ini bukan hasil perhitungan nilai')->assertDontSee('Peminatan Terpilih');
 
@@ -279,7 +266,6 @@ class AlurPengajuanTest extends TestCase
 
         $this->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
 
-        // Revisi M6: Prodi juga bisa mempratinjau KHS dan bukti kegiatan tanpa pindah tab.
         $this->actingAs($admin)->get(route('prodi.approval.show', $p))->assertOk()
             ->assertSee('data-pratinjau-dialog', false)
             ->assertSee('data-pratinjau-url="'.route('prodi.dokumen', $p->dokumen()->first()), false);
@@ -299,7 +285,6 @@ class AlurPengajuanTest extends TestCase
             'kegiatan' => ['e'.$kegiatanLama->id_kegiatan => array_replace($this->kegiatan(['skor' => 4, 'tanggal_selesai' => '2026-02-15']), ['id' => $kegiatanLama->id_kegiatan, 'bukti' => null])],
         ];
 
-        // Catatan persiapan UAT no. 3: nilai diperbaiki lewat Profil, disetujui Prodi, baru resubmit (resubmit hanya mengambil data akademik).
         $this->post(route('mahasiswa.profil.akademik.simpan'), ['ipk' => '3.90', 'sks_diambil' => 130, 'indeks' => ['BBK1JAB3' => 'A']])
             ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profil'));
         $this->assertTrue($this->mahasiswa->refresh()->akademikMenunggu());
@@ -315,10 +300,10 @@ class AlurPengajuanTest extends TestCase
         $this->assertSame(1, $this->mahasiswa->pengajuan()->count());
         $this->assertSame(StatusPengajuan::Menunggu, $p->status);
         $this->assertNull($p->catatan_prodi);
-        // IPK tidak diketik: dihitung dari indeks × SKS (hanya PBO = A → 4,00); kiriman 'ipk' diabaikan.
+        // IPK dari indeks × SKS (hanya PBO = A → 4,00); kiriman 'ipk' diabaikan.
+
         $this->assertSame('4.00', $this->mahasiswa->refresh()->ipk);
         $this->assertSame(1, $p->nilaiMataKuliah()->where('sudah_diambil', true)->count());
-        // Catatan persiapan UAT no. 1: hanya indeks yang disimpan; nilai angka tidak diminta lagi.
         $this->assertSame('A', $p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('indeks'));
         $this->assertNull($p->nilaiMataKuliah()->where('kode_mk', 'BBK1JAB3')->value('nilai_angka'));
         $this->assertSame(4, $p->kegiatan()->firstOrFail()->skor);
@@ -377,7 +362,6 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('prodi.approval.show', $p))->assertOk()
             ->assertSeeInOrder(['Hasil kecocokan', 'Software Engineer', '24%', 'peringkat #'.$se->peringkat, '6 / 21']);
 
-        // Revisi C: tombol Kembali mengikuti halaman asal di semua jalur.
         $m = $this->mahasiswa;
         $profilDariPengajuan = route('prodi.data-mahasiswa.show', [$m, 'dari' => 'pengajuan', 'pengajuan' => $p->id_pengajuan]);
         $this->get(route('prodi.approval.show', $p))->assertSee(route('prodi.approval.index'))->assertSee('Kembali ke Approval Kecocokan')
@@ -391,7 +375,6 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('prodi.approval.show', [$p, 'dari' => 'profil']))->assertSee('Kembali ke profil talenta');
         $this->get(route('prodi.verifikasi-akademik.show', [$m, 'dari' => 'profil']))->assertSee('Kembali ke profil talenta');
         $this->get(route('prodi.verifikasi-akademik.show', $m))->assertSee('Kembali ke Approval Akademik');
-        // Pengajuan milik mahasiswa lain tidak bisa dipakai sebagai tujuan kembali.
         $lain = PengajuanProfil::where('id_user', '!=', $m->id_user)->value('id_pengajuan');
         $this->get(route('prodi.data-mahasiswa.show', [$m, 'dari' => 'pengajuan', 'pengajuan' => $lain ?? 999999]))->assertSee('Kembali ke Data Mahasiswa');
 
@@ -414,7 +397,6 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($this->mahasiswa->user);
         $gapSe = $se->gapPrioritas()->with('kompetensi')->get();
         $this->assertCount(6, $gapSe, '3 hard + 3 soft yang belum terpenuhi');
-        // Kartu kompetensi hanya menampilkan yang sudah terpenuhi (Kuat 1 + Terpenuhi 5); gap tidak ditampilkan.
         $namaKompetensi = Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
         $namaGap = $gapSe->map(fn ($g) => $namaKompetensi[$g->kode_kompetensi])->all();
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('24%')

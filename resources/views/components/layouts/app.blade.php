@@ -12,7 +12,6 @@
         : [
             ['label' => 'Dashboard', 'route' => 'mahasiswa.dashboard', 'icon' => 'element-3'],
             ['label' => 'Profil Karier', 'route' => 'mahasiswa.profil-karier.profil', 'aktif' => 'mahasiswa.profil-karier.*', 'icon' => 'teacher',
-                // Revisi M3: tanda gembok selama data akademik belum disetujui Prodi.
                 'terkunci' => ! $user->mahasiswa?->akademikTerverifikasi(), 'ketTerkunci' => 'Terbuka setelah data akademik disetujui Prodi'],
             ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart', 'pendek' => 'Status'],
             ['label' => 'Profil Saya', 'route' => 'mahasiswa.profil', 'aktif' => ['mahasiswa.profil', 'mahasiswa.profil.*'], 'icon' => 'user', 'pendek' => 'Profil'],
@@ -113,7 +112,6 @@
         </div>
     </div>
 
-    {{-- Navigasi bawah untuk layar kecil: sidebar hanya tampil mulai lebar lg. --}}
     <nav aria-label="Menu utama" class="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white/95 p-1.5 shadow-[0_8px_30px_-6px_rgba(15,18,26,0.18)] ring-1 ring-garis backdrop-blur-sm lg:hidden">
         <ul class="flex items-stretch justify-around gap-1">
             @foreach ($menu as $item)

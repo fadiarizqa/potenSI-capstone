@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/** Lowongan acuan bobot job role (Master Data v1.3 bagian 10). */
 class LowonganReferensi extends Model
 {
     protected $table = 'lowongan_referensi';

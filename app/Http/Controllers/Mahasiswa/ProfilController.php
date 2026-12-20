@@ -14,10 +14,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
 
-/**
- * Halaman Profil Saya (catatan persiapan UAT no. 3): identitas mahasiswa dan data akademik.
- * Data akademik diperbarui di sini secara berkala, lalu diverifikasi Prodi.
- */
 class ProfilController extends Controller
 {
     public function show(Request $request): View

@@ -10,7 +10,6 @@
 @endphp
 
 <svg width="{{ $size }}" height="{{ $size }}" viewBox="0 0 {{ $size }} {{ $size }}" aria-hidden="true" {{ $attributes }}>
-    {{-- Segmen dengan kunci 'tip' menampilkan tooltip saat disorot (lihat data-tip di app.js). --}}
     <circle cx="{{ $size / 2 }}" cy="{{ $size / 2 }}" r="{{ $r }}" fill="none" stroke="{{ $track }}" stroke-width="{{ $stroke }}" />
     @if ($total > 0)
         <g transform="rotate(-90 {{ $size / 2 }} {{ $size / 2 }})">

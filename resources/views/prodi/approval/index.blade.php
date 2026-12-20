@@ -6,7 +6,6 @@
             ['label' => 'Ditolak', 'status' => \App\Enums\StatusPengajuan::Ditolak, 'jumlah' => $jumlahPerStatus[\App\Enums\StatusPengajuan::Ditolak->value] ?? 0],
             ['label' => 'Semua', 'status' => null, 'jumlah' => $totalSemua],
         ];
-        // Nilai query string tab aktif; tanpa parameter berarti Menunggu Verifikasi (default di controller).
         $statusParam = $filter['status']?->value ?? 'semua';
         $param = array_filter([
             'q' => $filter['cari'], 'angkatan' => $filter['angkatan'], 'peminatan' => $filter['peminatan'],

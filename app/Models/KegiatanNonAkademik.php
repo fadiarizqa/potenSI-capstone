@@ -54,11 +54,6 @@ class KegiatanNonAkademik extends Model
         return $this->status_verifikasi === self::DITOLAK;
     }
 
-    /**
-     * Tag dalam bentuk masukan Perhitungan (kode, jenis, peran, disetujui).
-     *
-     * @return list<array{kode:string, jenis:string, peran:string, disetujui:bool}>
-     */
     public function tagUntukPerhitungan(): array
     {
         return $this->kompetensi->map(fn (Kompetensi $k) => [
@@ -142,7 +137,6 @@ class KegiatanNonAkademik extends Model
             throw new InvalidArgumentException("Kode {$jenis->label()} tidak dikenal: ".implode(', ', array_diff($kode, $valid)));
         }
 
-        // Urutan masukan: kode pertama = skill utama, sisanya pendukung (Master Data v1.3 bagian 9).
         $lama = $this->kompetensi()->where('jenis', $jenis)->pluck('kompetensi.kode_kompetensi')->all();
         $this->kompetensi()->detach($lama);
         $this->kompetensi()->attach(collect($kode)->mapWithKeys(fn (string $k, int $i) => [

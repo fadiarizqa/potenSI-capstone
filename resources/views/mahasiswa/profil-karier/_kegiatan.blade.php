@@ -128,7 +128,6 @@
                     <p data-bukti-nama class="truncate font-semibold text-[#1f1f1f]">{{ $buktiLama['nama'] ?? '' }}</p>
                     <p data-bukti-ukuran class="mt-1 text-muted">{{ $buktiLama ? $buktiLama['ukuran'].' · sudah diunggah' : '' }}</p>
                 </div>
-                {{-- Revisi M6: pratinjau bukti (file baru dari perangkat, atau file lama dari server). --}}
                 <button type="button" data-pratinjau data-pratinjau-input="k-{{ $key }}-bukti" aria-label="Pratinjau bukti" title="Pratinjau"
                     @if ($buktiLama['url'] ?? null) data-pratinjau-url="{{ $buktiLama['url'] }}" data-pratinjau-nama="{{ $buktiLama['nama'] }}" @endif
                     class="rounded-md p-0.5 hover:bg-brand/5"><x-icon name="eye-blue" size="24" /></button>
@@ -139,7 +138,6 @@
         </div>
 
         @if ($tombolSelesai)
-            {{-- Simpan = cek kolom wajib lalu ringkas jadi kartu. Sisa kolom wajib ditampilkan langsung di sebelahnya. --}}
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-garis pt-4">
                 <p data-status-lengkap class="text-xs text-muted" aria-live="polite"></p>
                 <button type="button" data-selesai-kegiatan class="btn-primary w-auto gap-1.5 px-4 py-2.5">

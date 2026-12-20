@@ -42,7 +42,6 @@ class HitungUlangProfilTest extends TestCase
         $pengajuan = $this->pengajuanTerverifikasi();
         $v13 = ParameterPerhitungan::aktif();
 
-        // Simulasikan profil lama yang dihitung dengan parameter sebelum v1.3.
         $lama = ParameterPerhitungan::where('id_parameter', '!=', $v13->id_parameter)->firstOrFail();
         $lama->aktifkan();
         $profilLama = ProfilTalenta::calculate($pengajuan);

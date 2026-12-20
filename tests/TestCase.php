@@ -37,7 +37,6 @@ abstract class TestCase extends BaseTestCase
             ['nama_file' => 'khs.pdf', 'path_file' => "khs-registrasi/{$nim}.pdf", 'ukuran_file' => 1.5, 'tipe_file' => 'pdf', 'tanggal_unggah' => now()],
         );
 
-        // Alur lama mengandaikan data akademik sudah disetujui Prodi (catatan persiapan UAT no. 2).
         $mahasiswa->update([
             'status_akademik' => StatusPengajuan::Terverifikasi,
             'tanggal_pengajuan_akademik' => now(),

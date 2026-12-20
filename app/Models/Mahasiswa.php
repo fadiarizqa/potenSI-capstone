@@ -66,7 +66,6 @@ class Mahasiswa extends Model
         return ! $this->pengajuan()->whereIn('status', [StatusPengajuan::Menunggu, StatusPengajuan::Ditolak])->exists();
     }
 
-    /** Pengajuan ditolak terbaru yang perlu diperbaiki (revisi M4). */
     public function pengajuanDitolak(): ?PengajuanProfil
     {
         return $this->pengajuan()->where('status', StatusPengajuan::Ditolak)->first();
@@ -92,12 +91,6 @@ class Mahasiswa extends Model
         return $this->pengajuan()->where('status', StatusPengajuan::Terverifikasi)->first();
     }
 
-    /*
-     * Verifikasi data akademik (catatan persiapan UAT no. 2 & 3). Data akademik = indeks MK, SKS, dan KHS
-     * di nilai_registrasi / dokumen_registrasi. Pengajuan profil karier baru boleh dibuat atau
-     * diajukan ulang kalau data akademik terbarunya sudah disetujui Prodi.
-     */
-
     public function akademikTerverifikasi(): bool
     {
         return $this->status_akademik === StatusPengajuan::Terverifikasi;
@@ -108,7 +101,6 @@ class Mahasiswa extends Model
         return $this->status_akademik === StatusPengajuan::Menunggu;
     }
 
-    /** Dipanggil setiap kali mahasiswa mengisi atau memperbarui data akademik. */
     public function ajukanAkademik(): void
     {
         $this->update([
@@ -145,10 +137,6 @@ class Mahasiswa extends Model
         ]);
     }
 
-    /**
-     * Pengingat berkala: data akademik terakhir disetujui pada semester yang lebih awal
-     * dari semester berjalan, jadi kemungkinan ada indeks baru yang belum dimasukkan.
-     */
     public function perluPerbaruiAkademik(): bool
     {
         if (! $this->akademikTerverifikasi() || ! $this->angkatan || ! $this->tanggal_verifikasi_akademik) {
@@ -168,7 +156,6 @@ class Mahasiswa extends Model
             throw new DomainException("Data akademik ini sudah {$this->status_akademik->label()}, jadi tidak bisa diubah lagi.");
         }
     }
-
 
     public function nomorPengajuanBerikutnya(): int
     {

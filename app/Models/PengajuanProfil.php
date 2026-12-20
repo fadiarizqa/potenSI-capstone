@@ -98,12 +98,6 @@ class PengajuanProfil extends Model
         return $this->dokumen()->where('jenis_dokumen', JenisDokumen::Khs)->first();
     }
 
-    /**
-     * Verifikasi pengajuan lalu hitung profil talenta. $persetujuan = keputusan Prodi per
-     * kegiatan dan per tag (Master Data v1.3 bagian 9); null = semua disetujui.
-     *
-     * @param  array<int, array{disetujui?:bool, tag?:array<string,bool>}>|null  $persetujuan
-     */
     public function approve(User $admin, ?array $persetujuan = null): void
     {
         $this->pastikanDiputuskanOleh($admin);

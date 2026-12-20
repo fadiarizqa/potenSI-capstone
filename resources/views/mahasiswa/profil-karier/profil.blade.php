@@ -1,7 +1,6 @@
 <x-layouts.app title="Profil Karier Mahasiswa">
     <div class="space-y-6">
         @unless ($mahasiswa->akademikTerverifikasi())
-            {{-- Revisi M3: tampilkan panel terkunci yang jelas, bukan form yang dinonaktifkan. --}}
             <div>
                 <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Profil Karier</h2>
                 <p class="mt-1 text-sm text-muted">Ajukan tes kecocokan job profile berdasarkan data akademik dan kegiatanmu.</p>
@@ -17,7 +16,6 @@
 
         @include('mahasiswa.profil-karier._menunggu', ['lapisanKunci' => true])
 
-        {{-- Form tetap terlihat (diburamkan) di bawah lapisan kunci selama ada pengajuan yang belum selesai. --}}
         <div class="relative">
         <form method="POST" action="{{ route('mahasiswa.profil-karier.profil.store') }}" novalidate
             @class(['card', 'pointer-events-none select-none blur-[1.5px] opacity-80' => $menunggu])
@@ -76,7 +74,6 @@
                 </div>
             </div>
 
-            {{-- Revisi M5: data akademik hanya ditampilkan (read-only), jadi cukup ringkasan yang bisa dibuka. --}}
             @php($jumlahMk = $nilai->where('sudah_diambil', true)->count())
             <details class="group rounded-2xl border border-garis">
                 <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 [&::-webkit-details-marker]:hidden">

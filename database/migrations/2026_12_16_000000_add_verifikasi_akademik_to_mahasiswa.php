@@ -5,11 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Catatan persiapan UAT no. 2 & 3: data akademik (indeks, SKS, KHS) diverifikasi Prodi terpisah dari
- * pengajuan profil karier. Mahasiswa baru bisa mengajukan setelah data akademiknya disetujui.
- * Status memakai nilai yang sama dengan pengajuan_profil.status.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -21,7 +16,6 @@ return new class extends Migration
             $table->dateTime('tanggal_verifikasi_akademik')->nullable()->after('tanggal_pengajuan_akademik');
         });
 
-        // Data lama: mahasiswa yang sudah punya pengajuan terverifikasi berarti nilainya sudah pernah dicek Prodi.
         $terverifikasi = DB::table('pengajuan_profil')
             ->where('status', 'TERVERIFIKASI')
             ->groupBy('id_user')

@@ -21,12 +21,10 @@ class ApprovalController extends Controller
 {
     private const PER_HALAMAN = 10;
 
-    /** Pilihan urutan daftar, dipakai juga oleh Approval Akademik. */
     public const URUTAN = ['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'nama' => 'Nama A-Z'];
 
     public function index(Request $request): View
     {
-        // Sama seperti Approval Akademik: tab default Menunggu Verifikasi, 'semua' untuk semua status.
         $status = $request->query('status') === 'semua' ? null : (StatusPengajuan::tryFrom((string) $request->query('status')) ?? StatusPengajuan::Menunggu);
         $cari = trim((string) $request->query('q'));
         $angkatan = $request->integer('angkatan') ?: null;
@@ -123,11 +121,6 @@ class ApprovalController extends Controller
         return Storage::disk('local')->response($dokumen->path_file, $dokumen->nama_file);
     }
 
-    /**
-     * Checklist di halaman detail: persetujuan[id_kegiatan][disetujui] dan
-     * persetujuan[id_kegiatan][tag][kode]. Checkbox yang tidak dicentang tidak terkirim,
-     * jadi penanda `persetujuan_dikirim` membedakan "tidak dicentang" dari "form lama".
-     */
     private function persetujuanKegiatan(Request $request, PengajuanProfil $pengajuan): ?array
     {
         if (! $request->boolean('persetujuan_dikirim')) {

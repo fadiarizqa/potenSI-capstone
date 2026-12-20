@@ -8,11 +8,6 @@ use App\Models\PengajuanProfil;
 use App\Models\ProfilTalenta;
 use Illuminate\Console\Command;
 
-/**
- * Menghitung ulang profil talenta semua pengajuan TERVERIFIKASI dengan parameter aktif.
- * Dipakai setelah master data atau parameter berubah (mis. pindah ke v1.3). Profil lama
- * pengajuan diganti; baris parameter lama tetap ada sehingga riwayat parameter terlacak.
- */
 class HitungUlangProfil extends Command
 {
     protected $signature = 'potensi:hitung-ulang

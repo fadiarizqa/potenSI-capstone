@@ -16,7 +16,6 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Catatan persiapan UAT no. 2: Prodi memverifikasi data akademik (indeks, SKS, KHS) sebelum mahasiswa boleh mengajukan. */
 class VerifikasiAkademikController extends Controller
 {
     private const PER_HALAMAN = 10;

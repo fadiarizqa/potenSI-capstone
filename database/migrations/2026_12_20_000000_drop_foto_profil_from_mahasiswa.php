@@ -5,7 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
-/** Hasil UAT: fitur foto profil tidak dipakai, jadi kolom dan file fotonya dihapus. */
 return new class extends Migration
 {
     public function up(): void

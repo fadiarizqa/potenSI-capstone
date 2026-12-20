@@ -51,10 +51,7 @@ class DataAkademik
         ];
     }
 
-    /**
-     * IPK = Σ(indeks × SKS) ÷ Σ SKS dari mata kuliah yang diisi (A = 4 … E = 0).
-     * Null kalau belum ada mata kuliah yang diisi, misalnya mahasiswa baru.
-     */
+    /** IPK = Σ(indeks × SKS) ÷ Σ SKS dari mata kuliah yang diisi (A = 4 … E = 0). */
     public static function hitungIpk(Collection $nilai, Collection $mataKuliah): ?float
     {
         $skala = self::skalaIndeks();
@@ -76,7 +73,7 @@ class DataAkademik
         return (int) $nilai->keys()->sum(fn (string $kode) => (int) ($mataKuliah[$kode]->sks ?? 0));
     }
 
-    /** Indeks resmi Telkom University (A = 4 … E = 0), diturunkan dari konversi 0–1 di file bobot. */
+    /** Indeks A = 4 … E = 0, diturunkan dari konversi 0–1 di file bobot. */
     public static function skalaIndeks(): array
     {
         return array_map(fn ($v) => (float) $v * 4, config('bobot_potensi.konversi_indeks'));
@@ -105,12 +102,6 @@ class DataAkademik
         return $lama ? [$lama] : [];
     }
 
-    /**
-     * Catatan persiapan UAT lanjutan no. 8: semua MK yang sudah diambil disalin, bukan hanya MK
-     * peminatan yang dipilih. Sesuai rumus A_k (PotenSI_Master_Data.md 4.3): setiap MK yang
-     * dipetakan ke kompetensi k dan sudah diambil ikut dihitung, apa pun peminatannya.
-     * Pengajuan lama tetap memakai salinan lamanya.
-     */
     public static function salinKePengajuan(Mahasiswa $mahasiswa, PengajuanProfil $pengajuan, array &$fileBaru): void
     {
         $semuaNilai = $mahasiswa->nilaiRegistrasi()->get();
@@ -151,7 +142,6 @@ class DataAkademik
         ]);
     }
 
-    /** Mata kuliah yang diisi indeksnya. Kolom nilai_angka tetap ada di tabel, tapi diisi null. */
     private static function indeksTerisi(array $data, array $bisaDiambil): Collection
     {
         $hasil = collect();

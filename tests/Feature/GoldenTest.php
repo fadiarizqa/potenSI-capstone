@@ -19,7 +19,6 @@ class GoldenTest extends TestCase
 
     protected $seed = true;
 
-    /** Hasil disimpan 4 desimal; acuan dari docs/bobot_potensi.py dengan SKS Kurikulum 2024. */
     private const TOLERANSI = 0.0001 + 1e-9;
 
     private const NILAI = [
@@ -204,7 +203,6 @@ class GoldenTest extends TestCase
             ->assertSee('form="form-verifikasi"', false)
             ->assertSee('name="persetujuan['.$magang->id_kegiatan.'][tag][HS-TST]"', false);
 
-        // Magang: semua hard skill ditolak (tidak relevan). Lomba: kegiatan ditolak.
         $this->post(route('prodi.approval.verifikasi', $pengajuan), [
             'persetujuan_dikirim' => '1',
             'persetujuan' => [

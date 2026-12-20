@@ -110,10 +110,7 @@ trait ValidasiKegiatan
         return $validator->validate()['kegiatan'] ?? [];
     }
 
-    /**
-     * Skor rubrik MAGANG bergantung durasi, jadi pilihan tingkat/capaian harus cocok dengan tanggalnya.
-     * Durasi terpenuhi kalau tanggal selesai >= tanggal mulai + bulan_minimal (bulan kalender).
-     */
+    /** Durasi magang terpenuhi kalau tanggal selesai ≥ tanggal mulai + bulan_minimal (bulan kalender). */
     private function cekDurasiMagang(Validator $v, int|string $key, array $k): void
     {
         $aturan = config('potensi.durasi_magang');
@@ -169,7 +166,6 @@ trait ValidasiKegiatan
             'penyelenggara' => $k['penyelenggara'],
             'tanggal_mulai' => $k['tanggal_mulai'],
             'tanggal_selesai' => $k['tanggal_selesai'] ?? null,
-            // Diisi atau diubah mahasiswa = menunggu keputusan Prodi lagi.
             'status_verifikasi' => KegiatanNonAkademik::MENUNGGU,
             'relevan' => null,
         ];
