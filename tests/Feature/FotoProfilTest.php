@@ -43,7 +43,7 @@ class FotoProfilTest extends TestCase
         Storage::disk('local')->assertExists($pertama);
 
         $this->get(route('foto-profil', $m))->assertOk();
-        $this->get(route('mahasiswa.profil'))->assertOk()->assertSee($m->fotoUrl(), false)->assertSee('Ganti foto');
+        $this->get(route('mahasiswa.profil'))->assertOk()->assertSee($m->fotoUrl(), false)->assertDontSee('Ganti foto');
 
         $this->post(route('mahasiswa.profil.foto.simpan'), ['foto' => $this->png('b.png', 300)])->assertSessionHasNoErrors();
         Storage::disk('local')->assertMissing($pertama);

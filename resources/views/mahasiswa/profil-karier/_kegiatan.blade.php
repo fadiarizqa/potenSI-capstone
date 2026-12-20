@@ -37,11 +37,7 @@
                     <option value="{{ $kat->kode_kategori }}" @selected($v('kategori') === $kat->kode_kategori)>{{ $kat->nama_kategori }}</option>
                 @endforeach
             </select>
-            @error($e('kategori'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="field-hint">Magang, sertifikasi, lomba, pelatihan/bootcamp, atau seminar/webinar.</p>
-            @enderror
+            @error($e('kategori')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         <div>
@@ -53,11 +49,7 @@
                     <option value="{{ $r['id'] }}" @selected((int) $v('skor') === $r['id'])>{{ $r['nama'] }}</option>
                 @endforeach
             </select>
-            @error($e('skor'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="field-hint">Skor sesuai rubrik kategori, diverifikasi Prodi lewat bukti kegiatan.</p>
-            @enderror
+            @error($e('skor')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
@@ -139,11 +131,7 @@
                 <label for="k-{{ $key }}-bukti" aria-label="Ganti file bukti" class="cursor-pointer rounded-md p-0.5 hover:bg-brand/5"><x-icon name="edit-broken" size="24" /></label>
             </div>
             <input id="k-{{ $key }}-bukti" name="{{ $n }}[bukti]" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($buktiLama) required @endunless class="sr-only" data-bukti-input>
-            @error($e('bukti'))
-                <p class="field-error">{{ $message }}</p>
-            @else
-                <p class="mt-2 text-[10px] text-muted">Unggah sertifikat, surat keterangan, atau dokumentasi kegiatan untuk diverifikasi Prodi.</p>
-            @enderror
+            @error($e('bukti')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         @if ($tombolSelesai)

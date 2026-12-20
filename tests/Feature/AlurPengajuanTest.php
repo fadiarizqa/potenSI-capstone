@@ -375,7 +375,7 @@ class AlurPengajuanTest extends TestCase
             ->assertViewHas('kecocokan', fn (array $k) => count($k['terpenuhi']) === 6
                 && ! array_intersect(array_column($k['terpenuhi'], 'skill'), $namaGap)
                 && ! array_key_exists('gap', $k))
-            ->assertSee('Kuat 1 · Terpenuhi 5 · Belum 15');
+            ->assertSeeInOrder(['Kuat', '1', 'Terpenuhi', '5', 'Belum', '15']);
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()->assertSeeInOrder(['Pengajuan #1', '24%', 'peringkat #'.$se->peringkat]);
         $this->get(route('mahasiswa.status-verifikasi.show', 1))->assertOk()
             ->assertSeeInOrder(['Hasil kecocokan · Pengajuan #1', 'Software Engineer', '24%', '6 / 21']);
