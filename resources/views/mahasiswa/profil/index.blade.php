@@ -11,7 +11,7 @@
                 </div>
             </div>
 
-            <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 sm:border-l sm:border-line sm:pl-6">
+            <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 sm:border-l sm:border-garis sm:pl-6">
                 <div class="min-w-0">
                     <dt class="text-xs text-muted">Email</dt>
                     <dd class="mt-0.5 truncate font-medium text-ink" title="{{ $mahasiswa->email }}">{{ $mahasiswa->email }}</dd>

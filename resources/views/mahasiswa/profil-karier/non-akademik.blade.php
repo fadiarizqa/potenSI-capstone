@@ -2,11 +2,11 @@
     @php
         $daftarLama = old('kegiatan');
         $blok = is_array($daftarLama) ? $daftarLama : [];
-        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung');
+        $partial = compact('kategori', 'rubrikPerKategori', 'hardSkill', 'softSkill', 'maksPendukung') + ['tombolSelesai' => true];
     @endphp
 
     <div class="space-y-6">
-        <x-stepper :steps="['Profil dan Peminatan', 'Akademik', 'Non-Akademik']" :current="3" />
+        <x-stepper :steps="['Profil dan Peminatan', 'Kegiatan Non-Akademik']" :current="2" />
 
         <div>
             <h2 class="text-[28px] font-medium tracking-[-0.04em] text-ink">Input data non-akademik</h2>
@@ -29,7 +29,7 @@
 
         <section class="card space-y-4">
             <h3 class="text-base font-medium text-ink">Skor yang bisa kamu dapatkan</h3>
-            <ul class="divide-y divide-[#f0f0f0] overflow-hidden rounded-2xl border border-[#eee]" data-tabel-skor>
+            <ul class="divide-y divide-garis overflow-hidden rounded-2xl border border-garis" data-tabel-skor>
                 @foreach ($kategori as $kat)
                     <li class="grid gap-3 p-4 sm:grid-cols-[170px_minmax(0,1fr)_auto] sm:items-center">
                         <p class="font-medium text-ink">{{ $kat->nama_kategori }}</p>
@@ -71,7 +71,7 @@
 
             <div class="flex justify-end pt-2">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
-                    <a href="{{ route('mahasiswa.profil-karier.akademik') }}" class="btn-secondary">Kembali</a>
+                    <a href="{{ route('mahasiswa.profil-karier.profil') }}" class="btn-secondary">Kembali</a>
                     <button type="submit" class="btn-primary p-4">Submit</button>
                 </div>
             </div>

@@ -11,7 +11,9 @@
         ]
         : [
             ['label' => 'Dashboard', 'route' => 'mahasiswa.dashboard', 'icon' => 'element-3'],
-            ['label' => 'Profil Karier', 'route' => 'mahasiswa.profil-karier.profil', 'aktif' => 'mahasiswa.profil-karier.*', 'icon' => 'teacher'],
+            ['label' => 'Profil Karier', 'route' => 'mahasiswa.profil-karier.profil', 'aktif' => 'mahasiswa.profil-karier.*', 'icon' => 'teacher',
+                // Revisi M3: tanda gembok selama data akademik belum disetujui Prodi.
+                'terkunci' => ! $user->mahasiswa?->akademikTerverifikasi(), 'ketTerkunci' => 'Terbuka setelah data akademik disetujui Prodi'],
             ['label' => 'Status Verifikasi', 'route' => 'mahasiswa.status-verifikasi.index', 'aktif' => 'mahasiswa.status-verifikasi.*', 'icon' => 'chart', 'pendek' => 'Status'],
             ['label' => 'Profil Saya', 'route' => 'mahasiswa.profil', 'aktif' => ['mahasiswa.profil', 'mahasiswa.profil.*'], 'icon' => 'user', 'pendek' => 'Profil'],
         ];
@@ -48,9 +50,14 @@
                                 'cursor-not-allowed text-muted' => ! $item['route'],
                             ])
                             @if ($active) aria-current="page" @endif
-                            @unless ($item['route']) aria-disabled="true" title="Segera hadir" @endunless>
+                            @unless ($item['route']) aria-disabled="true" title="Segera hadir" @endunless
+                            @if ($item['terkunci'] ?? false) title="{{ $item['ketTerkunci'] }}" @endif>
                             <x-icon :name="$item['icon'].($active ? '-active' : '')" />
                             {{ $item['label'] }}
+                            @if ($item['terkunci'] ?? false)
+                                <x-icon :name="$active ? 'lock-active' : 'lock'" size="16" class="ml-auto" />
+                                <span class="sr-only">(terkunci: {{ $item['ketTerkunci'] }})</span>
+                            @endif
                         </a>
                     @endforeach
                 </nav>
@@ -107,7 +114,7 @@
     </div>
 
     {{-- Navigasi bawah untuk layar kecil: sidebar hanya tampil mulai lebar lg. --}}
-    <nav aria-label="Menu utama" class="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white/95 p-1.5 shadow-[0_8px_30px_-6px_rgba(15,18,26,0.18)] ring-1 ring-line backdrop-blur-sm lg:hidden">
+    <nav aria-label="Menu utama" class="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-white/95 p-1.5 shadow-[0_8px_30px_-6px_rgba(15,18,26,0.18)] ring-1 ring-garis backdrop-blur-sm lg:hidden">
         <ul class="flex items-stretch justify-around gap-1">
             @foreach ($menu as $item)
                 @php($active = request()->routeIs($item['aktif'] ?? $item['route']))
@@ -118,12 +125,21 @@
                             'bg-brand text-white' => $active,
                             'text-muted hover:bg-gray-50' => ! $active,
                         ])>
-                        <x-icon :name="$item['icon'].($active ? '-active' : '')" />
+                        <span class="relative">
+                            <x-icon :name="$item['icon'].($active ? '-active' : '')" />
+                            @if ($item['terkunci'] ?? false)
+                                <span class="absolute -top-1 -right-2 grid size-4 place-items-center rounded-full bg-white ring-1 ring-garis">
+                                    <x-icon name="lock" size="10" />
+                                </span>
+                                <span class="sr-only">(terkunci)</span>
+                            @endif
+                        </span>
                         <span class="max-w-full truncate">{{ $item['pendek'] ?? $item['label'] }}</span>
                     </a>
                 </li>
             @endforeach
         </ul>
     </nav>
+    <x-pratinjau-dokumen />
 </body>
 </html>

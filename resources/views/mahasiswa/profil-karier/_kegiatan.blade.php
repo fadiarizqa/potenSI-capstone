@@ -7,8 +7,8 @@
     $tombolSelesai ??= false;
 @endphp
 
-<div data-kegiatan data-key="{{ $key }}" @if ($adaError) data-ada-error @endif>
-    <div data-ringkasan class="hidden items-center gap-3 rounded-xl border border-[#eee] bg-white px-4 py-3.5">
+<div data-kegiatan data-key="{{ $key }}" class="scroll-mt-6" @if ($adaError) data-ada-error @endif>
+    <div data-ringkasan class="hidden items-center gap-3 rounded-xl border border-garis bg-white px-4 py-3.5">
         <span data-nomor class="grid size-8 shrink-0 place-items-center rounded-full bg-[#f2f4ff] text-sm font-semibold text-brand"></span>
         <div class="min-w-0 flex-1">
             <p data-ringkasan-judul class="truncate text-sm font-medium text-ink"></p>
@@ -116,27 +116,36 @@
                     'hidden' => $buktiLama,
                     'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-4 py-6 text-center text-xs text-muted transition hover:border-brand data-[drag]:border-brand data-[drag]:bg-brand/5',
                     'border-red-500' => $errors->has($e('bukti')),
-                    'border-gray-300' => ! $errors->has($e('bukti')),
+                    'border-garis' => ! $errors->has($e('bukti')),
                 ])>
                 <x-icon name="upload" size="24" />
                 <span>Seret dan lepas file di sini atau <span class="text-brand underline">pilih file</span></span>
                 <span>{{ \App\Models\Dokumen::labelAturan() }}</span>
             </label>
-            <div data-bukti-terisi @class(['items-center gap-2 rounded-xl border border-[#eee] p-3', 'flex' => $buktiLama, 'hidden' => ! $buktiLama])>
+            <div data-bukti-terisi @class(['items-center gap-2 rounded-xl border border-garis p-3', 'flex' => $buktiLama, 'hidden' => ! $buktiLama])>
                 <x-icon name="file-pdf" size="46" />
                 <div class="min-w-0 flex-1 text-xs">
                     <p data-bukti-nama class="truncate font-semibold text-[#1f1f1f]">{{ $buktiLama['nama'] ?? '' }}</p>
                     <p data-bukti-ukuran class="mt-1 text-muted">{{ $buktiLama ? $buktiLama['ukuran'].' · sudah diunggah' : '' }}</p>
                 </div>
-                <label for="k-{{ $key }}-bukti" aria-label="Ganti file bukti" class="cursor-pointer rounded-md p-0.5 hover:bg-brand/5"><x-icon name="edit-broken" size="24" /></label>
+                {{-- Revisi M6: pratinjau bukti (file baru dari perangkat, atau file lama dari server). --}}
+                <button type="button" data-pratinjau data-pratinjau-input="k-{{ $key }}-bukti" aria-label="Pratinjau bukti" title="Pratinjau"
+                    @if ($buktiLama['url'] ?? null) data-pratinjau-url="{{ $buktiLama['url'] }}" data-pratinjau-nama="{{ $buktiLama['nama'] }}" @endif
+                    class="rounded-md p-0.5 hover:bg-brand/5"><x-icon name="eye-blue" size="24" /></button>
+                <label for="k-{{ $key }}-bukti" aria-label="Ganti file bukti" title="Ganti file" class="cursor-pointer rounded-md p-0.5 hover:bg-brand/5"><x-icon name="edit-broken" size="24" /></label>
             </div>
             <input id="k-{{ $key }}-bukti" name="{{ $n }}[bukti]" type="file" accept="{{ \App\Models\Dokumen::acceptAttr() }}" @unless ($buktiLama) required @endunless class="sr-only" data-bukti-input>
             @error($e('bukti')) <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
         @if ($tombolSelesai)
-            <div class="flex justify-end">
-                <button type="button" data-selesai-kegiatan class="btn-primary w-auto px-4 py-2.5">Simpan perubahan</button>
+            {{-- Simpan = cek kolom wajib lalu ringkas jadi kartu. Sisa kolom wajib ditampilkan langsung di sebelahnya. --}}
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-garis pt-4">
+                <p data-status-lengkap class="text-xs text-muted" aria-live="polite"></p>
+                <button type="button" data-selesai-kegiatan class="btn-primary w-auto gap-1.5 px-4 py-2.5">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    Simpan kegiatan
+                </button>
             </div>
         @endif
     </fieldset>

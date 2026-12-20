@@ -4,11 +4,11 @@
 @endphp
 
 @if ($talenta)
-    <section class="rounded-3xl border border-[#eee] p-6 shadow-soft">
+    <section class="rounded-3xl border border-garis p-6 shadow-soft">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-base font-medium text-ink">Hasil kecocokan · Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h3>
             @isset($linkProfil)
-                <a href="{{ $linkProfil }}" class="text-sm font-medium text-brand hover:underline">Lihat profil talenta lengkap →</a>
+                <a href="{{ $linkProfil }}" class="btn-primary w-auto gap-2 px-4 py-2.5">Lihat profil talenta lengkap <span aria-hidden="true">→</span></a>
             @endisset
         </div>
 

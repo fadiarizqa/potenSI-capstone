@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Models\MataKuliah;
 use App\Models\User;
 use App\Support\DataAkademik;
+use App\Support\NomorTelepon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -58,11 +60,11 @@ class AuthRegistrasiTest extends TestCase
 
     public function test_setiap_angkatan_punya_sepuluh_kelas_reguler_dan_satu_kelas_internasional(): void
     {
-        $kelas = \App\Http\Controllers\Auth\RegisterController::kelasUntuk(2023);
+        $kelas = RegisterController::kelasUntuk(2023);
         $this->assertSame(['SI-47-01', 'SI-47-02', 'SI-47-03', 'SI-47-04', 'SI-47-05', 'SI-47-06', 'SI-47-07',
             'SI-47-08', 'SI-47-09', 'SI-47-10', 'SI-47-INT'], $kelas);
 
-        $data = ['nim' => '1202221112', 'name' => 'Inter Uji', 'email' => 'inter@potensi.test', 'phone' => '081234567891',
+        $data = ['nim' => '1202221112', 'name' => 'Inter Uji', 'email' => 'inter@student.telkomuniversity.ac.id', 'phone' => '081234567891',
             'angkatan' => 2023, 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
         $this->post(route('register.store'), [...$data, 'kelas' => 'SI-47-11'])->assertSessionHasErrors('kelas');
         $this->post(route('register.store'), [...$data, 'kelas' => 'SI-48-INT'])->assertSessionHasErrors('kelas');
@@ -74,7 +76,7 @@ class AuthRegistrasiTest extends TestCase
         Storage::fake('local');
 
         $this->post(route('register.store'), [
-            'nim' => '1202221111', 'name' => 'Rina Uji', 'email' => 'rina@potensi.test', 'phone' => '081234567890',
+            'nim' => '1202221111', 'name' => 'Rina Uji', 'email' => 'rina@student.telkomuniversity.ac.id', 'phone' => '081234567890',
             'angkatan' => 2024, 'kelas' => 'SI-48-01', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
         ])->assertRedirect(route('register.akademik'));
 
@@ -108,10 +110,60 @@ class AuthRegistrasiTest extends TestCase
         $this->post(route('login.store'), ['login' => '1202221111', 'password' => 'rahasia123'])->assertRedirect(route('mahasiswa.dashboard'));
     }
 
+    /** Revisi registrasi: email wajib SSO Telkom University. */
+    public function test_email_registrasi_wajib_sso_telkom_university(): void
+    {
+        $data = ['nim' => '1202221113', 'name' => 'Sso Uji', 'phone' => '081234567891',
+            'angkatan' => 2023, 'kelas' => 'SI-47-01', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+
+        $this->post(route('register.store'), [...$data, 'email' => 'sso@gmail.com'])
+            ->assertSessionHasErrors(['email' => 'Gunakan email SSO Telkom University (@student.telkomuniversity.ac.id).']);
+        $this->post(route('register.store'), [...$data, 'email' => 'sso@student.telkomuniversity.ac.id.evil.com'])->assertSessionHasErrors('email');
+        $this->post(route('register.store'), [...$data, 'email' => 'sso@student.telkomuniversity.ac.id'])->assertRedirect(route('register.akademik'));
+        $this->get(route('register'))->assertOk()->assertSee('Email SSO')->assertSee('Langkah 1/3');
+    }
+
+    /** Revisi M9: nomor telepon dinormalisasi ke format 08xxxxxxxxxx. */
+    public function test_nomor_telepon_dinormalisasi_dan_diberi_petunjuk(): void
+    {
+        $data = ['nim' => '1202221114', 'name' => 'Telp Uji', 'email' => 'telp@student.telkomuniversity.ac.id',
+            'angkatan' => 2023, 'kelas' => 'SI-47-01', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+
+        $this->get(route('register'))->assertOk()->assertSee('Contoh: 081234567890')->assertSee('format 08')->assertSee('data-nomor-telepon', false);
+
+        foreach (['+62 812-3456-7890', '62 812 3456 7890', '0812.3456.7890', '(0812) 3456 7890', '812 3456 7890'] as $tulisan) {
+            $this->post(route('register.store'), [...$data, 'phone' => $tulisan])->assertSessionHasNoErrors()->assertRedirect(route('register.akademik'));
+            $this->assertSame('081234567890', session(RegisterController::SESSION_KEY)['phone'], $tulisan);
+        }
+
+        foreach (['021 1234 5678', '0812', '0812abc34567'] as $salah) {
+            $this->post(route('register.store'), [...$data, 'phone' => $salah])->assertSessionHasErrors('phone');
+        }
+        $this->assertSame('08123', NomorTelepon::normalisasi('+62 8123'));
+    }
+
+    /** Revisi M1 & M2: nilai diisi per peminatan dengan penanda, KHS di langkah terakhir dan hanya sebagai bukti. */
+    public function test_halaman_nilai_registrasi_bertahap_dan_khs_di_akhir(): void
+    {
+        $this->sesiRegistrasi();
+
+        $this->get(route('register.akademik'))->assertOk()
+            ->assertSee('Langkah 2/3')->assertSee('Langkah 3/3')
+            ->assertSee('Isi indeks di')->assertSee('bukan hanya peminatan yang kamu minati')
+            ->assertSee('data-peminatan="EISD"', false)->assertSee('data-langkah-awal="nilai"', false)
+            ->assertSeeInOrder(['data-langkah="nilai"', 'data-wizard-lanjut', 'data-langkah="khs"', 'name="khs"'], false)
+            ->assertSee('tidak</span> terisi otomatis dari KHS', false);
+
+        // Kalau hanya KHS yang bermasalah, halaman langsung dibuka di langkah KHS.
+        $this->from(route('register.akademik'))->followingRedirects()
+            ->post(route('register.akademik.store'), ['indeks' => ['BBK1AAB4' => 'A']])
+            ->assertOk()->assertSee('data-langkah-awal="khs"', false)->assertSee('sebagai bukti indeks mata kuliah');
+    }
+
     private function sesiRegistrasi(int $angkatan = 2022): void
     {
         $this->withSession(['registrasi.akun' => [
-            'nim' => '1202223333', 'name' => 'Sari Baru', 'email' => 'sari@potensi.test', 'phone' => '081234567890',
+            'nim' => '1202223333', 'name' => 'Sari Baru', 'email' => 'sari@student.telkomuniversity.ac.id', 'phone' => '081234567890',
             'angkatan' => $angkatan, 'kelas' => sprintf('SI-%d-01', 46 + $angkatan - 2022), 'password' => bcrypt('rahasia123'),
         ]]);
     }
@@ -190,7 +242,7 @@ class AuthRegistrasiTest extends TestCase
     {
         Storage::fake('local');
         $this->withSession(['registrasi.akun' => [
-            'nim' => '1202222222', 'name' => 'Budi', 'email' => 'budi@potensi.test', 'phone' => '081234567890',
+            'nim' => '1202222222', 'name' => 'Budi', 'email' => 'budi@student.telkomuniversity.ac.id', 'phone' => '081234567890',
             'angkatan' => 2022, 'kelas' => 'SI-46-01', 'password' => bcrypt('rahasia123'),
         ]]);
 

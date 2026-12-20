@@ -14,11 +14,8 @@
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $message }}</div>
         @enderror
 
-        @if ($ditolak && $pengajuan->catatan_prodi)
-            <div role="alert" class="rounded-xl bg-[#fdecec] px-4 py-3">
-                <p class="text-base font-semibold text-[#c62828]">Catatan Prodi</p>
-                <p class="mt-1 text-sm text-ink">{{ $pengajuan->catatan_prodi }}</p>
-            </div>
+        @if ($ditolak)
+            @include('mahasiswa._pengajuan-ditolak', ['ditolak' => $pengajuan, 'tautanDetail' => false])
         @endif
 
         @include('pengajuan._hasil-kecocokan')
@@ -27,7 +24,7 @@
 
         @if ($ditolak)
             <div class="flex justify-end">
-                <a href="{{ route('mahasiswa.status-verifikasi.resubmit', $pengajuan->nomor_pengajuan) }}" class="btn-primary w-auto p-4">Resubmit pengajuan</a>
+                <a href="{{ route('mahasiswa.status-verifikasi.resubmit', $pengajuan->nomor_pengajuan) }}" class="btn-primary w-auto p-4">Perbaiki pengajuan</a>
             </div>
         @endif
     </div>

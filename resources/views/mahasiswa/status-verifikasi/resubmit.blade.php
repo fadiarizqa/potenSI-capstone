@@ -9,7 +9,8 @@
     <div class="space-y-6">
         <div>
             <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="text-sm text-brand hover:underline">← Kembali ke detail pengajuan</a>
-            <h2 class="mt-2 text-[28px] font-medium tracking-[-0.04em] text-ink">Resubmit Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
+            <h2 class="mt-2 text-[28px] font-medium tracking-[-0.04em] text-ink">Perbaiki Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h2>
+            <p class="mt-1 text-sm text-muted">Sesuaikan isian dengan catatan Prodi, lalu kirim ulang. Pengajuan akan diverifikasi lagi oleh Prodi.</p>
         </div>
 
         @if ($pengajuan->catatan_prodi)
@@ -31,7 +32,7 @@
             @csrf
 
             <div class="card space-y-4">
-                <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
+                <details open class="group rounded-3xl border border-garis p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Profil &amp; peminatan <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
@@ -62,7 +63,7 @@
                     </div>
                 </details>
 
-                <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
+                <details open class="group rounded-3xl border border-garis p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Data akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
@@ -83,7 +84,7 @@
                     </div>
                 </details>
 
-                <details open class="group rounded-3xl border border-[#eee] p-6 shadow-soft">
+                <details open class="group rounded-3xl border border-garis p-6 shadow-soft">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
                         Data non-akademik <x-icon name="arrow-up" class="rotate-180 transition group-open:rotate-0" />
                     </summary>
@@ -104,9 +105,12 @@
             <div class="flex justify-end">
                 <div class="grid w-full max-w-[330px] grid-cols-2 gap-4">
                     <a href="{{ route('mahasiswa.status-verifikasi.show', $pengajuan->nomor_pengajuan) }}" class="btn-secondary">Batal</a>
-                    <button type="submit" class="btn-primary p-4" @disabled(! $mahasiswa->akademikTerverifikasi())>Resubmit</button>
+                    <button type="submit" class="btn-primary p-4" @disabled(! $mahasiswa->akademikTerverifikasi())>Kirim ulang</button>
                 </div>
             </div>
+            @unless ($mahasiswa->akademikTerverifikasi())
+                <p class="text-right text-xs text-muted">Tombol Kirim ulang aktif setelah data akademikmu disetujui Prodi.</p>
+            @endunless
 
             <template data-template-kegiatan>
                 @include('mahasiswa.profil-karier._kegiatan', ['key' => '__KEY__', 'data' => [], 'buktiLama' => null] + $partial)

@@ -23,6 +23,20 @@ document.addEventListener('click', (event) => {
     });
 });
 
+// Revisi M9: rapikan nomor telepon saat kolom ditinggalkan (server tetap menormalisasi ulang).
+document.querySelectorAll('[data-nomor-telepon]').forEach((input) => {
+    input.addEventListener('blur', () => {
+        let angka = input.value.trim().replace(/[\s\-.()]/g, '');
+        if (angka.startsWith('+62')) angka = `0${angka.slice(3)}`;
+        else if (angka.startsWith('62')) angka = `0${angka.slice(2)}`;
+        else if (angka.startsWith('8')) angka = `0${angka}`;
+        if (/^08\d{7,12}$/.test(angka)) input.value = angka;
+    });
+});
+
+const ukuranFile = (byte) =>
+    byte < 1024 * 1024 ? `${Math.max(1, Math.round(byte / 1024))} KB` : `${(byte / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+
 document.querySelectorAll('[data-dropzone]').forEach((zone) => {
     const input = zone.querySelector('input[type="file"]');
     const label = zone.querySelector('[data-dropzone-label]');
@@ -35,7 +49,7 @@ document.querySelectorAll('[data-dropzone]').forEach((zone) => {
             label.classList.remove('font-medium', 'text-gray-900');
             return;
         }
-        label.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+        label.textContent = `${file.name} · ${ukuranFile(file.size)}`;
         label.classList.add('font-medium', 'text-gray-900');
     };
 
@@ -224,28 +238,102 @@ document.addEventListener('change', (event) => {
 
 document.querySelectorAll('[data-form-akademik]').forEach((wadah) => {
     const skala = JSON.parse(wadah.dataset.skalaIndeks || '{}');
+    const lingkup = wadah.closest('form') ?? document;
     const ipk = wadah.querySelector('[data-ipk]');
     const sksTotal = wadah.querySelector('[data-sks-total]');
-    const khsWajib = wadah.querySelector('[data-khs-wajib]');
+    const khs = lingkup.querySelector('[data-khs]');
+
+    // Revisi M1: peminatan "lengkap" bila semua mata kuliah yang bisa diambil sudah diberi indeks.
+    const tandaiPeminatan = () => {
+        wadah.querySelectorAll('[data-panel-peminatan]').forEach((panel) => {
+            const kode = panel.dataset.panelPeminatan;
+            const lengkap = [...panel.querySelectorAll('select[data-sks]')].every((pilih) => pilih.value);
+            lingkup.querySelectorAll(`[data-peminatan="${kode}"], [data-garis-peminatan="${kode}"]`).forEach((el) => {
+                el.toggleAttribute('data-terisi', lengkap);
+            });
+            const status = lingkup.querySelector(`[data-peminatan="${kode}"] [data-status-peminatan]`);
+            if (status) status.textContent = lengkap ? 'sudah lengkap' : 'belum lengkap';
+        });
+    };
+
+    // Revisi M2: unggah KHS baru aktif setelah ada indeks yang diisi (KHS hanya bukti, bukan pengisi nilai).
+    const kunciKhs = (adaIndeks) => {
+        if (!khs) return;
+        khs.querySelector('[data-khs-wajib]')?.classList.toggle('hidden', !adaIndeks);
+        if (!khs.hasAttribute('data-khs-kunci')) return;
+        const input = khs.querySelector('input[type="file"]');
+        if (!adaIndeks && input.files.length) {
+            input.value = '';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        input.disabled = !adaIndeks;
+        khs.querySelector('[data-khs-pesan-kunci]')?.classList.toggle('hidden', adaIndeks);
+        khs.querySelector('[data-khs-pesan-buka]')?.classList.toggle('hidden', !adaIndeks);
+    };
 
     const hitung = () => {
         let mutu = 0;
         let sks = 0;
+        let adaIndeks = false;
         wadah.querySelectorAll('select[data-sks]').forEach((pilih) => {
             if (!pilih.value || !(pilih.value in skala)) return;
+            adaIndeks = true;
             const bobot = Number(pilih.dataset.sks) || 0;
             mutu += skala[pilih.value] * bobot;
             sks += bobot;
         });
         ipk.value = sks > 0 ? (mutu / sks).toFixed(2) : '';
         if (sksTotal) sksTotal.value = sks > 0 ? `${sks} SKS` : '';
-        khsWajib?.classList.toggle('hidden', sks === 0);
+        tandaiPeminatan();
+        kunciKhs(adaIndeks);
     };
 
     wadah.addEventListener('change', (event) => {
         if (event.target.matches('select[data-sks]')) hitung();
     });
     hitung();
+});
+
+// Registrasi langkah 2 (nilai per peminatan) → 3 (KHS) dalam satu form.
+document.querySelectorAll('[data-wizard-registrasi]').forEach((form) => {
+    const tab = [...form.querySelectorAll('[role="tab"][data-peminatan]')];
+    const langkah = (nama) => form.querySelector(`[data-langkah="${nama}"]`);
+    const indeksAktif = () => Math.max(0, tab.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+    const peringatan = form.querySelector('[data-peminatan-belum-lengkap]');
+
+    const tampil = (nama) => {
+        langkah('nilai').classList.toggle('hidden', nama !== 'nilai');
+        langkah('khs').classList.toggle('hidden', nama !== 'khs');
+        if (nama === 'khs' && peringatan) {
+            const belum = tab.filter((t) => !t.hasAttribute('data-terisi')).map((t) => t.dataset.peminatan);
+            peringatan.classList.toggle('hidden', belum.length === 0);
+            peringatan.textContent = belum.length
+                ? `Peminatan ${belum.join(', ')} belum lengkap. Kalau ada mata kuliah di sana yang sudah kamu ambil, klik Kembali dan isi dulu indeksnya.`
+                : '';
+        }
+        form.closest('main')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+
+    form.querySelector('[data-wizard-lanjut]')?.addEventListener('click', () => {
+        const i = indeksAktif();
+        if (i < tab.length - 1) {
+            tab[i + 1].click();
+            tab[i + 1].focus();
+        } else {
+            tampil('khs');
+        }
+    });
+    form.querySelector('[data-wizard-kembali]')?.addEventListener('click', () => {
+        const i = indeksAktif();
+        if (i > 0) {
+            tab[i - 1].click();
+            tab[i - 1].focus();
+        } else {
+            window.location.href = form.dataset.urlSebelumnya;
+        }
+    });
+    form.querySelector('[data-wizard-kembali-nilai]')?.addEventListener('click', () => tampil('nilai'));
+    if (form.dataset.langkahAwal === 'khs') tampil('khs');
 });
 
 document.querySelectorAll('select[data-induk]').forEach((anak) => {
@@ -283,6 +371,76 @@ if (formKegiatan) {
         blok.querySelector('[data-ringkasan-meta]').textContent = [labelKategori, nilai('penyelenggara').value, tanggal, adaBukti ? '1 bukti terunggah' : 'belum ada bukti']
             .filter(Boolean)
             .join(' · ');
+    };
+
+    // Kolom wajib di satu kegiatan: elemen [required] yang aktif. Bukti dicek dari file terpilih atau bukti lama.
+    const labelKolom = (el) =>
+        (labelUntuk(el)?.textContent ?? 'Kolom ini').replace('*', '').replace(/\(.*\)/, '').trim();
+    const labelUntuk = (el) =>
+        el.matches('[data-bukti-input]')
+            ? el.closest('[data-bukti]').querySelector('.field-label')
+            : el.closest('[data-kegiatan]').querySelector(`label.field-label[for="${el.id}"]`);
+    const kolomKosong = (blok) =>
+        [...blok.querySelectorAll('[data-editor] [required]')].filter((el) => !el.disabled && !el.checkValidity());
+    const tandaiKolom = (el, salah) => {
+        const wadah = el.matches('[data-bukti-input]') ? el.closest('[data-bukti]') : labelUntuk(el)?.parentElement;
+        wadah?.querySelector(':scope > p[data-pesan-klien]')?.remove();
+        const sasaran = el.matches('[data-bukti-input]') ? el.closest('[data-bukti]').querySelector('[data-bukti-kosong]') : el;
+        if (!salah) {
+            if (sasaran.dataset.errorKlien !== undefined) {
+                sasaran.removeAttribute('aria-invalid');
+                sasaran.classList.remove('border-red-500');
+                delete sasaran.dataset.errorKlien;
+            }
+            return;
+        }
+        sasaran.setAttribute('aria-invalid', 'true');
+        sasaran.classList.add('border-red-500');
+        sasaran.dataset.errorKlien = '';
+        const pesan = document.createElement('p');
+        pesan.className = 'field-error';
+        pesan.dataset.pesanKlien = '';
+        pesan.textContent = el.matches('[data-bukti-input]') ? 'Bukti kegiatan wajib diunggah.' : `${labelKolom(el)} wajib diisi.`;
+        wadah?.append(pesan);
+    };
+    // Tampilkan semua kolom yang belum diisi, gulir ke yang pertama. Mengembalikan true kalau kegiatan sudah lengkap.
+    const validasiBlok = (blok) => {
+        blok.querySelectorAll('[data-editor] [required]').forEach((el) => tandaiKolom(el, false));
+        const kosong = kolomKosong(blok);
+        kosong.forEach((el) => tandaiKolom(el, true));
+        if (kosong.length) {
+            const pertama = kosong[0].matches('[data-bukti-input]') ? kosong[0].closest('[data-bukti]') : kosong[0];
+            pertama.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (!kosong[0].matches('[data-bukti-input]')) kosong[0].focus({ preventScroll: true });
+        }
+        return kosong.length === 0;
+    };
+    const blokTerbuka = () => blokSemua().find((b) => !b.querySelector('[data-editor]').classList.contains('hidden'));
+
+    // Tombol tambah hanya aktif kalau tidak ada kegiatan terbuka yang belum lengkap.
+    const tombolTambah = formKegiatan.querySelector('[data-tambah-kegiatan]');
+    const hintTambah = document.createElement('p');
+    hintTambah.className = 'hidden text-center text-xs text-muted';
+    hintTambah.id = 'hint-tambah-kegiatan';
+    tombolTambah.after(hintTambah);
+    tombolTambah.setAttribute('aria-describedby', hintTambah.id);
+    const segarkanStatus = () => {
+        const terbuka = blokTerbuka();
+        const sisa = terbuka ? kolomKosong(terbuka).length : 0;
+        if (terbuka) {
+            const status = terbuka.querySelector('[data-status-lengkap]');
+            if (status) {
+                status.textContent = sisa ? `${sisa} kolom wajib belum diisi` : 'Semua kolom wajib sudah terisi';
+                status.classList.toggle('text-[#1b7a3d]', !sisa);
+                status.classList.toggle('text-muted', Boolean(sisa));
+            }
+        }
+        const terkunci = sisa > 0;
+        tombolTambah.setAttribute('aria-disabled', String(terkunci));
+        tombolTambah.classList.toggle('opacity-50', terkunci);
+        tombolTambah.classList.toggle('cursor-not-allowed', terkunci);
+        hintTambah.classList.toggle('hidden', !terkunci);
+        if (terkunci) hintTambah.textContent = `Lengkapi dan simpan ${terbuka.querySelector('[data-judul-editor]').textContent} dulu sebelum menambah kegiatan baru.`;
     };
 
     const buka = (blok, terbuka) => {
@@ -372,6 +530,44 @@ if (formKegiatan) {
         info.classList.toggle('text-red-600', salah);
     };
 
+    // Revisi M5: kegiatan yang sudah disimpan dikelompokkan per kategori (urutan sesuai daftar kategori),
+    // dengan judul kelompok berisi jumlah kegiatan dan skornya. Urutan tidak diubah saat ada kegiatan yang sedang diedit.
+    const urutanKategori = [...(template.content.querySelector('[data-field="kategori"]')?.options ?? [])]
+        .filter((o) => o.value)
+        .map((o) => [o.value, o.textContent.trim()]);
+    const kelompokkan = () => {
+        daftar.querySelectorAll('[data-grup-kategori]').forEach((h) => h.remove());
+        const kategoriBlok = (b) => b.querySelector('[data-field="kategori"]').value;
+        const posisi = (b) => {
+            const i = urutanKategori.findIndex(([kode]) => kode === kategoriBlok(b));
+            return i === -1 ? urutanKategori.length : i;
+        };
+        const adaYangTerbuka = blokSemua().some((b) => !b.querySelector('[data-editor]').classList.contains('hidden'));
+        if (!adaYangTerbuka) {
+            blokSemua()
+                .sort((a, b) => posisi(a) - posisi(b))
+                .forEach((b) => daftar.appendChild(b));
+        }
+
+        let sebelumnya = null;
+        blokSemua().forEach((b) => {
+            const kode = kategoriBlok(b);
+            if (!kode || kode === sebelumnya) return;
+            sebelumnya = kode;
+            const nama = urutanKategori.find(([k]) => k === kode)?.[1] ?? kode;
+            const jumlah = blokSemua().filter((x) => kategoriBlok(x) === kode).length;
+            const skor = formKegiatan.ownerDocument.querySelector(`[data-skor-kategori="${kode}"]`)?.textContent.trim();
+            const judul = document.createElement('p');
+            judul.dataset.grupKategori = kode;
+            judul.className = 'flex items-center justify-between gap-2 border-b border-garis pb-1.5 text-sm font-medium text-ink';
+            judul.innerHTML = '<span></span><span class="text-xs font-normal text-muted"></span>';
+            judul.firstChild.textContent = `${nama} · ${jumlah} kegiatan`;
+            judul.lastChild.textContent = skor ? `Skor ${skor}` : '';
+            b.before(judul);
+        });
+        nomori();
+    };
+
     const adaError = blokSemua().some((b) => b.hasAttribute('data-ada-error'));
     const semuaTertutup = formKegiatan.hasAttribute('data-semua-tertutup');
     blokSemua().forEach((blok, i, semua) =>
@@ -379,10 +575,15 @@ if (formKegiatan) {
     );
     nomori();
     hitungSkor();
+    kelompokkan();
     blokSemua().forEach(cekDurasi);
     daftar.querySelectorAll('[data-pendukung]').forEach(siapkanPendukung);
 
-    formKegiatan.querySelector('[data-tambah-kegiatan]').addEventListener('click', () => {
+    segarkanStatus();
+
+    tombolTambah.addEventListener('click', () => {
+        const terbuka = blokTerbuka();
+        if (terbuka && !validasiBlok(terbuka)) return;
         blokSemua().forEach((b) => buka(b, false));
         const key = `k${Date.now()}`;
         const html = template.innerHTML.replaceAll('__KEY__', key);
@@ -390,8 +591,11 @@ if (formKegiatan) {
         const baru = daftar.lastElementChild;
         buka(baru, true);
         baru.querySelectorAll('[data-pendukung]').forEach(siapkanPendukung);
-        nomori();
-        baru.querySelector('[data-field="kategori"]').focus();
+        kelompokkan();
+        segarkanStatus();
+        // Langsung bawa pengguna ke form baru supaya tidak perlu menggulir sendiri.
+        baru.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        baru.querySelector('[data-field="kategori"]').focus({ preventScroll: true });
     });
 
     formKegiatan.addEventListener('click', (event) => {
@@ -399,11 +603,16 @@ if (formKegiatan) {
         if (!blok) return;
 
         if (event.target.closest('[data-edit-kegiatan]')) {
+            const terbuka = blokTerbuka();
+            if (terbuka && terbuka !== blok && !validasiBlok(terbuka)) return;
             blokSemua().forEach((b) => buka(b, b === blok));
+            blok.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         if (event.target.closest('[data-selesai-kegiatan]')) {
+            if (!validasiBlok(blok)) return;
             buka(blok, false);
+            blok.querySelector('[data-ringkasan]').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         if (event.target.closest('[data-hapus-kegiatan]')) {
@@ -413,6 +622,26 @@ if (formKegiatan) {
             nomori();
             hitungSkor();
         }
+
+        if (event.target.closest('[data-edit-kegiatan], [data-selesai-kegiatan], [data-hapus-kegiatan]')) {
+            kelompokkan();
+            segarkanStatus();
+        }
+    });
+
+    // Kolom yang sudah diisi langsung hilang tanda merahnya; sisa kolom wajib & tombol tambah ikut diperbarui.
+    const saatDiisi = (event) => {
+        const el = event.target;
+        if (el.matches?.('[data-editor] [required]') && el.checkValidity()) tandaiKolom(el, false);
+        segarkanStatus();
+    };
+    formKegiatan.addEventListener('input', saatDiisi);
+    formKegiatan.addEventListener('change', saatDiisi);
+
+    // Jangan kirim kalau kegiatan yang sedang terbuka belum lengkap; tunjukkan kolomnya.
+    formKegiatan.addEventListener('submit', (event) => {
+        const terbuka = blokTerbuka();
+        if (terbuka && !validasiBlok(terbuka)) event.preventDefault();
     });
 
     formKegiatan.addEventListener('change', (event) => {
@@ -421,6 +650,7 @@ if (formKegiatan) {
             hitungSkor();
         }
         if (event.target.matches('[data-field="skor"]')) hitungSkor();
+        if (event.target.matches('[data-field="kategori"], [data-field="skor"]')) kelompokkan();
         if (event.target.matches('[data-field="kategori"], [data-field="skor"], [data-field^="tanggal_"]')) {
             cekDurasi(event.target.closest('[data-kegiatan]'));
         }
@@ -502,7 +732,7 @@ function tampilkanBukti(wadah) {
     terisi.classList.toggle('flex', !!file);
     if (file) {
         wadah.querySelector('[data-bukti-nama]').textContent = file.name;
-        wadah.querySelector('[data-bukti-ukuran]').textContent = `${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+        wadah.querySelector('[data-bukti-ukuran]').textContent = ukuranFile(file.size);
     }
 }
 
@@ -541,6 +771,70 @@ document.addEventListener('click', (event) => {
 });
 
 document.querySelectorAll('dialog[data-buka-otomatis]').forEach((dialog) => dialog.showModal());
+
+// Revisi M6: pratinjau KHS / bukti kegiatan. File baru dibaca langsung dari perangkat (belum dikirim ke server).
+const dialogPratinjau = document.querySelector('[data-pratinjau-dialog]');
+let urlPratinjau = null;
+const segarkanTombolPratinjau = (input) => {
+    document.querySelectorAll(`[data-pratinjau-input="${input.id}"]`).forEach((tombol) => {
+        const ada = input.files.length > 0 || Boolean(tombol.dataset.pratinjauUrl);
+        tombol.classList.toggle('hidden', !ada);
+        if (tombol.tagName === 'BUTTON' && !tombol.hasAttribute('aria-label')) tombol.classList.toggle('inline-flex', ada);
+    });
+};
+document.addEventListener('change', (event) => {
+    if (event.target.matches?.('input[type="file"][id]')) segarkanTombolPratinjau(event.target);
+});
+document.addEventListener('click', (event) => {
+    const tombol = event.target.closest('[data-pratinjau]');
+    if (!tombol || !dialogPratinjau) return;
+    const file = document.getElementById(tombol.dataset.pratinjauInput || '')?.files?.[0];
+    const url = file ? URL.createObjectURL(file) : tombol.dataset.pratinjauUrl;
+    if (!url) return;
+    event.preventDefault();
+
+    if (urlPratinjau) URL.revokeObjectURL(urlPratinjau);
+    urlPratinjau = file ? url : null;
+    const nama = file?.name ?? tombol.dataset.pratinjauNama ?? 'Dokumen';
+    const gambar = file ? file.type.startsWith('image/') : /\.(png|jpe?g)$/i.test(nama);
+
+    dialogPratinjau.querySelector('[data-pratinjau-nama]').textContent = nama;
+    dialogPratinjau.querySelector('[data-pratinjau-ket]').textContent = file
+        ? `${ukuranFile(file.size)} · belum dikirim, hanya pratinjau dari perangkatmu`
+        : 'File yang sudah tersimpan';
+    const tab = dialogPratinjau.querySelector('[data-pratinjau-tab]');
+    tab.href = url;
+    tab.classList.toggle('hidden', Boolean(file));
+
+    const isi = dialogPratinjau.querySelector('[data-pratinjau-isi]');
+    isi.innerHTML = '';
+    const el = document.createElement(gambar ? 'img' : 'iframe');
+    el.src = url;
+    if (gambar) {
+        // Gambar selalu muat utuh di jendela; klik untuk lihat selebar jendela (bisa digulir), klik lagi untuk kembali.
+        el.alt = `Pratinjau ${nama}`;
+        const muat = 'absolute inset-0 size-full cursor-zoom-in object-contain p-4';
+        const lebar = 'block h-auto w-full cursor-zoom-out';
+        el.className = muat;
+        el.title = 'Klik untuk memperbesar';
+        el.addEventListener('click', () => {
+            const diperbesar = el.className === lebar;
+            el.className = diperbesar ? muat : lebar;
+            el.title = diperbesar ? 'Klik untuk memperbesar' : 'Klik untuk melihat utuh';
+            isi.scrollTop = 0;
+        });
+    } else {
+        el.title = `Pratinjau ${nama}`;
+        el.className = 'size-full border-0 bg-white';
+    }
+    isi.append(el);
+    dialogPratinjau.showModal();
+});
+dialogPratinjau?.addEventListener('close', () => {
+    dialogPratinjau.querySelector('[data-pratinjau-isi]').innerHTML = '';
+    if (urlPratinjau) URL.revokeObjectURL(urlPratinjau);
+    urlPratinjau = null;
+});
 
 document.addEventListener('click', (event) => {
     document.querySelectorAll('details[data-popover][open]').forEach((popover) => {

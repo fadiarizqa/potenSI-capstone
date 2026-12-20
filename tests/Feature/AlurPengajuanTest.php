@@ -48,8 +48,9 @@ class AlurPengajuanTest extends TestCase
     {
         $user = $this->mahasiswa->user;
         $this->actingAs($user)->post(route('mahasiswa.profil-karier.profil.store'), ['kode_peminatan' => 'EISD', 'id_job_profile' => 1])
-            ->assertRedirect(route('mahasiswa.profil-karier.akademik'));
-        $this->get(route('mahasiswa.profil-karier.akademik'))->assertOk();
+            ->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
+        // Revisi M5: langkah Akademik digabung ke langkah 1; URL lama dialihkan.
+        $this->get(route('mahasiswa.profil-karier.akademik'))->assertRedirect(route('mahasiswa.profil-karier.non-akademik'));
         $this->get(route('mahasiswa.profil-karier.non-akademik'))->assertOk()->assertSee('Tingkat/capaian kegiatan');
         // Catatan review no. 4: popup sukses tetap di halaman pengajuan (Profil Karier), bukan dashboard.
         $this->post(route('mahasiswa.profil-karier.submit'), ['kegiatan' => $kegiatan ?? ['k1' => $this->kegiatan()]])
@@ -238,6 +239,29 @@ class AlurPengajuanTest extends TestCase
             ->assertSee(route('prodi.approval.show', $p1), false);
     }
 
+    public function test_pengajuan_ditolak_bisa_langsung_diperbaiki_dari_dashboard_dan_status_verifikasi(): void
+    {
+        // Revisi M4: tombol "Perbaiki pengajuan" langsung ke form resubmit + penjelasan bagian yang bisa diubah.
+        $p = $this->submit();
+        $this->actingAs($this->admin())->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => 'Bukti magang kurang jelas.']);
+        $resubmit = route('mahasiswa.status-verifikasi.resubmit', $p->nomor_pengajuan);
+
+        $this->actingAs($this->mahasiswa->user);
+        foreach ([route('mahasiswa.dashboard'), route('mahasiswa.status-verifikasi.index'), route('mahasiswa.profil-karier.profil')] as $url) {
+            $this->get($url)->assertOk()->assertSee('Pengajuan #1 ditolak Prodi')->assertSee('Bukti magang kurang jelas.')
+                ->assertSee('Perbaiki pengajuan')->assertSee($resubmit);
+        }
+        $this->get(route('mahasiswa.status-verifikasi.show', $p->nomor_pengajuan))->assertOk()
+            ->assertSee($resubmit)->assertDontSee('>Lihat detail</a>', false);
+
+        // Revisi M8: label peminatan menjelaskan asalnya (pengajuan), bukan hasil hitung nilai.
+        $this->get(route('mahasiswa.dashboard'))->assertSee('Peminatan pilihanmu: EISD')->assertSee('Pengajuan #1, belum terverifikasi')
+            ->assertSee('Ini bukan hasil perhitungan nilai')->assertDontSee('Peminatan Terpilih');
+
+        $this->get($resubmit)->assertOk()->assertSee('Perbaiki Pengajuan #1')
+            ->assertDontSee('Bisa diubah di halaman ini')->assertSee('Kirim ulang');
+    }
+
     public function test_job_profile_harus_milik_peminatan(): void
     {
         $this->actingAs($this->mahasiswa->user)
@@ -255,7 +279,12 @@ class AlurPengajuanTest extends TestCase
 
         $this->get(route('mahasiswa.status-verifikasi.resubmit', 1))->assertRedirect(route('mahasiswa.status-verifikasi.show', 1));
 
-        $this->actingAs($admin)->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => ''])->assertSessionHasErrorsIn('tolak', 'catatan_prodi');
+        // Revisi M6: Prodi juga bisa mempratinjau KHS dan bukti kegiatan tanpa pindah tab.
+        $this->actingAs($admin)->get(route('prodi.approval.show', $p))->assertOk()
+            ->assertSee('data-pratinjau-dialog', false)
+            ->assertSee('data-pratinjau-url="'.route('prodi.dokumen', $p->dokumen()->first()), false);
+
+        $this->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => ''])->assertSessionHasErrorsIn('tolak', 'catatan_prodi');
         $this->post(route('prodi.approval.tolak', $p), ['catatan_prodi' => 'Nilai PBO tidak sesuai KHS, mohon diperbaiki.'])->assertRedirect(route('prodi.approval.show', $p));
         $p->refresh();
         $this->assertSame(StatusPengajuan::Ditolak, $p->status);
@@ -298,7 +327,7 @@ class AlurPengajuanTest extends TestCase
         $this->actingAs($admin)->post(route('prodi.approval.verifikasi', $p))
             ->assertRedirect(route('prodi.approval.show', $p))
             ->assertSessionHas('popup', fn (array $popup) => $popup['tombol'] === 'Tutup' && ! isset($popup['link'])
-                && $popup['linkKedua'] === route('prodi.data-mahasiswa.show', $this->mahasiswa));
+                && $popup['linkKedua'] === route('prodi.data-mahasiswa.show', [$this->mahasiswa, 'dari' => 'pengajuan', 'pengajuan' => $p->id_pengajuan]));
         $p->refresh();
         $this->assertSame(StatusPengajuan::Terverifikasi, $p->status);
 
@@ -344,9 +373,27 @@ class AlurPengajuanTest extends TestCase
 
         $this->get(route('prodi.dashboard'))->assertOk();
         $this->get(route('prodi.dashboard', ['job_mode' => 'cocok']))->assertOk();
-        $this->get(route('prodi.approval.index'))->assertOk()->assertSee('Mahasiswa Uji');
+        $this->get(route('prodi.approval.index', ['status' => 'semua']))->assertOk()->assertSee('Mahasiswa Uji');
         $this->get(route('prodi.approval.show', $p))->assertOk()
             ->assertSeeInOrder(['Hasil kecocokan', 'Software Engineer', '24%', 'peringkat #'.$se->peringkat, '6 / 21']);
+
+        // Revisi C: tombol Kembali mengikuti halaman asal di semua jalur.
+        $m = $this->mahasiswa;
+        $profilDariPengajuan = route('prodi.data-mahasiswa.show', [$m, 'dari' => 'pengajuan', 'pengajuan' => $p->id_pengajuan]);
+        $this->get(route('prodi.approval.show', $p))->assertSee(route('prodi.approval.index'))->assertSee('Kembali ke Approval Kecocokan')
+            ->assertSee($profilDariPengajuan);
+        $this->get($profilDariPengajuan)->assertOk()->assertSee('Kembali ke Pengajuan #'.$p->nomor_pengajuan)
+            ->assertSee(route('prodi.data-mahasiswa.show', [$m, 'tab' => 'akademik', 'dari' => 'pengajuan', 'pengajuan' => $p->id_pengajuan]));
+        $this->get(route('prodi.data-mahasiswa.show', [$m, 'tab' => 'riwayat', 'dari' => 'pengajuan', 'pengajuan' => $p->id_pengajuan]))
+            ->assertSee('Kembali ke Pengajuan #'.$p->nomor_pengajuan);
+        $this->get(route('prodi.data-mahasiswa.show', $m))->assertSee('Kembali ke Data Mahasiswa');
+        $this->get(route('prodi.data-mahasiswa.show', [$m, 'tab' => 'riwayat']))->assertSee(route('prodi.approval.show', [$p, 'dari' => 'profil']));
+        $this->get(route('prodi.approval.show', [$p, 'dari' => 'profil']))->assertSee('Kembali ke profil talenta');
+        $this->get(route('prodi.verifikasi-akademik.show', [$m, 'dari' => 'profil']))->assertSee('Kembali ke profil talenta');
+        $this->get(route('prodi.verifikasi-akademik.show', $m))->assertSee('Kembali ke Approval Akademik');
+        // Pengajuan milik mahasiswa lain tidak bisa dipakai sebagai tujuan kembali.
+        $lain = PengajuanProfil::where('id_user', '!=', $m->id_user)->value('id_pengajuan');
+        $this->get(route('prodi.data-mahasiswa.show', [$m, 'dari' => 'pengajuan', 'pengajuan' => $lain ?? 999999]))->assertSee('Kembali ke Data Mahasiswa');
 
         $this->get(route('prodi.data-mahasiswa.show', $this->mahasiswa))->assertOk()
             ->assertSee('name="radar_hard"', false)->assertSee('name="radar_soft"', false)
@@ -368,7 +415,7 @@ class AlurPengajuanTest extends TestCase
         $gapSe = $se->gapPrioritas()->with('kompetensi')->get();
         $this->assertCount(6, $gapSe, '3 hard + 3 soft yang belum terpenuhi');
         // Kartu kompetensi hanya menampilkan yang sudah terpenuhi (Kuat 1 + Terpenuhi 5); gap tidak ditampilkan.
-        $namaKompetensi = \App\Models\Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
+        $namaKompetensi = Kompetensi::pluck('nama_kompetensi', 'kode_kompetensi');
         $namaGap = $gapSe->map(fn ($g) => $namaKompetensi[$g->kode_kompetensi])->all();
         $this->get(route('mahasiswa.dashboard'))->assertOk()->assertSee('24%')
             ->assertSee('Kompetensi terpenuhi · Software Engineer')->assertDontSee('Belum terpenuhi')
@@ -388,7 +435,7 @@ class AlurPengajuanTest extends TestCase
         $this->get(route('mahasiswa.status-verifikasi.index'))->assertOk()
             ->assertSeeInOrder(['Pengajuan #2', 'Setelah diverifikasi', 'Pengajuan #1', '24%']);
         $this->get(route('mahasiswa.status-verifikasi.show', 2))->assertOk()->assertDontSee('Hasil kecocokan');
-        $this->actingAs($admin)->get(route('prodi.approval.index'))->assertOk()
+        $this->actingAs($admin)->get(route('prodi.approval.index', ['status' => 'semua']))->assertOk()
             ->assertSeeInOrder(['Pengajuan #2', 'Setelah verifikasi', 'Pengajuan #1', '24%']);
 
         $this->post(route('prodi.approval.verifikasi', $p2));
